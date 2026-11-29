@@ -10,7 +10,7 @@ Transfers a drawable's pipeline/material/blend selection, buffers, and counts in
 
 ## Public API
 
-Derives `Clone`. All fields are private and no public constructor or accessor exists. Values are returned by `Drawable2D::render_item_2d`.
+Derives `Clone`. All fields are private and no public constructor exists. Values are returned by `Drawable2D::render_item_2d`. The public accessor `transform()` returns the effective `Transform2D` captured by value when the item was queued.
 
 ## Construction, defaults, and validation
 

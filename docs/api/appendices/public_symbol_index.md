@@ -56,6 +56,7 @@
 | enum | `vmnl_graphics::VMNLErrorKind` | [VMNLErrorKind](../reference/errors/vmnl_error_kind.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.VMNLErrorKind.html) |
 | struct | `vmnl_graphics::VMNLErrorLocation` | [VMNLErrorLocation](../reference/errors/vmnl_error_location.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.VMNLErrorLocation.html) |
 | alias | `vmnl_graphics::VMNLResult` | [VMNLResult](../reference/errors/vmnl_result.md) | [Rustdoc](../../../target/doc/vmnl_graphics/type.VMNLResult.html) |
+| enum | `vmnl_graphics::VertexShaderInterface` | [VertexShaderInterface](../reference/window/vertex_shader_interface.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.VertexShaderInterface.html) |
 | struct | `vmnl_graphics::VideoMode` | [VideoMode](../reference/window/monitors/video_mode.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.VideoMode.html) |
 | struct | `vmnl_graphics::Window` | [Window](../reference/window/window.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.Window.html) |
 | struct | `vmnl_graphics::WindowBuilder` | [WindowBuilder](../reference/window/window_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html) |
@@ -68,6 +69,7 @@
 | enum | `vmnl_graphics::common::ShaderSource` | [ShaderSource](../reference/common/shader_source.md) | [Rustdoc](../../../target/doc/vmnl_graphics/common/enum.ShaderSource.html) |
 | enum | `vmnl_graphics::d2::Anchor` | [Anchor](../reference/d2/shapes/anchor.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/enum.Anchor.html) |
 | struct | `vmnl_graphics::d2::CornerRadii` | [CornerRadii](../reference/d2/shapes/corner_radii.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.CornerRadii.html) |
+| struct | `vmnl_graphics::d2::Draw2D` | [Draw2D](../reference/d2/draw2d.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Draw2D.html) |
 | trait | `vmnl_graphics::d2::Drawable2D` | [Drawable2D](../reference/d2/drawable_2d.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/trait.Drawable2D.html) |
 | struct | `vmnl_graphics::d2::IndexedShapeBuilder` | [IndexedShapeBuilder](../reference/d2/shapes/indexed_shape_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.IndexedShapeBuilder.html) |
 | struct | `vmnl_graphics::d2::LineBuilder` | [LineBuilder](../reference/d2/shapes/line_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.LineBuilder.html) |
