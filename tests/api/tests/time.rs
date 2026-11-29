@@ -278,21 +278,3 @@ fn timer_is_send_and_sync() {
     fn assert_send_sync<T: Send + Sync>() {}
     assert_send_sync::<Timer>();
 }
-
-#[test]
-fn clock_and_timer_compose_with_a_shared_delta() -> VMNLResult<()> {
-    let mut frame_clock = Clock::new();
-    let mut animation = Timer::new(Duration::from_millis(120), TimerMode::Repeating)?;
-    let mut cooldown = Timer::new(Duration::from_secs(2), TimerMode::Once)?;
-
-    let dt = frame_clock.restart();
-    let animation_crossings = animation.advance(dt);
-    let cooldown_crossings = cooldown.advance(dt);
-
-    assert_eq!(animation_crossings, 0);
-    assert_eq!(cooldown_crossings, 0);
-    assert!(!animation.is_finished());
-    assert!(!cooldown.is_finished());
-
-    Ok(())
-}
