@@ -7,10 +7,13 @@ use super::VMNLWindow;
 use crate::common::{BlendMode, ColorBlendConfig, ShaderSource};
 use crate::d2::{GpuTexturedVertex2D, GpuVertex2D};
 use crate::window::shaders::{
-    WindowShaders, DEFAULT_FRAGMENT_SHADER, DEFAULT_VERTEX_SHADER, TEXTURED_FRAGMENT_SHADER,
-    TEXTURED_VERTEX_SHADER,
+    VertexShaderInterface, WindowShaders, DEFAULT_FRAGMENT_SHADER, DEFAULT_TRANSFORM_VERTEX_SHADER,
+    DEFAULT_VERTEX_SHADER, TEXTURED_FRAGMENT_SHADER, TEXTURED_VERTEX_SHADER,
 };
 use crate::{VMNLError, VMNLErrorKind, VMNLResult, Window};
+
+/// Size in bytes of the managed transform push block (std430: two `vec4` rows + `vec4` viewport).
+pub(crate) const TRANSFORM_PUSH_CONSTANT_SIZE: u32 = 48;
 use std::sync::Arc;
 use vulkano::{
     device::Device,
@@ -37,6 +40,19 @@ impl VMNLWindow {
         render_pass: &Arc<RenderPass>,
         shaders: &WindowShaders,
     ) -> VMNLResult<(Arc<GraphicsPipeline>, Arc<GraphicsPipeline>)> {
+        // Layout preflight: the managed interface pushes a 48-byte block per draw.
+        if shaders.vertex_interface == VertexShaderInterface::Managed {
+            let max_push_constants_size = device
+                .physical_device()
+                .properties()
+                .max_push_constants_size;
+            if max_push_constants_size < TRANSFORM_PUSH_CONSTANT_SIZE {
+                return Err(VMNLError::new(VMNLErrorKind::InvalidState(format!(
+                    "managed transform interface requires a max push constant size of \
+                     {TRANSFORM_PUSH_CONSTANT_SIZE} bytes, device provides {max_push_constants_size}"
+                ))));
+            }
+        }
         Ok((
             Self::create_graphics_pipeline(device, render_pass, shaders, BlendMode::Opaque)?,
             Self::create_graphics_pipeline(device, render_pass, shaders, BlendMode::Alpha)?,
@@ -154,13 +170,19 @@ impl VMNLWindow {
                 path.as_path(),
                 shaderc::ShaderKind::Vertex,
             )?,
-            _ => Self::load_shader_from_src(
-                device,
-                &compiler,
-                DEFAULT_VERTEX_SHADER,
-                shaderc::ShaderKind::Vertex,
-                "default.vert",
-            )?,
+            _ => {
+                let default_src = match shaders.vertex_interface {
+                    VertexShaderInterface::Managed => DEFAULT_TRANSFORM_VERTEX_SHADER,
+                    VertexShaderInterface::Legacy => DEFAULT_VERTEX_SHADER,
+                };
+                Self::load_shader_from_src(
+                    device,
+                    &compiler,
+                    default_src,
+                    shaderc::ShaderKind::Vertex,
+                    "default.vert",
+                )?
+            }
         };
         let fs: Arc<ShaderModule> = match shaders.fragment.as_ref() {
             Some(ShaderSource::Src(source)) => Self::load_shader_from_src(
@@ -242,6 +264,7 @@ impl Window {
             &WindowShaders {
                 vertex: Some(ShaderSource::Src(TEXTURED_VERTEX_SHADER.into())),
                 fragment: Some(ShaderSource::Src(TEXTURED_FRAGMENT_SHADER.into())),
+                vertex_interface: VertexShaderInterface::Legacy,
             },
             crate::raw::color_blend_state(blend),
         )
