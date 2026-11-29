@@ -9,6 +9,9 @@
 | `Vector2f`, `Vertex2D` | Component/field zero defaults |
 | `Clock` | Running from construction; accumulated active time `Duration::ZERO` |
 | `Timer` | No `Default`; construction requires an explicit strictly positive duration and `TimerMode`, and starts unpaused with elapsed `Duration::ZERO` |
+| `Transform2D` | `IDENTITY`: zero translation, zero rotation, unit scale, zero pivot |
+| `Shape` stored transform | `Transform2D::IDENTITY` |
+| `VertexShaderInterface` / window 2D pipelines | `Managed` (48-byte affine + viewport push block); `vertex_shader` selects `Legacy`, last setter wins |
 | `WindowBuilder` | title `VMNL Window`, `800x600`, common event delivery enabled, joystick event delivery/tracking disabled, zero-dead-zone `Math2D` left/right sticks, built-in 2D shaders, opaque black clear, no size limits, automatic present mode |
 | `PresentMode` | `Auto`: `Mailbox` → `Immediate` → `FifoRelaxed` → `Fifo` among supported modes |
 | Resolved window attachments | one color attachment, one sample per pixel; no MSAA selection |

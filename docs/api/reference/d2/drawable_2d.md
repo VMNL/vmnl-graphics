@@ -10,7 +10,7 @@ Converts a high-level 2D drawable into the opaque backend item consumed by `Fram
 
 ## Public API
 
-Required method: `render_item_2d(&self) -> RenderItem2D`. `Shape` implements the trait. The generic implementation contract is intentionally not a blanket impl.
+Required method: `render_item_2d(&self) -> RenderItem2D`. Provided method: `transform_2d(&self) -> Transform2D`, defaulting to `Transform2D::IDENTITY`; `Shape` overrides it with its stored transform. `Shape` implements the trait. The generic implementation contract is intentionally not a blanket impl.
 
 ## Construction, defaults, and validation
 
