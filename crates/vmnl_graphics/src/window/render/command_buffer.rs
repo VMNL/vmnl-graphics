@@ -7,7 +7,7 @@
 //! into the current swapchain framebuffer.
 
 use crate::common::{BlendMode, MaterialKey, PipelineKey};
-use crate::d2::{Draw2D, TexturedDraw};
+use crate::d2::{Draw2DKind, TexturedDraw};
 use crate::raw::{pipeline_targets_window, resolve_viewport_scissor, PendingFrameUniformWrite};
 use crate::texture::AlphaMode;
 use crate::window::render::{raw_draw_items, textured_draw_items, RenderPassCommand};
@@ -241,8 +241,8 @@ impl VMNLWindow {
                             .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanValidationFailed))?;
                         for item in items {
                             let render_item = match &item.draw {
-                                Draw2D::Color(item) => item,
-                                Draw2D::Textured(item) => {
+                                Draw2DKind::Color(item) => item,
+                                Draw2DKind::Textured(item) => {
                                     Self::record_textured_draw(&mut builder, item, extent_f32)?;
                                     current_blend_mode = None;
                                     continue;

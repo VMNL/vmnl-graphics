@@ -10,7 +10,7 @@ mod acquire;
 mod command_buffer;
 mod sync;
 
-use crate::d2::{Draw2D, RenderItem2D, TexturedDraw};
+use crate::d2::{Draw2DKind, RenderItem2D, TexturedDraw};
 use crate::raw::{PendingFrameUniformWrite, RenderItemRaw};
 use crate::texture::TextureUploadDependency;
 use crate::window::{inner::VMNLWindow, RenderMode};
@@ -40,8 +40,8 @@ fn textured_draw_items(commands: &[RenderPassCommand]) -> impl Iterator<Item = &
             RenderPassCommand::Raw { .. } => &[],
         })
         .filter_map(|item| match &item.draw {
-            Draw2D::Textured(draw) => Some(draw.as_ref()),
-            Draw2D::Color(_) => None,
+            Draw2DKind::Textured(draw) => Some(draw.as_ref()),
+            Draw2DKind::Color(_) => None,
         })
 }
 
