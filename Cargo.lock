@@ -132,6 +132,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "d2_dynamic_transforms"
+version = "0.1.0"
+dependencies = [
+ "vmnl_graphics",
+]
+
+[[package]]
 name = "d2_ellipse"
 version = "0.1.0"
 dependencies = [
