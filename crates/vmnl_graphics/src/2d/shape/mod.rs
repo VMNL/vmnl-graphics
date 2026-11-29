@@ -14,8 +14,8 @@ mod textured;
 mod triangle;
 mod validation;
 
-use super::render_item::{ColorDraw, Draw2D};
-use super::{Drawable2D, GpuVertex2D, RenderItem2D, Vector2f, Vertex2D};
+use super::render_item::{ColorDraw, Draw2DKind};
+use super::{Drawable2D, GpuVertex2D, RenderItem2D, Transform2D, Vector2f, Vertex2D};
 use crate::{
     common::{BlendMode, GpuGeometry, GraphicsResourceFactory, MaterialKey, PipelineKey},
     d2::shape::circle::CircleBuilder,
@@ -93,6 +93,8 @@ pub struct Shape {
     pub(crate) blend_mode: BlendMode,
     /// GPU geometry used by the 2D backend.
     pub(crate) geometry: GpuGeometry<GpuVertex2D>,
+    /// Stored default transform applied when a draw does not override it.
+    pub(crate) transform: Transform2D,
 }
 
 impl AsRef<Self> for Shape {
@@ -106,7 +108,7 @@ impl Drawable2D for Shape {
     /// Convert the shape into a 2D backend draw item.
     fn render_item_2d(&self) -> RenderItem2D {
         RenderItem2D {
-            draw: Draw2D::Color(ColorDraw {
+            draw: Draw2DKind::Color(ColorDraw {
                 pipeline_key: PipelineKey::Color2D,
                 material_key: MaterialKey::VertexColor,
                 blend_mode: self.blend_mode,
@@ -115,13 +117,73 @@ impl Drawable2D for Shape {
                 vertex_count: self.geometry.vertex_count,
                 index_count: self.geometry.index_count,
             }),
+            transform: self.transform,
         }
+    }
+
+    fn transform_2d(&self) -> Transform2D {
+        self.transform
     }
 }
 
 impl GraphicsResourceFactory for Shape {}
 
 impl Shape {
+    /// Returns the stored default transform of this shape.
+    ///
+    /// The transform is applied at draw time; it does not modify the geometry buffers.
+    /// The default is [`Transform2D::IDENTITY`].
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # use vmnl_graphics::Context;
+    /// # use vmnl_graphics::d2::{Shape, Transform2D};
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// # let context = Context::new()?;
+    /// let rect = Shape::rect(40.0, 20.0).build(&context)?;
+    /// assert!(rect.transform().is_identity());
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[must_use]
+    pub fn transform(&self) -> Transform2D {
+        self.transform
+    }
+
+    /// Replaces the stored default transform of this shape.
+    ///
+    /// The geometry buffers are not rebuilt or reuploaded; the new value is captured by
+    /// value into each [`RenderItem2D`] queued afterwards. A
+    /// [`Draw2D`](crate::d2::Draw2D) override still replaces this value per draw.
+    /// Since [`Transform2D`] constructors are validated, an invalid transform can never be
+    /// stored here and the previous transform is left unchanged on a failed construction.
+    ///
+    /// # Arguments
+    ///
+    /// - `transform`: New stored default transform, for example from
+    ///   [`Transform2D::from_trs`] or [`Transform2D::from_translation`].
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # use vmnl_graphics::Context;
+    /// # use vmnl_graphics::d2::{Shape, Transform2D, Vector2f};
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// # let context = Context::new()?;
+    /// let mut rect = Shape::rect(40.0, 20.0).build(&context)?;
+    /// rect.set_transform(Transform2D::from_translation(Vector2f { x: 120.0, y: 80.0 })?);
+    /// assert_eq!(
+    ///     rect.transform().map_point(Vector2f { x: 0.0, y: 0.0 })?,
+    ///     Vector2f { x: 120.0, y: 80.0 }
+    /// );
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn set_transform(&mut self, transform: Transform2D) {
+        self.transform = transform;
+    }
+
     /// Creates a circle builder with a required radius.
     ///
     /// The circle center defaults to `(0, 0)` and its color defaults to white.
