@@ -5,7 +5,7 @@
 
 use crate::common::{Rgba, ShaderSource};
 use crate::window::input::StickConfig;
-use crate::window::shaders::WindowShaders;
+use crate::window::shaders::{VertexShaderInterface, WindowShaders};
 use crate::window::{RenderTargetConfig, SurfaceColorConfig, Window};
 use crate::{Context, VMNLError, VMNLErrorKind, VMNLResult};
 use vulkano::swapchain::PresentMode as VkPresentMode;
@@ -180,6 +180,7 @@ impl Default for WindowOptions {
             shaders: WindowShaders {
                 vertex: None,
                 fragment: None,
+                vertex_interface: VertexShaderInterface::default(),
             },
             clear_color: [0.0, 0.0, 0.0, 1.0],
             present_mode: PresentModeSelection::default(),
@@ -410,10 +411,18 @@ impl WindowBuilder {
         Ok(self)
     }
 
-    /// Sets the 2D vertex shader source.
+    /// Set the 2D vertex shader source with the legacy shader interface.
     ///
     /// The source is compiled during window creation. This replaces the default
-    /// VMNL 2D vertex shader for the window.
+    /// VMNL 2D vertex shader for the window and selects
+    /// [`VertexShaderInterface::Legacy`]: the shader receives only `vec2 window_size`
+    /// in its push-constant block, exactly as in 0.1.0, and no per-draw transform is
+    /// applied. A draw with a non-identity effective
+    /// [`Transform2D`](crate::d2::Transform2D) on such a window fails with a structured
+    /// error before submission; use [`WindowBuilder::vertex_shader_with_transform`] to
+    /// opt into per-draw transforms with a custom shader.
+    ///
+    /// The last vertex shader setter wins, including its interface selection.
     ///
     /// # Arguments
     ///
@@ -434,6 +443,41 @@ impl WindowBuilder {
     #[must_use]
     pub fn vertex_shader(mut self, source: ShaderSource) -> Self {
         self.options.shaders.vertex = Some(source);
+        self.options.shaders.vertex_interface = VertexShaderInterface::Legacy;
+        self
+    }
+
+    /// Set the 2D vertex shader source with the managed transform interface.
+    ///
+    /// The source is compiled during window creation and the window selects
+    /// [`VertexShaderInterface::Managed`]. The shader must declare the managed 48-byte
+    /// push-constant block: `vec4 row_x` at offset 0, `vec4 row_y` at offset 16 (rows
+    /// store `[a, b, t, 0]`), and `vec4 viewport` at offset 32 (`[w, h, 0, 0]`). The rows
+    /// map the vertex to pixel coordinates relative to the active viewport origin; divide
+    /// by the viewport extent to reach NDC. Per-draw transforms are then applied by VMNL.
+    ///
+    /// The last vertex shader setter wins, including its interface selection: calling
+    /// [`WindowBuilder::vertex_shader`] afterwards switches back to the legacy interface.
+    ///
+    /// # Arguments
+    /// - `source`: Inline GLSL source or path to a GLSL source file declaring the managed
+    ///   push block above.
+    ///
+    /// # Example
+    /// ```rust,no_run
+    /// # use vmnl_graphics::{Context, ShaderSource, Window};
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// # let context = Context::new()?;
+    /// let window = Window::builder()
+    ///     .vertex_shader_with_transform(ShaderSource::Path("shaders/transform.vert".into()))
+    ///     .build(&context)?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[must_use]
+    pub fn vertex_shader_with_transform(mut self, source: ShaderSource) -> Self {
+        self.options.shaders.vertex = Some(source);
+        self.options.shaders.vertex_interface = VertexShaderInterface::Managed;
         self
     }
 
@@ -723,6 +767,29 @@ mod tests {
     }
 
     #[test]
+    fn last_vertex_shader_setter_wins_for_interface_selection() {
+        let source = || ShaderSource::Src("vert".to_string());
+
+        let builder = WindowBuilder::default().vertex_shader(source());
+        assert_eq!(
+            builder.options.shaders.vertex_interface,
+            VertexShaderInterface::Legacy
+        );
+
+        let builder = builder.vertex_shader_with_transform(source());
+        assert_eq!(
+            builder.options.shaders.vertex_interface,
+            VertexShaderInterface::Managed
+        );
+
+        let builder = builder.vertex_shader(source());
+        assert_eq!(
+            builder.options.shaders.vertex_interface,
+            VertexShaderInterface::Legacy
+        );
+    }
+
+    #[test]
     fn validate_size_limits_accepts_unbounded_and_equal_limits() {
         assert!(validate_size_limits(None, None, None, None).is_ok());
         assert!(validate_size_limits(Some(64), Some(64), Some(64), Some(64)).is_ok());
@@ -760,6 +827,10 @@ mod tests {
         assert_eq!(options.max_height, None);
         assert_eq!(options.shaders.vertex, None);
         assert_eq!(options.shaders.fragment, None);
+        assert_eq!(
+            options.shaders.vertex_interface,
+            VertexShaderInterface::Managed
+        );
         assert_color_eq(options.clear_color, [0.0, 0.0, 0.0, 1.0]);
         assert_eq!(options.present_mode, PresentModeSelection::Auto);
     }
