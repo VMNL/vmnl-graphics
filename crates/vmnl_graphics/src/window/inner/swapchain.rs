@@ -213,11 +213,17 @@ impl VMNLWindow {
     /// existing swapchain format; only resources that reference individual swapchain images are
     /// replaced.
     pub(crate) fn recreate_swapchain(&mut self) -> VMNLResult<()> {
-        self.recreate_swapchain_with(Self::build_swapchain_framebuffers)
+        self.recreate_swapchain_with(
+            Self::get_framebuffer_size,
+            Self::surface_color_pairs,
+            Self::build_swapchain_framebuffers,
+        )
     }
 
     fn recreate_swapchain_with(
         &mut self,
+        framebuffer_size: impl FnOnce(&Self) -> (u32, u32),
+        query_surface_pairs: impl FnOnce(&Self) -> VMNLResult<Vec<SurfaceColorPair>>,
         build_framebuffers: impl FnOnce(&Self, &[Arc<Image>]) -> VMNLResult<Vec<Arc<Framebuffer>>>,
     ) -> VMNLResult<()> {
         self.state.swapchain_recreation_requested = true;
@@ -229,12 +235,12 @@ impl VMNLWindow {
                 VMNLErrorKind::SwapchainRecreationRequiresNewWindow,
             ));
         }
-        let (width, height): (u32, u32) = self.get_framebuffer_size();
+        let (width, height) = framebuffer_size(self);
         if width == 0 || height == 0 {
             return Err(VMNLError::new(VMNLErrorKind::VulkanOutOfDate));
         }
         let pair = self.config.surface_color_info.pair();
-        if !self.surface_color_pairs()?.contains(&pair) {
+        if !query_surface_pairs(self)?.contains(&pair) {
             return Err(VMNLError::new(VMNLErrorKind::SurfaceColorPairLost { pair }));
         }
 
@@ -400,7 +406,7 @@ fn surface_error(error: &Validated<VulkanError>, fallback: VMNLErrorKind) -> VMN
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Context, Window};
+    use crate::{Context, SurfaceColorConfig, Window};
     use vulkano::swapchain::{CompositeAlpha, CompositeAlphas, SurfaceTransform};
 
     #[test]
@@ -425,6 +431,131 @@ mod tests {
             &instance_extensions,
             &device_extensions
         ));
+    }
+
+    #[test]
+    #[ignore = "Requires Vulkan + GLFW display."]
+    fn unavailable_exact_pair_rejects_window_build_and_preserves_the_context() -> VMNLResult<()> {
+        let _guard = crate::test_support::gpu_test_guard();
+        let context = Context::new()?;
+        let mut existing = Window::builder().size(640, 480).build(&context)?;
+        existing.render().submit()?;
+        let selected = existing.surface_color_info().pair();
+        // vkGetPhysicalDeviceSurfaceFormatsKHR never reports VK_FORMAT_UNDEFINED.
+        let requested =
+            SurfaceColorConfig::exact(ColorFormat(vk::Format::UNDEFINED), selected.color_space());
+        let failed = Window::builder()
+            .size(640, 480)
+            .surface_color(requested.clone())
+            .build(&context);
+        assert!(matches!(
+            failed,
+            Err(error) if matches!(error.kind(), VMNLErrorKind::SurfaceColorUnavailable { requested: actual } if *actual == requested)
+        ));
+        existing.render().submit()?;
+        assert_eq!(existing.surface_color_info().pair(), selected);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "Requires Vulkan + GLFW display. Injects a changed surface format report."]
+    fn recreation_reports_lost_color_pair_and_resumes_when_it_returns() -> VMNLResult<()> {
+        let _guard = crate::test_support::gpu_test_guard();
+        let context = Context::new()?;
+        let mut window = Window::builder().size(640, 480).build(&context)?;
+        window.render().submit()?;
+        let original = Arc::clone(&window.inner.handle.swapchain);
+        let selection = window.surface_color_info().clone();
+        let pair = selection.pair();
+        let other_format = if pair.format() == ColorFormat::B8G8R8A8_SRGB {
+            ColorFormat::B8G8R8A8_UNORM
+        } else {
+            ColorFormat::B8G8R8A8_SRGB
+        };
+        let alternative = SurfaceColorPair::new(other_format, pair.color_space());
+
+        let result = window.inner.recreate_swapchain_with(
+            VMNLWindow::get_framebuffer_size,
+            |_| Ok(vec![alternative]),
+            VMNLWindow::build_swapchain_framebuffers,
+        );
+        assert!(matches!(
+            result,
+            Err(error) if matches!(error.kind(), VMNLErrorKind::SurfaceColorPairLost { pair: lost } if *lost == pair)
+        ));
+        assert!(Arc::ptr_eq(&original, &window.inner.handle.swapchain));
+        assert!(window.inner.state.swapchain_recreation_requested);
+        assert_eq!(window.surface_color_info(), &selection);
+
+        window.render().submit()?;
+        assert!(!Arc::ptr_eq(&original, &window.inner.handle.swapchain));
+        assert_eq!(window.surface_color_info(), &selection);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "Requires Vulkan + GLFW display. Injects the zero extent of a minimized window."]
+    fn zero_framebuffer_extent_defers_recreation_until_rendering_resumes() -> VMNLResult<()> {
+        let _guard = crate::test_support::gpu_test_guard();
+        let context = Context::new()?;
+        let mut window = Window::builder().size(640, 480).build(&context)?;
+        window.render().submit()?;
+        let original = Arc::clone(&window.inner.handle.swapchain);
+        let selection = window.surface_color_info().clone();
+        let mut queried_surface = false;
+
+        let result = window.inner.recreate_swapchain_with(
+            |_| (0, 0),
+            |window| {
+                queried_surface = true;
+                window.surface_color_pairs()
+            },
+            VMNLWindow::build_swapchain_framebuffers,
+        );
+        assert!(matches!(
+            result,
+            Err(error) if matches!(error.kind(), VMNLErrorKind::VulkanOutOfDate)
+        ));
+        assert!(!queried_surface);
+        assert!(Arc::ptr_eq(&original, &window.inner.handle.swapchain));
+        assert!(window.inner.state.swapchain_recreation_requested);
+
+        window.render().submit()?;
+        assert!(!Arc::ptr_eq(&original, &window.inner.handle.swapchain));
+        assert_eq!(window.surface_color_info(), &selection);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "Requires Vulkan + GLFW display. Injects surface loss during the format query."]
+    fn recreation_reports_surface_loss_without_invalidating_the_context() -> VMNLResult<()> {
+        let _guard = crate::test_support::gpu_test_guard();
+        let context = Context::new()?;
+        let mut window = Window::builder().size(640, 480).build(&context)?;
+        window.render().submit()?;
+        let original = Arc::clone(&window.inner.handle.swapchain);
+        let selection = window.surface_color_info().clone();
+
+        let result = window.inner.recreate_swapchain_with(
+            VMNLWindow::get_framebuffer_size,
+            |_| {
+                Err(surface_color_query_error(
+                    vk::Result::ERROR_SURFACE_LOST_KHR,
+                ))
+            },
+            VMNLWindow::build_swapchain_framebuffers,
+        );
+        assert!(matches!(
+            result,
+            Err(error) if matches!(error.kind(), VMNLErrorKind::VulkanSurfaceLost)
+        ));
+        assert!(Arc::ptr_eq(&original, &window.inner.handle.swapchain));
+        assert_eq!(window.surface_color_info(), &selection);
+        drop(original);
+        drop(window);
+
+        let mut replacement = Window::builder().size(640, 480).build(&context)?;
+        replacement.render().submit()
     }
 
     #[test]
@@ -508,11 +639,15 @@ mod tests {
         window.render().submit()?;
         let before = Arc::clone(&window.inner.handle.swapchain);
         let pair = window.surface_color_info().pair();
-        let result = window.inner.recreate_swapchain_with(|_, _| {
-            Err(VMNLError::new(
-                VMNLErrorKind::VulkanFramebufferCreationFailed,
-            ))
-        });
+        let result = window.inner.recreate_swapchain_with(
+            VMNLWindow::get_framebuffer_size,
+            VMNLWindow::surface_color_pairs,
+            |_, _| {
+                Err(VMNLError::new(
+                    VMNLErrorKind::VulkanFramebufferCreationFailed,
+                ))
+            },
+        );
         assert!(
             matches!(result, Err(error) if matches!(error.kind(), VMNLErrorKind::VulkanFramebufferCreationFailed))
         );

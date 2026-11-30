@@ -1051,6 +1051,13 @@ Run them explicitly:
 just test-gpu
 ```
 
+The swapchain tests in `crates/vmnl_graphics/src/window/inner/swapchain.rs` reject an unavailable
+exact pair on a real surface and verify that an existing window still renders. The recreation
+tests inject a changed format report, a zero framebuffer extent, and the Vulkan surface-loss
+result. They check that these failures preserve the current swapchain, then exercise normal
+submission when the pair or framebuffer extent is available again. After simulated surface loss,
+a new window renders on the same context.
+
 `tests/gpu/tests/texture.rs` exercises upload-ticket reuse, shared view storage, exact transfer
 usage rejection, and default sampler creation through the public API. Private ignored GPU tests in
 `crates/vmnl_graphics/src/texture/gpu.rs` read back exact texels for padded top-left and
