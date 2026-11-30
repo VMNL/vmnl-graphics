@@ -26,11 +26,18 @@ Set `sampler` to reuse a normalized sampler from the same context.
 
 ## Color and alpha
 
-The view must declare its color encoding and alpha mode. The managed shader samples
-`Rgba8Srgb` as native sRGB and `Rgba8Unorm` as linear color. A view declaration must
-match the format's RGB decoding. The view continues to share the texture's existing
-pixels. For premultiplied sRGB data, encode the RGB channels after multiplying in
-linear light.
+1. Declare the RGB encoding and alpha mode of the source bytes through
+   [`PixelSource`](../texture/descriptors.md#pixelsource), or use the supported
+   [PNG decoder](../texture/png_decode.md). PNG defaults to sRGB for untagged input and
+   straight alpha when the image supplies alpha. Upload preserves the prepared channel values.
+2. Sample the view. Its declaration must match the format. Native `Rgba8Srgb` decodes
+   RGB to linear light. `Rgba8Unorm` normalizes the stored channel values, which this
+   managed path treats as linear color. The view shares the texture's image storage.
+   For premultiplied sRGB data, encode the RGB channels after multiplying in linear light.
+3. Modulate the sampled values and blend using the resolved alpha policy below.
+4. Write to the resolved sRGB attachment. Vulkan encodes the blended RGB once and stores
+   linear alpha. The presentation engine interprets the stored pixels using the selected
+   color space.
 
 Vertex and tint RGB are linear coefficients by default. An explicit
 `modulation_encoding(ColorEncoding::Srgb)` decodes both to linear RGB on the CPU before
@@ -47,10 +54,16 @@ A `color_blend` override changes the blend state while keeping the selected shad
 output representation. A transparent sampler border requires an alpha-bearing
 interpretation like `Straight` or `Premultiplied`.
 
+For destination RGB `D` and shader output `S`, the default straight blend computes
+`S.rgb × S.a + D.rgb × (1 − S.a)`. The premultiplied blend computes
+`S.rgb + D.rgb × (1 − S.a)`. Both compute alpha as `S.a + D.a × (1 − S.a)`.
+
 The first managed output route requires a native BGRA8 or RGBA8 sRGB attachment with
 `SRGB_NON_LINEAR` presentation. Blending operates in linear light and the attachment
 applies the output transfer to RGB. Existing color-only and raw shaders continue
-to use their own input and output contracts. [Vulkan framebuffer blending](https://docs.vulkan.org/spec/latest/chapters/framebuffer.html#framebuffer-blending)
+to use their own input and output contracts. See the
+[surface target matrix](../window/surface_color.md#platform-vulkan-and-display-constraints)
+and [Vulkan framebuffer blending](https://docs.vulkan.org/spec/latest/chapters/framebuffer.html#framebuffer-blending).
 
 ## Errors, costs, and ownership
 
@@ -58,6 +71,9 @@ An unsupported target pair returns `UnsupportedManagedColorTarget { pair }` from
 `build` before managed geometry or pipeline allocation. The window retains its selected pair and
 can still submit raw draws. Invalid geometry, unknown or conflicting view interpretation,
 incompatible samplers, and a foreign window at submission return `InvalidState`.
+An incompatible source format and encoding also returns `InvalidState`, during
+pixel preparation. Unsupported PNG profiles and source features return
+`UnsupportedTextureSource`. Malformed PNG data returns `TextureDecodeFailed`.
 
 Building initializes two geometry buffers, compiles the managed shaders, and creates
 one pipeline and descriptor set per shape. An omitted sampler creates one sampler.
@@ -65,5 +81,5 @@ The shape retains the view and its binding. Submission joins pending uploads and
 reuses those resources across frames and ordinary resize. Build and draw on the
 window thread.
 
-Run [`d2_textured_color`](../../../../examples/d2/textured_color/src/main.rs) to compare
-straight and premultiplied source textures over black and white.
+Follow [Verify textured color and alpha](../../workflows/verify_texture_color.md) to run the
+visual scenario and reproduce the structured errors.

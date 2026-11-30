@@ -139,6 +139,7 @@
   - [Read keyboard and mouse input](workflows/keyboard_and_mouse_input.md)
   - [Measure elapsed time](workflows/measure_elapsed_time.md)
   - [Draw in 2D](workflows/draw_2d.md)
+  - [Verify textured color and alpha](workflows/verify_texture_color.md)
   - [Configure custom shaders](workflows/configure_custom_shaders.md)
   - [Create a raw pipeline](workflows/create_raw_pipeline.md)
   - [Create raw geometry](workflows/create_raw_geometry.md)
