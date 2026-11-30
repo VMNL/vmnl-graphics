@@ -129,7 +129,7 @@ fn two_uniform_pipeline(window: &Window) -> VMNLResult<raw::Pipeline<RawVertex>>
 
 #[test]
 #[ignore = "Requires Vulkan + GLFW display and reported nonlinear sRGB surface pairs."]
-fn managed_surface_policy_preserves_raw_draws_on_srgb_and_unorm() -> VMNLResult<()> {
+fn surface_color_policy_submits_mixed_draws_on_srgb_and_unorm() -> VMNLResult<()> {
     use vmnl_graphics::common::Rgba;
     use vmnl_graphics::d2::{Shape, TexturedVertex2D, Vector2f};
     use vmnl_graphics::texture::{PixelSource, Texture2D, TextureFormat};
@@ -138,6 +138,10 @@ fn managed_surface_policy_preserves_raw_draws_on_srgb_and_unorm() -> VMNLResult<
     let _guard = gpu_test_guard();
     let context = Context::new()?;
     let geometry = triangle(&context)?;
+    let solid = Shape::rect(40.0, 40.0)
+        .position(100.0, 20.0)
+        .color(Rgba::CYAN)
+        .build(&context)?;
     let source = PixelSource::new(1, 1, TextureFormat::Rgba8Srgb, &[128, 128, 128, 255])?;
     let view = Texture2D::from_pixels(&context, source).build()?.view();
     let vertices = [[20.0, 20.0], [80.0, 20.0], [20.0, 80.0]].map(|[x, y]| TexturedVertex2D {
@@ -146,7 +150,7 @@ fn managed_surface_policy_preserves_raw_draws_on_srgb_and_unorm() -> VMNLResult<
         uv: [0.5, 0.5],
     });
     let space = SurfaceColorSpace::SRGB_NON_LINEAR;
-    for (formats, accepts_managed) in [
+    for (formats, accepts_textured) in [
         (
             [ColorFormat::B8G8R8A8_SRGB, ColorFormat::R8G8B8A8_SRGB],
             true,
@@ -175,7 +179,7 @@ fn managed_surface_policy_preserves_raw_draws_on_srgb_and_unorm() -> VMNLResult<
         assert_eq!(window.render_target_info().color_format(), pair.format());
 
         let textured = Shape::indexed_textured(vertices, [0, 1, 2], &view).build(&window);
-        let shape = if accepts_managed {
+        let shape = if accepts_textured {
             Some(textured?)
         } else {
             assert!(matches!(textured, Err(error)
@@ -192,7 +196,7 @@ fn managed_surface_policy_preserves_raw_draws_on_srgb_and_unorm() -> VMNLResult<
         let resources = raw::Resources::builder(&pipeline)
             .uniform(0, 0, &tint)
             .build(&context)?;
-        let mut frame = window.render();
+        let mut frame = window.render().draw2d([&solid]);
         if let Some(shape) = &shape {
             frame = frame.draw2d([shape]);
         }
@@ -201,7 +205,7 @@ fn managed_surface_policy_preserves_raw_draws_on_srgb_and_unorm() -> VMNLResult<
             .submit()?;
         assert_eq!(window.surface_color_info().pair(), pair);
         println!(
-            "{} / {}: managed accepted={accepts_managed}, raw submission passed",
+            "{} / {} submitted: color-only and raw draws, textured draw={accepts_textured}",
             pair.format(),
             pair.color_space()
         );

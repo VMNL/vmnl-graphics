@@ -1058,6 +1058,12 @@ result. They check that these failures preserve the current swapchain, then exer
 submission when the pair or framebuffer extent is available again. After simulated surface loss,
 a new window renders on the same context.
 
+The mixed-draw test in `tests/gpu/tests/raw_pipeline.rs` submits a single frame with color-only,
+managed textured, and raw draws on a reported sRGB attachment with nonlinear sRGB presentation.
+On a reported UNORM attachment with the same presentation space, it checks
+`UnsupportedManagedColorTarget` and submits the color-only and raw draws together. It prints the
+resolved pair for each submission and reports when the surface offers no compatible pair.
+
 `tests/gpu/tests/texture.rs` exercises upload-ticket reuse, shared view storage, exact transfer
 usage rejection, and default sampler creation through the public API. Private ignored GPU tests in
 `crates/vmnl_graphics/src/texture/gpu.rs` read back exact texels for padded top-left and
