@@ -32,6 +32,8 @@ fn main() -> VMNLResult<()> {
     }
 
     let mut window = builder.build(&context)?;
+    let pair = window.surface_color_info().pair();
+    println!("Target {} / {}", pair.format(), pair.color_space());
     let rect = Shape::rect(360.0, 180.0)
         .position(260.0, 250.0)
         .color(Rgba::rgba(255, 140, 60, 220))

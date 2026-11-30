@@ -209,6 +209,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "d2_textured_color"
+version = "0.1.0"
+dependencies = [
+ "vmnl_graphics",
+]
+
+[[package]]
 name = "d2_triangle"
 version = "0.1.0"
 dependencies = [
@@ -1048,6 +1055,7 @@ dependencies = [
 name = "vmnl_graphics"
 version = "0.1.0"
 dependencies = [
+ "ash",
  "bytemuck",
  "glfw",
  "log",
@@ -1158,6 +1166,13 @@ dependencies = [
 
 [[package]]
 name = "window_monitors"
+version = "0.1.0"
+dependencies = [
+ "vmnl_graphics",
+]
+
+[[package]]
+name = "window_surface_color"
 version = "0.1.0"
 dependencies = [
  "vmnl_graphics",

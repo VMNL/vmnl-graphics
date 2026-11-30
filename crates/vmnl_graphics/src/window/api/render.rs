@@ -87,6 +87,8 @@ impl<'w, 'g> FrameRenderer<'w, 'g> {
     ///
     /// Each item must implement [`Drawable2D`]. The pass is rendered in the
     /// same logical order as it was added when [`FrameRenderer::submit`] runs.
+    /// Indexed textured shapes use their managed shaders and must belong to this window.
+    /// A pass can combine drawable types by using `&dyn Drawable2D` references.
     ///
     /// # Arguments
     ///
@@ -253,9 +255,11 @@ impl<'w, 'g> FrameRenderer<'w, 'g> {
     /// is valid and still clears/presents the swapchain image.
     ///
     /// After a logical or framebuffer resize, `submit` recreates the
-    /// swapchain images and framebuffers before recording the next frame. A
-    /// zero-sized framebuffer, for example while minimized, returns
-    /// `VMNLErrorKind::VulkanOutOfDate` until it has a renderable extent again.
+    /// swapchain images and framebuffers before recording the next frame. It resolves the
+    /// extent, surface transform and composite alpha from fresh capabilities. It retains the
+    /// requested minimum image count while it remains valid. The driver can still return a
+    /// different actual image count. A zero-sized framebuffer or surface, for example while
+    /// minimized, returns `VMNLErrorKind::VulkanOutOfDate` until it has a renderable extent again.
     ///
     /// Returns `Ok(())` when command recording, queue submission, presentation,
     /// and optional event polling complete without error. This does not guarantee
@@ -266,10 +270,12 @@ impl<'w, 'g> FrameRenderer<'w, 'g> {
     /// Raw pipeline, geometry, and resource compatibility, raw viewport/scissor
     /// validity, and frame-uniform image counts are checked before acquisition.
     /// If acquisition requires swapchain recreation, these checks run again for
-    /// the replacement swapchain before retrying.
+    /// the replacement swapchain before retrying. If the actual image count changes, rebuild
+    /// the affected raw `FrameUniform` values and the `Resources` that bind them.
     ///
     /// Returns `TextureUploadFailed` before acquiring a swapchain image if an initial
-    /// upload used by a raw draw has a known failure or its fence status query fails.
+    /// upload used by a raw or managed textured draw has a known failure or its fence
+    /// status query fails.
     /// Returns an error if frame-uniform allocation/write/binding, frame acquisition,
     /// command recording, submission, or presentation fails. An out-of-date swapchain
     /// during acquisition or presentation returns `VMNLErrorKind::VulkanOutOfDate`.
@@ -277,6 +283,11 @@ impl<'w, 'g> FrameRenderer<'w, 'g> {
     /// mean that no work was submitted or that its resources are idle. VMNL preserves
     /// the required synchronization and requests swapchain recreation, so the same
     /// window can be used again after its framebuffer is renderable.
+    /// Recreation preserves the window's color pair. `SurfaceColorPairLost` means the surface
+    /// no longer reports it. Retry if the pair returns, or build a new window with a different
+    /// policy. A failed framebuffer allocation can be retried with the replacement swapchain.
+    /// `SwapchainRecreationRequiresNewWindow` means a previous native replacement failed after
+    /// retiring the old swapchain and the window must be rebuilt.
     /// Returns `VMNLErrorKind::VulkanDeviceLost` if presentation or the subsequent fence
     /// submission reports device loss. Error cleanup can block the calling thread while
     /// the queue retires submitted resources.

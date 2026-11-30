@@ -579,6 +579,8 @@ pub fn vmnl_graphics::d2::Shape::polyline<P>(P) -> vmnl_graphics::d2::PolylineBu
 pub fn vmnl_graphics::d2::Shape::rect(f32, f32) -> vmnl_graphics::d2::RectBuilder
 pub fn vmnl_graphics::d2::Shape::triangle(vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::d2::TriangleBuilder
 pub fn vmnl_graphics::d2::Shape::triangle_from_vertices([vmnl_graphics::d2::Vertex2D; 3]) -> vmnl_graphics::d2::TriangleBuilder
+impl vmnl_graphics::d2::Shape
+pub fn vmnl_graphics::d2::Shape::indexed_textured(impl core::iter::traits::collect::IntoIterator<Item = vmnl_graphics::d2::TexturedVertex2D>, impl core::iter::traits::collect::IntoIterator<Item = u32>, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::d2::TexturedShapeBuilder
 impl core::convert::AsRef<vmnl_graphics::d2::Shape> for vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::as_ref(&self) -> &Self
 impl core::ops::drop::Drop for vmnl_graphics::d2::Shape
@@ -592,6 +594,56 @@ impl core::marker::Unpin for vmnl_graphics::d2::Shape
 impl core::marker::UnsafeUnpin for vmnl_graphics::d2::Shape
 impl !core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::Shape
 impl !core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::Shape
+pub struct vmnl_graphics::d2::TexturedShape
+impl vmnl_graphics::d2::TexturedShape
+pub const fn vmnl_graphics::d2::TexturedShape::color_blend_config(&self) -> vmnl_graphics::common::ColorBlendConfig
+pub const fn vmnl_graphics::d2::TexturedShape::modulation_encoding(&self) -> vmnl_graphics::texture::ColorEncoding
+pub const fn vmnl_graphics::d2::TexturedShape::sampler_config(&self) -> vmnl_graphics::texture::SamplerConfig
+pub const fn vmnl_graphics::d2::TexturedShape::tint(&self) -> vmnl_graphics::common::Rgba
+pub const fn vmnl_graphics::d2::TexturedShape::view(&self) -> &vmnl_graphics::texture::TextureView2D
+impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::TexturedShape
+pub fn vmnl_graphics::d2::TexturedShape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
+impl core::marker::Freeze for vmnl_graphics::d2::TexturedShape
+impl !core::marker::Send for vmnl_graphics::d2::TexturedShape
+impl !core::marker::Sync for vmnl_graphics::d2::TexturedShape
+impl core::marker::Unpin for vmnl_graphics::d2::TexturedShape
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::TexturedShape
+impl !core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::TexturedShape
+impl !core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::TexturedShape
+pub struct vmnl_graphics::d2::TexturedShapeBuilder
+impl vmnl_graphics::d2::TexturedShapeBuilder
+pub const fn vmnl_graphics::d2::TexturedShapeBuilder::buffer_memory_preference(self, vmnl_graphics::common::BufferMemoryPreference) -> Self
+pub fn vmnl_graphics::d2::TexturedShapeBuilder::build(self, &vmnl_graphics::Window) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShape>
+pub const fn vmnl_graphics::d2::TexturedShapeBuilder::color_blend(self, vmnl_graphics::common::ColorBlendConfig) -> Self
+pub const fn vmnl_graphics::d2::TexturedShapeBuilder::modulation_encoding(self, vmnl_graphics::texture::ColorEncoding) -> Self
+pub fn vmnl_graphics::d2::TexturedShapeBuilder::sampler(self, &vmnl_graphics::texture::Sampler) -> Self
+pub fn vmnl_graphics::d2::TexturedShapeBuilder::tint(self, impl core::convert::Into<vmnl_graphics::common::Rgba>) -> Self
+impl core::marker::Freeze for vmnl_graphics::d2::TexturedShapeBuilder
+impl !core::marker::Send for vmnl_graphics::d2::TexturedShapeBuilder
+impl !core::marker::Sync for vmnl_graphics::d2::TexturedShapeBuilder
+impl core::marker::Unpin for vmnl_graphics::d2::TexturedShapeBuilder
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::TexturedShapeBuilder
+impl !core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::TexturedShapeBuilder
+impl !core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::TexturedShapeBuilder
+pub struct vmnl_graphics::d2::TexturedVertex2D
+pub vmnl_graphics::d2::TexturedVertex2D::color: vmnl_graphics::common::Rgba
+pub vmnl_graphics::d2::TexturedVertex2D::position: vmnl_graphics::d2::Vector2f
+pub vmnl_graphics::d2::TexturedVertex2D::uv: [f32; 2]
+impl core::clone::Clone for vmnl_graphics::d2::TexturedVertex2D
+pub fn vmnl_graphics::d2::TexturedVertex2D::clone(&self) -> vmnl_graphics::d2::TexturedVertex2D
+impl core::cmp::PartialEq for vmnl_graphics::d2::TexturedVertex2D
+pub fn vmnl_graphics::d2::TexturedVertex2D::eq(&self, &vmnl_graphics::d2::TexturedVertex2D) -> bool
+impl core::fmt::Debug for vmnl_graphics::d2::TexturedVertex2D
+pub fn vmnl_graphics::d2::TexturedVertex2D::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::d2::TexturedVertex2D
+impl core::marker::StructuralPartialEq for vmnl_graphics::d2::TexturedVertex2D
+impl core::marker::Freeze for vmnl_graphics::d2::TexturedVertex2D
+impl core::marker::Send for vmnl_graphics::d2::TexturedVertex2D
+impl core::marker::Sync for vmnl_graphics::d2::TexturedVertex2D
+impl core::marker::Unpin for vmnl_graphics::d2::TexturedVertex2D
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::TexturedVertex2D
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::TexturedVertex2D
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::TexturedVertex2D
 pub struct vmnl_graphics::d2::TriangleBuilder
 impl vmnl_graphics::d2::TriangleBuilder
 pub const fn vmnl_graphics::d2::TriangleBuilder::buffer_memory_preference(self, vmnl_graphics::common::BufferMemoryPreference) -> Self
@@ -681,6 +733,8 @@ pub trait vmnl_graphics::d2::Drawable2D
 pub fn vmnl_graphics::d2::Drawable2D::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
+impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::TexturedShape
+pub fn vmnl_graphics::d2::TexturedShape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
 pub mod vmnl_graphics::raw
 pub use vmnl_graphics::raw::Pod
 pub use vmnl_graphics::raw::Vertex
@@ -2387,6 +2441,50 @@ impl core::marker::Unpin for vmnl_graphics::StickAngleConvention
 impl core::marker::UnsafeUnpin for vmnl_graphics::StickAngleConvention
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::StickAngleConvention
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::StickAngleConvention
+#[non_exhaustive] pub enum vmnl_graphics::SurfaceColorFallback
+pub vmnl_graphics::SurfaceColorFallback::FirstReported
+pub vmnl_graphics::SurfaceColorFallback::Reject
+impl core::clone::Clone for vmnl_graphics::SurfaceColorFallback
+pub fn vmnl_graphics::SurfaceColorFallback::clone(&self) -> vmnl_graphics::SurfaceColorFallback
+impl core::cmp::Eq for vmnl_graphics::SurfaceColorFallback
+impl core::cmp::PartialEq for vmnl_graphics::SurfaceColorFallback
+pub fn vmnl_graphics::SurfaceColorFallback::eq(&self, &vmnl_graphics::SurfaceColorFallback) -> bool
+impl core::default::Default for vmnl_graphics::SurfaceColorFallback
+pub fn vmnl_graphics::SurfaceColorFallback::default() -> vmnl_graphics::SurfaceColorFallback
+impl core::fmt::Debug for vmnl_graphics::SurfaceColorFallback
+pub fn vmnl_graphics::SurfaceColorFallback::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::SurfaceColorFallback
+impl core::marker::StructuralPartialEq for vmnl_graphics::SurfaceColorFallback
+impl core::marker::Freeze for vmnl_graphics::SurfaceColorFallback
+impl core::marker::Send for vmnl_graphics::SurfaceColorFallback
+impl core::marker::Sync for vmnl_graphics::SurfaceColorFallback
+impl core::marker::Unpin for vmnl_graphics::SurfaceColorFallback
+impl core::marker::UnsafeUnpin for vmnl_graphics::SurfaceColorFallback
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SurfaceColorFallback
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SurfaceColorFallback
+#[non_exhaustive] pub enum vmnl_graphics::SurfaceColorSelection
+pub vmnl_graphics::SurfaceColorSelection::Exact
+pub vmnl_graphics::SurfaceColorSelection::FirstReported
+pub vmnl_graphics::SurfaceColorSelection::LegacyPreferred
+pub vmnl_graphics::SurfaceColorSelection::LegacySrgbFallback
+pub vmnl_graphics::SurfaceColorSelection::Preference
+pub vmnl_graphics::SurfaceColorSelection::Preference::index: usize
+impl core::clone::Clone for vmnl_graphics::SurfaceColorSelection
+pub fn vmnl_graphics::SurfaceColorSelection::clone(&self) -> vmnl_graphics::SurfaceColorSelection
+impl core::cmp::Eq for vmnl_graphics::SurfaceColorSelection
+impl core::cmp::PartialEq for vmnl_graphics::SurfaceColorSelection
+pub fn vmnl_graphics::SurfaceColorSelection::eq(&self, &vmnl_graphics::SurfaceColorSelection) -> bool
+impl core::fmt::Debug for vmnl_graphics::SurfaceColorSelection
+pub fn vmnl_graphics::SurfaceColorSelection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::SurfaceColorSelection
+impl core::marker::StructuralPartialEq for vmnl_graphics::SurfaceColorSelection
+impl core::marker::Freeze for vmnl_graphics::SurfaceColorSelection
+impl core::marker::Send for vmnl_graphics::SurfaceColorSelection
+impl core::marker::Sync for vmnl_graphics::SurfaceColorSelection
+impl core::marker::Unpin for vmnl_graphics::SurfaceColorSelection
+impl core::marker::UnsafeUnpin for vmnl_graphics::SurfaceColorSelection
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SurfaceColorSelection
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SurfaceColorSelection
 #[non_exhaustive] pub enum vmnl_graphics::VMNLErrorKind
 pub vmnl_graphics::VMNLErrorKind::DeviceFeatureNotEnabled
 pub vmnl_graphics::VMNLErrorKind::DeviceFeatureNotEnabled::feature: vmnl_graphics::DeviceFeature
@@ -2412,10 +2510,17 @@ pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth::min: f32
 pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth::value: f32
 pub vmnl_graphics::VMNLErrorKind::InvalidState(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::InvalidWindowSize
+pub vmnl_graphics::VMNLErrorKind::SurfaceColorPairLost
+pub vmnl_graphics::VMNLErrorKind::SurfaceColorPairLost::pair: vmnl_graphics::SurfaceColorPair
+pub vmnl_graphics::VMNLErrorKind::SurfaceColorUnavailable
+pub vmnl_graphics::VMNLErrorKind::SurfaceColorUnavailable::requested: vmnl_graphics::SurfaceColorConfig
+pub vmnl_graphics::VMNLErrorKind::SwapchainRecreationRequiresNewWindow
 pub vmnl_graphics::VMNLErrorKind::TextureCpuAllocationFailed(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::TextureDecodeFailed(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::TextureSourceReadFailed(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::TextureUploadFailed(alloc::string::String)
+pub vmnl_graphics::VMNLErrorKind::UnsupportedManagedColorTarget
+pub vmnl_graphics::VMNLErrorKind::UnsupportedManagedColorTarget::pair: vmnl_graphics::SurfaceColorPair
 pub vmnl_graphics::VMNLErrorKind::UnsupportedTextureSource(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::VulkanCommandBufferCreationFailed
 pub vmnl_graphics::VMNLErrorKind::VulkanDescriptorPoolCreationFailed
@@ -2444,6 +2549,7 @@ pub vmnl_graphics::VMNLErrorKind::VulkanSamplerCreationFailed
 pub vmnl_graphics::VMNLErrorKind::VulkanSemaphoreCreationFailed
 pub vmnl_graphics::VMNLErrorKind::VulkanShaderCompilationFailed
 pub vmnl_graphics::VMNLErrorKind::VulkanShaderModuleCreationFailed
+pub vmnl_graphics::VMNLErrorKind::VulkanSurfaceColorQueryFailed
 pub vmnl_graphics::VMNLErrorKind::VulkanSurfaceCreationFailed
 pub vmnl_graphics::VMNLErrorKind::VulkanSurfaceLost
 pub vmnl_graphics::VMNLErrorKind::VulkanSwapchainCreationFailed
@@ -3057,6 +3163,96 @@ impl core::marker::Unpin for vmnl_graphics::StickState
 impl core::marker::UnsafeUnpin for vmnl_graphics::StickState
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::StickState
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::StickState
+pub struct vmnl_graphics::SurfaceColorConfig(_)
+impl vmnl_graphics::SurfaceColorConfig
+pub const fn vmnl_graphics::SurfaceColorConfig::exact(vmnl_graphics::ColorFormat, vmnl_graphics::SurfaceColorSpace) -> Self
+pub const fn vmnl_graphics::SurfaceColorConfig::exact_pair(&self) -> core::option::Option<vmnl_graphics::SurfaceColorPair>
+pub const fn vmnl_graphics::SurfaceColorConfig::fallback(&self) -> core::option::Option<vmnl_graphics::SurfaceColorFallback>
+pub const fn vmnl_graphics::SurfaceColorConfig::is_legacy_auto(&self) -> bool
+pub const fn vmnl_graphics::SurfaceColorConfig::legacy_auto() -> Self
+pub fn vmnl_graphics::SurfaceColorConfig::prefer(impl core::iter::traits::collect::IntoIterator<Item = vmnl_graphics::SurfaceColorPair>) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::SurfaceColorConfig::prefer_with_fallback(impl core::iter::traits::collect::IntoIterator<Item = vmnl_graphics::SurfaceColorPair>, vmnl_graphics::SurfaceColorFallback) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::SurfaceColorConfig::preferences(&self) -> core::option::Option<&[vmnl_graphics::SurfaceColorPair]>
+impl core::clone::Clone for vmnl_graphics::SurfaceColorConfig
+pub fn vmnl_graphics::SurfaceColorConfig::clone(&self) -> vmnl_graphics::SurfaceColorConfig
+impl core::cmp::Eq for vmnl_graphics::SurfaceColorConfig
+impl core::cmp::PartialEq for vmnl_graphics::SurfaceColorConfig
+pub fn vmnl_graphics::SurfaceColorConfig::eq(&self, &vmnl_graphics::SurfaceColorConfig) -> bool
+impl core::default::Default for vmnl_graphics::SurfaceColorConfig
+pub fn vmnl_graphics::SurfaceColorConfig::default() -> vmnl_graphics::SurfaceColorConfig
+impl core::fmt::Debug for vmnl_graphics::SurfaceColorConfig
+pub fn vmnl_graphics::SurfaceColorConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for vmnl_graphics::SurfaceColorConfig
+impl core::marker::Freeze for vmnl_graphics::SurfaceColorConfig
+impl core::marker::Send for vmnl_graphics::SurfaceColorConfig
+impl core::marker::Sync for vmnl_graphics::SurfaceColorConfig
+impl core::marker::Unpin for vmnl_graphics::SurfaceColorConfig
+impl core::marker::UnsafeUnpin for vmnl_graphics::SurfaceColorConfig
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SurfaceColorConfig
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SurfaceColorConfig
+pub struct vmnl_graphics::SurfaceColorInfo
+impl vmnl_graphics::SurfaceColorInfo
+pub const fn vmnl_graphics::SurfaceColorInfo::pair(&self) -> vmnl_graphics::SurfaceColorPair
+pub const fn vmnl_graphics::SurfaceColorInfo::requested(&self) -> &vmnl_graphics::SurfaceColorConfig
+pub const fn vmnl_graphics::SurfaceColorInfo::selection(&self) -> vmnl_graphics::SurfaceColorSelection
+pub const fn vmnl_graphics::SurfaceColorInfo::used_fallback(&self) -> bool
+impl core::clone::Clone for vmnl_graphics::SurfaceColorInfo
+pub fn vmnl_graphics::SurfaceColorInfo::clone(&self) -> vmnl_graphics::SurfaceColorInfo
+impl core::cmp::Eq for vmnl_graphics::SurfaceColorInfo
+impl core::cmp::PartialEq for vmnl_graphics::SurfaceColorInfo
+pub fn vmnl_graphics::SurfaceColorInfo::eq(&self, &vmnl_graphics::SurfaceColorInfo) -> bool
+impl core::fmt::Debug for vmnl_graphics::SurfaceColorInfo
+pub fn vmnl_graphics::SurfaceColorInfo::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for vmnl_graphics::SurfaceColorInfo
+impl core::marker::Freeze for vmnl_graphics::SurfaceColorInfo
+impl core::marker::Send for vmnl_graphics::SurfaceColorInfo
+impl core::marker::Sync for vmnl_graphics::SurfaceColorInfo
+impl core::marker::Unpin for vmnl_graphics::SurfaceColorInfo
+impl core::marker::UnsafeUnpin for vmnl_graphics::SurfaceColorInfo
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SurfaceColorInfo
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SurfaceColorInfo
+pub struct vmnl_graphics::SurfaceColorPair
+impl vmnl_graphics::SurfaceColorPair
+pub const fn vmnl_graphics::SurfaceColorPair::color_space(self) -> vmnl_graphics::SurfaceColorSpace
+pub const fn vmnl_graphics::SurfaceColorPair::format(self) -> vmnl_graphics::ColorFormat
+pub const fn vmnl_graphics::SurfaceColorPair::new(vmnl_graphics::ColorFormat, vmnl_graphics::SurfaceColorSpace) -> Self
+impl core::clone::Clone for vmnl_graphics::SurfaceColorPair
+pub fn vmnl_graphics::SurfaceColorPair::clone(&self) -> vmnl_graphics::SurfaceColorPair
+impl core::cmp::Eq for vmnl_graphics::SurfaceColorPair
+impl core::cmp::PartialEq for vmnl_graphics::SurfaceColorPair
+pub fn vmnl_graphics::SurfaceColorPair::eq(&self, &vmnl_graphics::SurfaceColorPair) -> bool
+impl core::fmt::Debug for vmnl_graphics::SurfaceColorPair
+pub fn vmnl_graphics::SurfaceColorPair::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::SurfaceColorPair
+impl core::marker::StructuralPartialEq for vmnl_graphics::SurfaceColorPair
+impl core::marker::Freeze for vmnl_graphics::SurfaceColorPair
+impl core::marker::Send for vmnl_graphics::SurfaceColorPair
+impl core::marker::Sync for vmnl_graphics::SurfaceColorPair
+impl core::marker::Unpin for vmnl_graphics::SurfaceColorPair
+impl core::marker::UnsafeUnpin for vmnl_graphics::SurfaceColorPair
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SurfaceColorPair
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SurfaceColorPair
+pub struct vmnl_graphics::SurfaceColorSpace(_)
+impl vmnl_graphics::SurfaceColorSpace
+pub const vmnl_graphics::SurfaceColorSpace::SRGB_NON_LINEAR: Self
+impl core::clone::Clone for vmnl_graphics::SurfaceColorSpace
+pub fn vmnl_graphics::SurfaceColorSpace::clone(&self) -> vmnl_graphics::SurfaceColorSpace
+impl core::cmp::Eq for vmnl_graphics::SurfaceColorSpace
+impl core::cmp::PartialEq for vmnl_graphics::SurfaceColorSpace
+pub fn vmnl_graphics::SurfaceColorSpace::eq(&self, &vmnl_graphics::SurfaceColorSpace) -> bool
+impl core::fmt::Debug for vmnl_graphics::SurfaceColorSpace
+pub fn vmnl_graphics::SurfaceColorSpace::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for vmnl_graphics::SurfaceColorSpace
+pub fn vmnl_graphics::SurfaceColorSpace::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::SurfaceColorSpace
+impl core::marker::StructuralPartialEq for vmnl_graphics::SurfaceColorSpace
+impl core::marker::Freeze for vmnl_graphics::SurfaceColorSpace
+impl core::marker::Send for vmnl_graphics::SurfaceColorSpace
+impl core::marker::Sync for vmnl_graphics::SurfaceColorSpace
+impl core::marker::Unpin for vmnl_graphics::SurfaceColorSpace
+impl core::marker::UnsafeUnpin for vmnl_graphics::SurfaceColorSpace
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SurfaceColorSpace
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SurfaceColorSpace
 pub struct vmnl_graphics::VMNLError
 impl vmnl_graphics::VMNLError
 pub const fn vmnl_graphics::VMNLError::kind(&self) -> &vmnl_graphics::VMNLErrorKind
@@ -3121,9 +3317,12 @@ impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::VideoMode
 pub struct vmnl_graphics::Window
 impl vmnl_graphics::Window
 pub fn vmnl_graphics::Window::builder() -> vmnl_graphics::WindowBuilder
+pub fn vmnl_graphics::Window::is_surface_color_pair_selectable(&self, vmnl_graphics::SurfaceColorPair) -> vmnl_graphics::VMNLResult<bool>
 pub fn vmnl_graphics::Window::new(&vmnl_graphics::Context) -> vmnl_graphics::VMNLResult<Self>
 pub const fn vmnl_graphics::Window::render_target_config(&self) -> vmnl_graphics::RenderTargetConfig
 pub const fn vmnl_graphics::Window::render_target_info(&self) -> vmnl_graphics::RenderTargetInfo
+pub const fn vmnl_graphics::Window::surface_color_info(&self) -> &vmnl_graphics::SurfaceColorInfo
+pub fn vmnl_graphics::Window::surface_color_pairs(&self) -> vmnl_graphics::VMNLResult<alloc::vec::Vec<vmnl_graphics::SurfaceColorPair>>
 impl vmnl_graphics::Window
 pub const fn vmnl_graphics::Window::clear_input_transitions(&mut self)
 pub fn vmnl_graphics::Window::get_time(&mut self) -> f64
@@ -3248,6 +3447,8 @@ pub const fn vmnl_graphics::WindowBuilder::right_stick_config(self, vmnl_graphic
 pub fn vmnl_graphics::WindowBuilder::set_clear_color<C>(self, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
 pub const fn vmnl_graphics::WindowBuilder::size(self, u32, u32) -> Self
 pub fn vmnl_graphics::WindowBuilder::size_limit(self, core::option::Option<u32>, core::option::Option<u32>, core::option::Option<u32>, core::option::Option<u32>) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::WindowBuilder::surface_color(self, vmnl_graphics::SurfaceColorConfig) -> Self
+pub const fn vmnl_graphics::WindowBuilder::surface_color_value(&self) -> &vmnl_graphics::SurfaceColorConfig
 pub fn vmnl_graphics::WindowBuilder::title(self, &str) -> Self
 pub const fn vmnl_graphics::WindowBuilder::unset_configure_window_polling(self) -> Self
 pub fn vmnl_graphics::WindowBuilder::vertex_shader(self, vmnl_graphics::ShaderSource) -> Self
