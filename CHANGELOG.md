@@ -13,6 +13,7 @@ Notable user-facing changes are recorded here.
 
 - Windows can request and inspect exact or ordered swapchain format and color-space pairs.
   Ordered preferences skip formats without blending support. Resize preserves the resolved pair.
+  Automatic selection prefers nonlinear sRGB and reports which fallback it used.
   The inventory preserves all reported pairs, with a separate selectability check and optional
   Vulkan support for extended presentation color spaces.
 - Indexed 2D shapes can sample a texture on native sRGB window targets with explicit

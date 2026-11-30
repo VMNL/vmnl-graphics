@@ -2427,6 +2427,7 @@ impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SurfaceColorFallbac
 pub vmnl_graphics::SurfaceColorSelection::Exact
 pub vmnl_graphics::SurfaceColorSelection::FirstReported
 pub vmnl_graphics::SurfaceColorSelection::LegacyPreferred
+pub vmnl_graphics::SurfaceColorSelection::LegacySrgbFallback
 pub vmnl_graphics::SurfaceColorSelection::Preference
 pub vmnl_graphics::SurfaceColorSelection::Preference::index: usize
 impl core::clone::Clone for vmnl_graphics::SurfaceColorSelection

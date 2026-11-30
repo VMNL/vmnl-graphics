@@ -20,7 +20,7 @@ application order. Texture encoding and blending are separate contracts.
 | `SurfaceColorSpace` | `SRGB_NON_LINEAR`, exact equality and `Display` |
 | `SurfaceColorFallback` | `Reject` (default), `FirstReported` |
 | `SurfaceColorInfo` | `requested`, `pair`, `selection`, `used_fallback` |
-| `SurfaceColorSelection` | `Exact`, `Preference { index }`, `LegacyPreferred`, `FirstReported` |
+| `SurfaceColorSelection` | `Exact`, `Preference { index }`, `LegacyPreferred`, `LegacySrgbFallback`, `FirstReported` |
 
 `WindowBuilder::surface_color` sets the policy and `surface_color_value` borrows it.
 `Window::surface_color_info` borrows the resolved snapshot. `Window::surface_color_pairs`
@@ -31,7 +31,9 @@ checks a candidate on the existing surface and context.
 
 The policy belongs to the window. The default prefers `B8G8R8A8_SRGB / SRGB_NON_LINEAR`, then
 the first backend-eligible pair with `SRGB_NON_LINEAR`, then the first backend-eligible pair in
-report order. The default still requires blending support for the selected format.
+report order. Its selection reasons are `LegacyPreferred`, `LegacySrgbFallback`, and
+`FirstReported`, respectively. `SurfaceColorInfo::used_fallback()` returns `true` for both
+fallbacks. The default still requires blending support for the selected format.
 `exact` requires both requested components in the
 same reported pair. `prefer` checks pairs in caller order, skips formats that cannot support the
 window's alpha-blended 2D pipeline, rejects an empty list or duplicates, and uses `Reject`.

@@ -137,7 +137,9 @@ pub struct SurfaceColorConfig(SurfaceColorRequest);
 impl SurfaceColorConfig {
     /// Prefers BGRA8 sRGB with nonlinear sRGB presentation, then the first backend-eligible pair
     /// with nonlinear sRGB presentation. If neither is reported, uses the first backend-eligible
-    /// pair. The selected format must still support 2D blending.
+    /// pair. The fallback tiers report [`SurfaceColorSelection::LegacySrgbFallback`] and
+    /// [`SurfaceColorSelection::FirstReported`], respectively. The selected format must still
+    /// support 2D blending.
     ///
     /// # Example
     ///
@@ -276,11 +278,10 @@ impl SurfaceColorConfig {
                 if reported.contains(&preferred) {
                     Some((preferred, SurfaceColorSelection::LegacyPreferred))
                 } else {
-                    // Keep the historical sRGB-space fallback when those pairs are available.
                     reported
                         .iter()
                         .find(|pair| pair.color_space() == SurfaceColorSpace::SRGB_NON_LINEAR)
-                        .map(|&pair| (pair, SurfaceColorSelection::FirstReported))
+                        .map(|&pair| (pair, SurfaceColorSelection::LegacySrgbFallback))
                         .or_else(first_reported)
                 }
             }
@@ -342,7 +343,9 @@ pub enum SurfaceColorSelection {
     },
     /// The historical BGRA8 sRGB preference was available.
     LegacyPreferred,
-    /// The policy fell back to the first reported pair eligible under that policy.
+    /// Legacy automatic selection fell back to the first eligible pair with nonlinear sRGB presentation.
+    LegacySrgbFallback,
+    /// The policy fell back in backend report order without a color-space preference.
     FirstReported,
 }
 
@@ -387,14 +390,17 @@ impl SurfaceColorInfo {
         self.selection
     }
 
-    /// Returns whether the policy fell back in backend report order.
+    /// Returns whether the policy selected a fallback pair.
     ///
     /// # Example
     ///
     /// See the [resolved window example](crate::Window#example-window-surface-color).
     #[must_use]
     pub const fn used_fallback(&self) -> bool {
-        matches!(self.selection, SurfaceColorSelection::FirstReported)
+        matches!(
+            self.selection,
+            SurfaceColorSelection::LegacySrgbFallback | SurfaceColorSelection::FirstReported
+        )
     }
 }
 
@@ -517,24 +523,39 @@ mod tests {
     }
 
     #[test]
-    fn legacy_and_explicit_fallback_keep_report_order() -> VMNLResult<()> {
+    fn legacy_and_explicit_fallback_report_why_the_pair_was_selected() -> VMNLResult<()> {
         let legacy = SurfaceColorConfig::default();
         let selected = legacy.select(&[OTHER_SPACE, LEGACY], |_| Ok(true))?;
         assert_eq!(selected.pair(), LEGACY);
         assert_eq!(selected.selection(), SurfaceColorSelection::LegacyPreferred);
         assert!(!selected.used_fallback());
+
+        let reported = [OTHER_SPACE, OTHER_FORMAT];
+        let selected = legacy.select(&reported, |_| Ok(true))?;
+        assert_eq!(selected.pair(), OTHER_FORMAT);
+        assert_eq!(
+            selected.selection(),
+            SurfaceColorSelection::LegacySrgbFallback
+        );
+        assert!(selected.used_fallback());
+
+        let second_extended =
+            SurfaceColorPair::new(OTHER_FORMAT.format(), OTHER_SPACE.color_space());
+        let selected = legacy.select(&[OTHER_SPACE, second_extended], |_| Ok(true))?;
+        assert_eq!(selected.pair(), OTHER_SPACE);
+        assert_eq!(selected.selection(), SurfaceColorSelection::FirstReported);
+        assert!(selected.used_fallback());
+
         let preference = SurfaceColorConfig::prefer_with_fallback(
             [LEGACY],
             SurfaceColorFallback::FirstReported,
         )?;
-        let reported = [OTHER_SPACE, OTHER_FORMAT];
-        for (config, expected) in [(legacy, OTHER_FORMAT), (preference, OTHER_SPACE)] {
-            let selected = config.select(&reported, |_| Ok(true))?;
-            assert_eq!(selected.pair(), expected);
-            assert_eq!(selected.selection(), SurfaceColorSelection::FirstReported);
-            assert!(selected.used_fallback());
-            assert!(config.select(&[], |_| Ok(true)).is_err());
-        }
+        let selected = preference.select(&reported, |_| Ok(true))?;
+        assert_eq!(selected.pair(), OTHER_SPACE);
+        assert_eq!(selected.selection(), SurfaceColorSelection::FirstReported);
+        assert!(selected.used_fallback());
+        assert!(legacy.select(&[], |_| Ok(true)).is_err());
+        assert!(preference.select(&[], |_| Ok(true)).is_err());
         Ok(())
     }
 
