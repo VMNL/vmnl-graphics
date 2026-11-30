@@ -51,14 +51,8 @@ fn main() -> VMNLResult<()> {
         // first, so local edits compose BEFORE the stored transform; composing the
         // other way would apply them in pixel space.
         let local_edit =
-            Transform2D::from_trs(
-                point(0.0, 0.0),
-                0.0,
-                point(-0.5, 0.5),
-                point(60.0, 30.0)
-            )?
-            .then(Transform2D::from_translation(point(-170.0, 80.0))?
-            )?;
+            Transform2D::from_trs(point(0.0, 0.0), 0.0, point(-0.5, 0.5), point(60.0, 30.0))?
+                .then(Transform2D::from_translation(point(-170.0, 80.0))?)?;
         let second = local_edit.then(rect.transform())?;
 
         window
