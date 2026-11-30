@@ -269,10 +269,8 @@ impl VMNLWindow {
                             // during preflight, before acquisition).
                             match self.handle.vertex_shader_interface {
                                 VertexShaderInterface::Managed => {
-                                    let push_constants = TransformPushConstants::new(
-                                        item.transform,
-                                        extent_f32,
-                                    );
+                                    let push_constants =
+                                        TransformPushConstants::new(item.transform, extent_f32);
                                     builder
                                         .push_constants(
                                             pipeline.layout().clone(),
