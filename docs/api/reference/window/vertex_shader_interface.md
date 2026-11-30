@@ -38,6 +38,7 @@ Device without 48-byte push-constant support: window creation error.
 ## Example and related types
 
 ```rust,no_run
+# extern crate vmnl_graphics;
 # use vmnl_graphics::{Context, ShaderSource, VertexShaderInterface, Window};
 # fn main() -> vmnl_graphics::VMNLResult<()> {
 # let context = Context::new()?;

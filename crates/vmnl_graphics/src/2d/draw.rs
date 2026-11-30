@@ -106,6 +106,8 @@ impl<'g> Draw2D<'g> {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
+
     use super::*;
     use crate::d2::Vector2f;
 

@@ -58,6 +58,7 @@ Requires a window render backend. Managed transforms need `VertexShaderInterface
 ## Example and related types
 
 ```rust,no_run
+# extern crate vmnl_graphics;
 # use vmnl_graphics::{Context, Window};
 # use vmnl_graphics::d2::{Draw2D, Shape, Transform2D, Vector2f};
 # fn main() -> vmnl_graphics::VMNLResult<()> {

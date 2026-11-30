@@ -114,6 +114,25 @@ impl VMNLWindow {
         Self::load_shader_from_src(device, compiler, &source, kind, &input_file_name)
     }
 
+    /// Loads the built-in default vertex shader for the selected shader interface.
+    fn load_default_vertex_shader(
+        device: &Arc<Device>,
+        compiler: &shaderc::Compiler,
+        interface: VertexShaderInterface,
+    ) -> VMNLResult<Arc<ShaderModule>> {
+        let source = match interface {
+            VertexShaderInterface::Managed => DEFAULT_TRANSFORM_VERTEX_SHADER,
+            VertexShaderInterface::Legacy => DEFAULT_VERTEX_SHADER,
+        };
+        Self::load_shader_from_src(
+            device,
+            compiler,
+            source,
+            shaderc::ShaderKind::Vertex,
+            "default.vert",
+        )
+    }
+
     /// Creates and configure a Vulkan graphics pipeline.
     ///
     /// Returns an `Arc<GraphicsPipeline>` representing the created graphics pipeline.
@@ -170,19 +189,7 @@ impl VMNLWindow {
                 path.as_path(),
                 shaderc::ShaderKind::Vertex,
             )?,
-            _ => {
-                let default_src = match shaders.vertex_interface {
-                    VertexShaderInterface::Managed => DEFAULT_TRANSFORM_VERTEX_SHADER,
-                    VertexShaderInterface::Legacy => DEFAULT_VERTEX_SHADER,
-                };
-                Self::load_shader_from_src(
-                    device,
-                    &compiler,
-                    default_src,
-                    shaderc::ShaderKind::Vertex,
-                    "default.vert",
-                )?
-            }
+            _ => Self::load_default_vertex_shader(device, &compiler, shaders.vertex_interface)?,
         };
         let fs: Arc<ShaderModule> = match shaders.fragment.as_ref() {
             Some(ShaderSource::Src(source)) => Self::load_shader_from_src(

@@ -546,7 +546,7 @@
 | `vmnl_graphics::d2::Draw2D` | `requested_transform` | [Draw2D](../reference/d2/draw2d.md) | [`requested_transform`](../../../target/doc/vmnl_graphics/d2/struct.Draw2D.html#method.requested_transform) |
 | `vmnl_graphics::d2::Draw2D` | `with_transform` | [Draw2D](../reference/d2/draw2d.md) | [`with_transform`](../../../target/doc/vmnl_graphics/d2/struct.Draw2D.html#method.with_transform) |
 | `vmnl_graphics::d2::Drawable2D` | `render_item_2d` | [Drawable2D](../reference/d2/drawable_2d.md) | [`render_item_2d`](../../../target/doc/vmnl_graphics/d2/trait.Drawable2D.html#tymethod.render_item_2d) |
-| `vmnl_graphics::d2::Drawable2D` | `transform_2d` | [Drawable2D](../reference/d2/drawable_2d.md) | [`transform_2d`](../../../target/doc/vmnl_graphics/d2/trait.Drawable2D.html#tymethod.transform_2d) |
+| `vmnl_graphics::d2::Drawable2D` | `transform_2d` | [Drawable2D](../reference/d2/drawable_2d.md) | [`transform_2d`](../../../target/doc/vmnl_graphics/d2/trait.Drawable2D.html#method.transform_2d) |
 | `vmnl_graphics::d2::IndexedShapeBuilder` | `buffer_memory_preference` | [IndexedShapeBuilder](../reference/d2/shapes/indexed_shape_builder.md) | [`buffer_memory_preference`](../../../target/doc/vmnl_graphics/d2/struct.IndexedShapeBuilder.html#method.buffer_memory_preference) |
 | `vmnl_graphics::d2::IndexedShapeBuilder` | `build` | [IndexedShapeBuilder](../reference/d2/shapes/indexed_shape_builder.md) | [`build`](../../../target/doc/vmnl_graphics/d2/struct.IndexedShapeBuilder.html#method.build) |
 | `vmnl_graphics::d2::LineBuilder` | `buffer_memory_preference` | [LineBuilder](../reference/d2/shapes/line_builder.md) | [`buffer_memory_preference`](../../../target/doc/vmnl_graphics/d2/struct.LineBuilder.html#method.buffer_memory_preference) |

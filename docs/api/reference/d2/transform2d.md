@@ -68,6 +68,7 @@ limits, and CPU/GPU math is documented with comparison tolerances rather than bi
 ## Example and related types
 
 ```rust
+# extern crate vmnl_graphics;
 use vmnl_graphics::d2::{Transform2D, Vector2f};
 
 # fn main() -> vmnl_graphics::VMNLResult<()> {
