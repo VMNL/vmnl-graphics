@@ -620,8 +620,12 @@ pub const fn vmnl_graphics::d2::TexturedShape::modulation_encoding(&self) -> vmn
 pub const fn vmnl_graphics::d2::TexturedShape::sampler_config(&self) -> vmnl_graphics::texture::SamplerConfig
 pub const fn vmnl_graphics::d2::TexturedShape::tint(&self) -> vmnl_graphics::common::Rgba
 pub const fn vmnl_graphics::d2::TexturedShape::view(&self) -> &vmnl_graphics::texture::TextureView2D
+impl vmnl_graphics::d2::TexturedShape
+pub fn vmnl_graphics::d2::TexturedShape::set_transform(&mut self, vmnl_graphics::d2::Transform2D)
+pub fn vmnl_graphics::d2::TexturedShape::transform(&self) -> vmnl_graphics::d2::Transform2D
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::TexturedShape
 pub fn vmnl_graphics::d2::TexturedShape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
+pub fn vmnl_graphics::d2::TexturedShape::transform_2d(&self) -> vmnl_graphics::d2::Transform2D
 impl core::marker::Freeze for vmnl_graphics::d2::TexturedShape
 impl !core::marker::Send for vmnl_graphics::d2::TexturedShape
 impl !core::marker::Sync for vmnl_graphics::d2::TexturedShape
@@ -663,6 +667,36 @@ impl core::marker::Unpin for vmnl_graphics::d2::TexturedVertex2D
 impl core::marker::UnsafeUnpin for vmnl_graphics::d2::TexturedVertex2D
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::TexturedVertex2D
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::TexturedVertex2D
+#[repr(C)] pub struct vmnl_graphics::d2::Transform2D
+impl vmnl_graphics::d2::Transform2D
+pub const vmnl_graphics::d2::Transform2D::IDENTITY: Self
+pub fn vmnl_graphics::d2::Transform2D::affine_rows(self) -> [[f32; 3]; 2]
+pub fn vmnl_graphics::d2::Transform2D::from_affine_rows([[f32; 3]; 2]) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::d2::Transform2D::from_translation(vmnl_graphics::d2::Vector2f) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::d2::Transform2D::from_trs(vmnl_graphics::d2::Vector2f, f32, vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::d2::Transform2D::inverse(self) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::d2::Transform2D::is_identity(self) -> bool
+pub fn vmnl_graphics::d2::Transform2D::map_point(self, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::Vector2f>
+pub fn vmnl_graphics::d2::Transform2D::then(self, Self) -> vmnl_graphics::VMNLResult<Self>
+impl bytemuck::pod::Pod for vmnl_graphics::d2::Transform2D
+impl bytemuck::zeroable::Zeroable for vmnl_graphics::d2::Transform2D
+impl core::clone::Clone for vmnl_graphics::d2::Transform2D
+pub fn vmnl_graphics::d2::Transform2D::clone(&self) -> vmnl_graphics::d2::Transform2D
+impl core::cmp::PartialEq for vmnl_graphics::d2::Transform2D
+pub fn vmnl_graphics::d2::Transform2D::eq(&self, &vmnl_graphics::d2::Transform2D) -> bool
+impl core::default::Default for vmnl_graphics::d2::Transform2D
+pub fn vmnl_graphics::d2::Transform2D::default() -> Self
+impl core::fmt::Debug for vmnl_graphics::d2::Transform2D
+pub fn vmnl_graphics::d2::Transform2D::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::d2::Transform2D
+impl core::marker::StructuralPartialEq for vmnl_graphics::d2::Transform2D
+impl core::marker::Freeze for vmnl_graphics::d2::Transform2D
+impl core::marker::Send for vmnl_graphics::d2::Transform2D
+impl core::marker::Sync for vmnl_graphics::d2::Transform2D
+impl core::marker::Unpin for vmnl_graphics::d2::Transform2D
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::Transform2D
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::Transform2D
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::Transform2D
 pub struct vmnl_graphics::d2::TriangleBuilder
 impl vmnl_graphics::d2::TriangleBuilder
 pub const fn vmnl_graphics::d2::TriangleBuilder::buffer_memory_preference(self, vmnl_graphics::common::BufferMemoryPreference) -> Self
@@ -753,8 +787,10 @@ pub fn vmnl_graphics::d2::Drawable2D::render_item_2d(&self) -> vmnl_graphics::d2
 pub fn vmnl_graphics::d2::Drawable2D::transform_2d(&self) -> vmnl_graphics::d2::Transform2D
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
+pub fn vmnl_graphics::d2::Shape::transform_2d(&self) -> vmnl_graphics::d2::Transform2D
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::TexturedShape
 pub fn vmnl_graphics::d2::TexturedShape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
+pub fn vmnl_graphics::d2::TexturedShape::transform_2d(&self) -> vmnl_graphics::d2::Transform2D
 pub mod vmnl_graphics::raw
 pub use vmnl_graphics::raw::Pod
 pub use vmnl_graphics::raw::Vertex
