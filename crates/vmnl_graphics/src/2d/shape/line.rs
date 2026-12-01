@@ -50,6 +50,8 @@ struct LineOptions {
     color: Rgba,
     /// Preferred memory placement for the created vertex and index buffers.
     buffer_memory_preference: BufferMemoryPreference,
+    /// Number of subdivisions per round endpoint cap.
+    round_cap_segments: u16,
 }
 
 /// Builder for creating line shapes with configurable properties such as endpoints, width, cap style, and color.
@@ -66,6 +68,7 @@ impl Default for LineOptions {
             to: Vector2f { x: 0.0, y: 0.0 },
             width: 1.0,
             cap: LineCap::Butt,
+            round_cap_segments: 12,
             color: Rgba {
                 r: 255,
                 g: 255,
@@ -135,6 +138,34 @@ impl LineBuilder {
     #[must_use]
     pub fn cap(mut self, cap: LineCap) -> Self {
         self.options.cap = cap;
+        self
+    }
+
+    /// Sets the number of subdivisions per round endpoint cap.
+    ///
+    /// Defaults to `12`. Applies only to [`LineCap::Round`].
+    /// This setter stores CPU configuration without generating geometry.
+    ///
+    /// # Arguments
+    ///
+    /// - `segments`: Requested subdivisions per cap; must be positive when
+    ///   round caps are active. Validation occurs in [`Self::build`].
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use vmnl_graphics::d2::{LineCap, Shape, Vector2f};
+    ///
+    /// let builder = Shape::line(
+    ///     Vector2f { x: 0.0, y: 0.0 },
+    ///     Vector2f { x: 100.0, y: 0.0 },
+    /// )
+    /// .cap(LineCap::Round)
+    /// .round_cap_segments(24);
+    /// ```
+    #[must_use]
+    pub fn round_cap_segments(mut self, segments: u16) -> Self {
+        self.options.round_cap_segments = segments;
         self
     }
 
@@ -221,6 +252,7 @@ impl LineBuilder {
     /// let line = Shape::line(Vector2f { x: 100.0, y: 150.0 }, Vector2f { x: 300.0, y: 150.0 })
     ///     .width(5.0)
     ///     .cap(LineCap::Round)
+    ///     .round_cap_segments(12)
     ///     .color(Rgba::new(0, 0, 255, 255))
     ///     .build(&context)?;
     /// # Ok(())
@@ -233,6 +265,7 @@ impl LineBuilder {
             self.options.to,
             self.options.width,
             self.options.cap,
+            self.options.round_cap_segments,
             self.options.color,
             self.options.buffer_memory_preference,
         )
@@ -255,12 +288,14 @@ impl LineBuilder {
         to: Vector2f,
         width: f32,
         cap: LineCap,
+        round_cap_segments: u16,
         color: Rgba,
     ) -> VMNLResult<(Vec<Vertex2D>, Vec<u32>)> {
         tessellate_stroke(
             &[from, to],
             width,
             cap,
+            round_cap_segments,
             LineJoin::Bevel,
             4.0,
             false,
@@ -275,12 +310,13 @@ impl LineBuilder {
         to: Vector2f,
         width: f32,
         cap: LineCap,
+        round_cap_segments: u16,
         color: Rgba,
         buffer_memory_preference: BufferMemoryPreference,
     ) -> VMNLResult<Shape> {
         Self::validate_parameters(from, to, width)?;
         let (vertices, indices): (Vec<Vertex2D>, Vec<u32>) =
-            Self::geometry(from, to, width, cap, color)?;
+            Self::geometry(from, to, width, cap, round_cap_segments, color)?;
         IndexedShapeBuilder::indexed_shape_with_kind(
             context,
             &vertices,
@@ -451,6 +487,7 @@ mod tests {
             Vector2f { x: 4.0, y: 0.0 },
             2.0,
             LineCap::Butt,
+            12,
             Rgba::WHITE,
         )?;
         assert_eq!(
@@ -472,6 +509,7 @@ mod tests {
             Vector2f { x: 3.0, y: 4.0 },
             10.0,
             LineCap::Butt,
+            12,
             Rgba::WHITE,
         )?;
         assert_eq!(
@@ -496,6 +534,7 @@ mod tests {
             Vector2f { x: 4.0, y: 0.0 },
             2.0,
             LineCap::Round,
+            12,
             Rgba::new(255, 255, 255, 255),
         )?;
 
@@ -505,5 +544,58 @@ mod tests {
         );
         assert_eq!(indices.len(), 6 + usize::from(ROUND_CAP_SEGMENTS) * 3 * 2);
         Ok(())
+    }
+
+    #[test]
+    fn round_cap_geometry_honors_explicit_subdivisions() -> VMNLResult<()> {
+        // One quad plus two triangle fans: each fan has a center and n + 1 arc samples.
+        for (segments, expected_vertices, expected_indices) in [(4, 16, 30), (24, 56, 150)] {
+            let (vertices, indices) = LineBuilder::geometry(
+                Vector2f { x: 0.0, y: 0.0 },
+                Vector2f { x: 4.0, y: 0.0 },
+                2.0,
+                LineCap::Round,
+                segments,
+                Rgba::WHITE,
+            )?;
+            assert_eq!(vertices.len(), expected_vertices);
+            assert_eq!(indices.len(), expected_indices);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn zero_round_cap_segments_is_rejected_only_for_active_round_caps() -> VMNLResult<()> {
+        for cap in [LineCap::Butt, LineCap::Square, LineCap::Round] {
+            let result = LineBuilder::geometry(
+                Vector2f { x: 0.0, y: 0.0 },
+                Vector2f { x: 4.0, y: 0.0 },
+                2.0,
+                cap,
+                0,
+                Rgba::WHITE,
+            );
+            if cap == LineCap::Round {
+                assert_invalid_state(
+                    result.map(|_| ()),
+                    "round cap segments must be strictly positive",
+                );
+            } else {
+                result?;
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn round_cap_segments_defaults_to_twelve_and_can_be_overridden() {
+        let builder = LineBuilder::new(Vector2f { x: 0.0, y: 0.0 }, Vector2f { x: 100.0, y: 0.0 });
+
+        assert_eq!(builder.options.round_cap_segments, 12);
+
+        let builder = builder.round_cap_segments(24);
+
+        assert_eq!(builder.options.round_cap_segments, 24);
+        assert_eq!(builder.options.cap, LineCap::Butt);
     }
 }

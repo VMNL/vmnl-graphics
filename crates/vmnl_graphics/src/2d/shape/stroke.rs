@@ -153,6 +153,7 @@ struct StrokeConfig<'a> {
     points: &'a [Vector2f],
     half_width: f64,
     cap: LineCap,
+    round_cap_segments: u16,
     join: LineJoin,
     miter_limit: f64,
     closed: bool,
@@ -167,6 +168,7 @@ pub(super) fn tessellate_stroke(
     points: &[Vector2f],
     width: f32,
     cap: LineCap,
+    round_cap_segments: u16,
     join: LineJoin,
     miter_limit: f32,
     closed: bool,
@@ -176,6 +178,7 @@ pub(super) fn tessellate_stroke(
         points,
         half_width: f64::from(width) / 2.0,
         cap,
+        round_cap_segments,
         join,
         miter_limit: f64::from(miter_limit),
         closed,
@@ -196,8 +199,19 @@ pub(super) fn tessellate_stroke(
     } else {
         0
     };
-    let (vertex_capacity, index_capacity) =
-        geometry_capacity(segment_count, joint_count, round_cap_count, config.join)?;
+    if round_cap_count > 0 && config.round_cap_segments == 0 {
+        return Err(invalid_state(
+            "round cap segments must be strictly positive",
+        ));
+    }
+
+    let (vertex_capacity, index_capacity) = geometry_capacity(
+        segment_count,
+        joint_count,
+        round_cap_count,
+        config.join,
+        config.round_cap_segments,
+    )?;
     let segments: Vec<Segment> = build_segments(&config, segment_count)?;
     let joints: Vec<Joint> = build_joints(&config, &segments)?;
 
@@ -450,6 +464,7 @@ fn append_round_caps(
         config.half_width,
         config.colors.at_segment_start(0, 0),
         true,
+        config.round_cap_segments,
     )?;
     append_round_cap(
         vertices,
@@ -461,6 +476,7 @@ fn append_round_caps(
             .colors
             .at_segment_end(config.points.len() - 1, last_segment),
         false,
+        config.round_cap_segments,
     )
 }
 
@@ -469,12 +485,13 @@ fn geometry_capacity(
     joint_count: usize,
     round_cap_count: usize,
     join: LineJoin,
+    round_cap_segments: u16,
 ) -> VMNLResult<(usize, usize)> {
     let join_vertices: usize = match join {
         LineJoin::Bevel | LineJoin::Miter => 6,
         LineJoin::Round => usize::from(ROUND_SEGMENTS) * 3,
     };
-    let cap_vertices: usize = usize::from(ROUND_SEGMENTS) + 2;
+    let cap_vertices: usize = usize::from(round_cap_segments) + 2;
     let vertices: usize = segment_count
         .checked_mul(4)
         .and_then(|count| count.checked_add(joint_count.checked_mul(join_vertices)?))
@@ -484,7 +501,7 @@ fn geometry_capacity(
         .checked_mul(6)
         .and_then(|count| count.checked_add(joint_count.checked_mul(join_vertices)?))
         .and_then(|count| {
-            count.checked_add(round_cap_count.checked_mul(usize::from(ROUND_SEGMENTS) * 3)?)
+            count.checked_add(round_cap_count.checked_mul(usize::from(round_cap_segments) * 3)?)
         })
         .ok_or_else(|| invalid_state("stroke index count out of bounds"))?;
     if u32::try_from(vertices).is_err() || u32::try_from(indices).is_err() {
@@ -1077,21 +1094,22 @@ fn append_round_cap(
     radius: f64,
     color: Rgba,
     at_start: bool,
+    round_cap_segments: u16,
 ) -> VMNLResult<()> {
     let first_index: u32 = u32::try_from(vertices.len())
         .map_err(|_| invalid_state("stroke vertex count out of bounds"))?;
     vertices.push(vertex(center, color)?);
     let axis: Point = segment.direction.scale(if at_start { -1.0 } else { 1.0 });
     let normal: Point = segment.normal;
-    for arc_segment in 0..=ROUND_SEGMENTS {
-        let t: f64 = f64::from(arc_segment) / f64::from(ROUND_SEGMENTS);
+    for arc_segment in 0..=round_cap_segments {
+        let t: f64 = f64::from(arc_segment) / f64::from(round_cap_segments);
         let angle: f64 = -std::f64::consts::FRAC_PI_2 + t * std::f64::consts::PI;
         let point: Point = center
             .add(axis.scale(angle.cos() * radius))
             .add(normal.scale(angle.sin() * radius));
         vertices.push(vertex(point, color)?);
     }
-    for arc_segment in 0..ROUND_SEGMENTS {
+    for arc_segment in 0..round_cap_segments {
         let arc_start: u32 = first_index + u32::from(arc_segment) + 1;
         indices.extend_from_slice(&[first_index, arc_start, arc_start + 1]);
     }
@@ -1153,6 +1171,7 @@ mod tests {
             points,
             2.0,
             cap,
+            12,
             join,
             miter_limit,
             closed,
@@ -1179,8 +1198,8 @@ mod tests {
 
     #[test]
     fn geometry_capacity_checks_arithmetic_and_backend_counts() {
-        assert!(geometry_capacity(usize::MAX, 0, 0, LineJoin::Bevel).is_err());
-        assert!(geometry_capacity(u32::MAX as usize, 0, 0, LineJoin::Bevel).is_err());
+        assert!(geometry_capacity(usize::MAX, 0, 0, LineJoin::Bevel, 12).is_err());
+        assert!(geometry_capacity(u32::MAX as usize, 0, 0, LineJoin::Bevel, 12).is_err());
     }
 
     #[test]
@@ -1283,6 +1302,7 @@ mod tests {
             &points,
             2.0,
             LineCap::Butt,
+            12,
             LineJoin::Bevel,
             4.0,
             false,
@@ -1376,6 +1396,7 @@ mod tests {
             &[point(f32::MAX / 2.0, 0.0), point(f32::MAX, 0.0)],
             f32::MAX,
             LineCap::Square,
+            12,
             LineJoin::Bevel,
             4.0,
             false,
