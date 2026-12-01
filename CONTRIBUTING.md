@@ -31,8 +31,9 @@ Do not reorder applicable completion checks without documenting the technical re
 combined headless suite, not an additional suite.
 
 `just test-markdown` checks the [Markdown convention](docs/markdown_style.md) and its Python
-regressions. It is included in `just validate` and the CI Quality job, without Python packages
-or native graphics prerequisites.
+regressions. It is included in `just validate` and the CI Quality job. Prepare the pinned parser
+through [the build instructions](docs/build.md#markdown-checker-setup); no native graphics setup
+is required for this check.
 
 - Public API changes update Rustdoc and API tests.
 - Feature, public API, and architecture changes preserve the project direction, control model, and

@@ -35,6 +35,11 @@ jobs:
           cargo --version
       - name: Check formatting
         run: cargo fmt --all --check
+      - name: Prepare pinned Markdown parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/markdown-env"
+          "$RUNNER_TEMP/markdown-env/bin/python" -m pip install -r tools/requirements-markdown.txt
+          echo "$RUNNER_TEMP/markdown-env/bin" >> "$GITHUB_PATH"
       - name: Check Markdown conventions and checker regressions
         run: |
           python3 -m unittest discover -s tools/tests -p test_markdown.py
@@ -393,6 +398,11 @@ jobs:
         run: |
           ./tools/api_docs_tools.sh
           echo "$GITHUB_WORKSPACE/target/api-tools/bin" >> "$GITHUB_PATH"
+      - name: Prepare pinned Markdown parser for tooling tests
+        run: |
+          python3 -m venv "$RUNNER_TEMP/markdown-env"
+          "$RUNNER_TEMP/markdown-env/bin/python" -m pip install -r tools/requirements-markdown.txt
+          echo "$RUNNER_TEMP/markdown-env/bin" >> "$GITHUB_PATH"
       - name: Build Rustdoc
         env:
           RUSTDOCFLAGS: "-D warnings"

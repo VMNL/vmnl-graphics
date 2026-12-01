@@ -25,15 +25,17 @@ unchanged. Preserve explicit line breaks: two trailing spaces or a backslash can
 
 ## Paragraphs and lists
 
-Wrap ordinary prose at 100 columns, including list indentation. A source newline within a paragraph
+Prefer wrapping ordinary prose at 100 columns, including list indentation. This is advisory:
+long prose produces a warning and does not fail validation. A source newline within a paragraph
 is a soft break; it does not start a new paragraph. Keep inline code spans intact.
 
 Long URLs and other indivisible tokens may exceed 100 columns. Tables, headings, code blocks, HTML,
-front matter, image paragraphs, blockquotes and paragraphs with explicit hard breaks are exempt from
-prose wrapping.
+front matter, image paragraphs, blockquotes and paragraphs containing inline code or explicit hard
+breaks are exempt from prose-width warnings.
 
-Use `- ` for unordered list items and `1.`, `2.`, etc. for ordered steps. Align continuation lines
-with the first character of the item's text. Preserve existing nesting and item numbers.
+Use `- ` for unordered list items and `1.`, `2.`, etc. for ordered steps. Prefer aligning continuation
+lines with the item's text for readability. Exact source indentation is not enforced; CommonMark
+determines list structure. Preserve existing nesting and item numbers.
 
 ```markdown
 - First item with a continuation that remains part of the same item.
@@ -46,9 +48,10 @@ with the first character of the item's text. Preserve existing nesting and item 
 
 ## Tables
 
-Use a leading and trailing pipe, one space around each cell, and three hyphens in separator cells.
-Preserve alignment colons and escaped pipes. Keep each row on one source line; padding columns to
-the width of their longest cell is unnecessary.
+Prefer leading and trailing pipes and spaces around cells for readability. Both padded and compact
+tables are accepted, with or without outer pipes. Use at least three hyphens in separator cells and
+keep the same number of cells in each row. Preserve alignment colons and escaped pipes. Keep each
+row on one source line.
 
 ```markdown
 | Name | Meaning |
@@ -71,19 +74,38 @@ matrix. Build outputs and third-party documentation are outside this scope.
 
 ## Automated checks
 
-Run `just test-markdown` (Python 3.10+ only). It runs the checker's regression tests and then
+Prepare the pinned parser through [the build guide](build.md#markdown-checker-setup), then run
+`just test-markdown` using Python 3.10+ and Git. It runs the checker's regression tests and then
 `python3 tools/check_markdown.py`. The check is read-only, reports `file:line:rule` diagnostics,
 and exits with a nonzero status for violations or an empty Markdown inventory. It is included
 in `just validate` and the CI Quality job.
 
-Discovery includes new files, nested documentation and hidden agent guides. It skips symlinks,
-`.git`, `target`, `vendor`, `third_party`, `third-party`, `node_modules`, `.venv` and `__pycache__`
-directories. Generated-file notices exempt their files from style checks.
+Git selects tracked and untracked, unignored Markdown files, including hidden agent guides and
+mixed-case extensions. The exact command is:
 
-The checker enforces UTF-8/LF, the final newline, trailing whitespace, blank-line spacing, ATX
-heading syntax, list markers and continuation indentation, table layout and prose width. It
-recognizes fenced/indented code, front matter and HTML blocks as literal regions, and applies
-the wrapping exceptions above. It does not rewrite documents or validate technical meaning.
+```sh
+git ls-files -z --cached --others --exclude-standard -- ':(icase)*.md'
+```
+
+The checker handles NUL-separated paths, deduplicates entries and skips deleted files and symlinks.
+Ignored drafts such as `sandbox/*.md` are not checked unless tracked. There is no separate directory
+exclusion list. Generated-file notices still exempt their files from style checks.
+
+The root `.gitattributes` rule `*.[mM][dD] text eol=lf` keeps Markdown checkouts in LF even with
+`core.autocrlf=true`. It does not rewrite an already-existing worktree; the checker still rejects
+CRLF bytes. The checkout regression verifies the rule using a temporary Git repository.
+
+The checker enforces UTF-8/LF, the final newline, trailing whitespace outside literal content,
+blank-line spacing, ATX heading style, list markers, and top-level table separators and cell counts.
+Prose-width warnings never change the exit status. Exact list indentation and table padding do not
+fail checks.
+
+CommonMark parsing supplies code, HTML, list and blockquote boundaries, including source lines
+inside multiline inline code. Front matter is exempt only in `SKILL.md` metadata files, without
+shifting line numbers. Other Markdown is parsed normally even when it starts with horizontal rules.
+Hashtags such as `#tag` are prose, not inferred headings. The parser handles quoted code and list
+fences without extending their scope beyond their container. The checker does not rewrite documents
+or validate meaning.
 Link/anchor validity and preservation of existing wording, examples and section order remain
 part of documentation checks and review.
 

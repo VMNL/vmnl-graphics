@@ -36,7 +36,7 @@ target. `just validate` runs the required non-GPU build, check, Rustdoc, and hea
 
 ```text
 just test                  unit + API + smoke tests
-just test-markdown         Markdown conventions + checker regressions (Python 3.10+ only)
+just test-markdown         Markdown conventions + checker regressions (Git + pinned Python parser)
 just test-unit             unit tests
 just test-api              API tests
 just test-smoke            smoke tests
@@ -83,6 +83,21 @@ qualification scope, reports and the initialization profiles.
 explicit expectation profile and an interactive operator on the matching native host, without uinput
 or host permission changes. Windows/macOS execution and physical hardware remain unqualified. See
 the [physical protocol](testing.md#physical-joystick-operator-protocol).
+
+## Markdown checker setup
+
+Prepare the pinned CommonMark parser explicitly using Python 3.10+, then run checks in the
+activated environment:
+
+```sh
+python3 -m venv target/markdown-env
+. target/markdown-env/bin/activate
+python3 -m pip install -r tools/requirements-markdown.txt
+just test-markdown
+```
+
+On Windows PowerShell, activate with `target\markdown-env\Scripts\Activate.ps1` instead.
+The virtual environment stays inside the ignored `target/` directory. Checks never install tools.
 
 ## Test Summaries
 

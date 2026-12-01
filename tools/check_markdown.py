@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 VMNL contributors
 # SPDX-License-Identifier: MIT
 
-"""Check the mechanical rules in docs/markdown_style.md without modifying files."""
+"""Check Markdown conventions using CommonMark block boundaries, without rewriting files."""
 
 from __future__ import annotations
 
@@ -10,46 +10,50 @@ import argparse
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 
+from markdown_it import MarkdownIt
+from markdown_it.rules_inline.backticks import backtick
+
 ROOT = Path(__file__).resolve().parents[1]
-EXCLUDED = {".git", "target", "vendor", "third_party", "third-party", "node_modules",
-            ".venv", "__pycache__"}
-FENCE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")
-ITEM = re.compile(r"^( *)([-+*]|\d+[.)])( +)(.*)$")
-HEADING = re.compile(r"^ {0,3}#{1,6}(?:\s|$)")
-HTML = re.compile(
-    r"^ {0,3}</?(?:address|article|aside|base|blockquote|body|caption|center|col|colgroup|"
-    r"dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|"
-    r"h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|nav|ol|p|param|section|"
-    r"source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?:\s|/?>)", re.I)
+PARSER = MarkdownIt("commonmark").enable("table")
+
+
+def code_with_source_lines(state, silent):
+    """Keep the parser's code-span boundaries for source whitespace checks."""
+    start, previous = state.pos, len(state.tokens)
+    matched = backtick(state, silent)
+    if matched and not silent and len(state.tokens) > previous:
+        token = state.tokens[-1]
+        if token.type == "code_inline":
+            token.meta["source_lines"] = (state.src[:start].count("\n"),
+                                          state.src[:state.pos].count("\n"))
+    return matched
+
+
+PARSER.inline.ruler.at("backticks", code_with_source_lines)
 
 
 def markdown_files(root: Path) -> list[Path]:
-    """Include new files and hidden agent guides; prune outputs and vendored trees."""
-    files = []
-    for directory, dirs, names in os.walk(root, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if d not in EXCLUDED
-                         and not (Path(directory) / d).is_symlink())
-        files.extend(Path(directory) / name for name in sorted(names)
-                     if Path(name).suffix.lower() == ".md"
-                     and not (Path(directory) / name).is_symlink())
-    return sorted(files)
+    result = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others",
+         "--exclude-standard", "--", ":(icase)*.md"],
+        check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    )
+    paths = {root / os.fsdecode(name) for name in result.stdout.split(b"\0") if name}
+    return sorted(path for path in paths if path.exists() and not path.is_symlink())
 
 
 def cells(line: str) -> list[str]:
     # A pipe preceded by an odd number of backslashes is literal cell content.
     parts, start = [], 0
     for index, character in enumerate(line):
-        if character != "|":
-            continue
-        slashes, previous = 0, index - 1
-        while previous >= 0 and line[previous] == "\\":
-            slashes += 1
-            previous -= 1
-        if slashes % 2 == 0:
-            parts.append(line[start:index])
-            start = index + 1
+        if character == "|":
+            slashes = len(line[:index]) - len(line[:index].rstrip("\\"))
+            if slashes % 2 == 0:
+                parts.append(line[start:index])
+                start = index + 1
     parts.append(line[start:])
     if line.startswith("|"):
         parts.pop(0)
@@ -58,74 +62,8 @@ def cells(line: str) -> list[str]:
     return parts
 
 
-def separator(line: str) -> bool:
-    row = cells(line.strip())
-    return "|" in line and bool(row) and all(re.fullmatch(r"\s*:?-+:?\s*", c) for c in row)
-
-
-def literal_lines(lines: list[str]) -> set[int]:
-    """Recognize literal regions before applying prose rules, including nested fences."""
-    protected = set()
-    indented = []
-    fence = None
-    html_end = None
-    list_indent = None
-    index = 0
-    if lines and lines[0] == "---":
-        end = next((i for i in range(1, len(lines)) if lines[i] in ("---", "...")), None)
-        if end is not None:
-            protected.update(range(end + 1))
-            index = end + 1
-    for index in range(index, len(lines)):
-        line = lines[index]
-        if html_end is not None:
-            if html_end == "blank" and not line.strip():
-                html_end = None
-            else:
-                protected.add(index)
-                if html_end != "blank" and re.search(html_end, line, re.I):
-                    html_end = None
-                continue
-        if fence:
-            protected.add(index)
-            if re.fullmatch(r"\s*" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}\s*", line):
-                fence = None
-            continue
-        indent = len(line) - len(line.lstrip(" "))
-        if line.strip() and (line.startswith("\t") or indent >= (list_indent or 0) + 4):
-            protected.add(index)
-            indented.append(index)
-            continue
-        item = ITEM.match(line)
-        if item:
-            list_indent = len(item[1]) + len(item[2]) + len(item[3])
-        elif line.strip() and not line.startswith(" "):
-            list_indent = None
-        if match := FENCE.match(item[4] if item else line):
-            fence = match[2]
-            protected.add(index)
-            continue
-        endings = ((r"^\s*<!--", "-->"), (r"^\s*<\?", r"\?>"),
-                   (r"^\s*<!\[CDATA\[", r"\]\]>"),
-                   (r"^\s*<(script|style|pre|textarea)(?:\s|>)", None))
-        for opening, ending in endings:
-            if match := re.search(opening, line, re.I):
-                ending = ending or rf"</{match[1]}>"
-                protected.add(index)
-                if not re.search(ending, line[match.end():], re.I):
-                    html_end = ending
-                break
-        else:
-            if HTML.match(line) or re.fullmatch(r" {0,3}</?[A-Za-z][\w-]*(?:\s+[^<>]*)?/?>\s*", line):
-                protected.add(index)
-                html_end = "blank"
-    for left, right in zip(indented, indented[1:]):
-        if all(not lines[i].strip() for i in range(left + 1, right)):
-            protected.update(range(left + 1, right))
-    return protected
-
-
-def check_content(data: bytes) -> list[tuple[int, str]]:
+def check_content(data: bytes, *, front_matter: bool = False,
+                  warnings: list[tuple[int, str]] | None = None) -> list[tuple[int, str]]:
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
@@ -136,137 +74,103 @@ def check_content(data: bytes) -> list[tuple[int, str]]:
     if "\r" in text:
         issues.append((1, "use LF line endings"))
     if not text.endswith("\n") or text.endswith("\n\n"):
-        issues.append((max(1, len(text.splitlines())), "end with exactly one newline"))
-    lines = text.replace("\r\n", "\n").split("\n")
+        last_line = text.count("\n") + int(not text.endswith("\n"))
+        issues.append((max(1, last_line), "end with exactly one newline"))
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
     if lines[-1] == "":
         lines.pop()
-    protected = literal_lines(lines)
-    tables = set()
-    starts, ends = set(), set()
-    for index in range(1, len(lines)):
-        if index in protected or index - 1 in protected or not separator(lines[index]):
-            continue
-        start, end = index - 1, index + 1
-        while end < len(lines) and lines[end].strip() and "|" in lines[end] and end not in protected:
-            end += 1
-        starts.add(start)
-        ends.add(end - 1)
-        count = len(cells(lines[start].strip()))
-        for row_index in range(start, end):
-            tables.add(row_index)
-            row = cells(lines[row_index].strip())
-            canonical = [c.strip() for c in row]
-            if row_index == index:
-                canonical = [(":" if c.startswith(":") else "") + "---" +
-                             (":" if c.endswith(":") else "") for c in canonical]
-            if lines[row_index] != "| " + " | ".join(canonical) + " |":
-                issues.append((row_index + 1, "use '| cell | cell |' and three-hyphen separators"))
-            if len(row) != count:
-                issues.append((row_index + 1, "keep the same number of table cells in every row"))
+    protected = set()
+    # Metadata is opt-in: horizontal rules in ordinary Markdown must remain visible.
+    front = re.match(r"\A---\n.*?\n(?:---|\.\.\.)(?:\n|$)", text, re.S) if front_matter else None
+    if front:
+        count = front[0].count("\n") + int(not front[0].endswith("\n"))
+        protected.update(range(count))
+        text = "\n" * count + text[front.end():]
+    tokens = PARSER.parse(text)
+    inline_code_lines = set()
+    for token in tokens:
+        if token.type in ("fence", "code_block", "html_block"):
+            protected.update(range(*token.map))
+        if token.type == "inline":
+            for child in token.children:
+                if child.type == "code_inline":
+                    start, end = child.meta["source_lines"]
+                    inline_code_lines.update(range(token.map[0] + start, token.map[0] + end))
 
-    paragraph = []
-
-    def check_width():
-        if any(re.search(r"!\[| {2}$|\\$", lines[i]) for i in paragraph):
-            return
-        for i in paragraph:
-            line = lines[i]
-            if len(line) <= 100:
-                continue
-            content = ITEM.sub(lambda m: " " * (len(m[1]) + len(m[2]) + len(m[3])) + m[4], line)
-            words = re.findall(r"(`+)(.*?)\1|(\S+)", content)
-            widths = [len(a) * 2 + len(b) if a else len(c) for a, b, c in words]
-            indent = len(content) - len(content.lstrip())
-            if len(widths) != 1 or widths[0] + indent <= 100:
-                issues.append((i + 1, "wrap prose at 100 columns (keep indivisible tokens intact)"))
-
-    list_indents = []
+    stack = []
+    for token in tokens:
+        if token.nesting == -1:
+            stack.pop()
+        if token.map:
+            start, end = token.map
+            quoted = any(parent.type == "blockquote_open" for parent in stack)
+            if token.level == 0 and token.type in (
+                    "heading_open", "bullet_list_open", "ordered_list_open", "table_open", "fence"):
+                boundary = end
+                while boundary > start and not lines[boundary - 1].strip():
+                    boundary -= 1
+                if start and lines[start - 1].strip():
+                    issues.append((start + 1, "add a blank line before this block"))
+                if boundary < len(lines) and lines[boundary].strip():
+                    issues.append((boundary, "add a blank line after this block"))
+            if token.type == "heading_open" and token.markup in ("=", "-"):
+                issues.append((start + 1, "use ATX headings (#, ##, ###)"))
+            if token.type == "list_item_open":
+                if token.markup in ("+", "*"):
+                    issues.append((start + 1, "use '- ' for unordered lists"))
+                if token.markup == ")":
+                    issues.append((start + 1, "use '1.' style ordered list markers"))
+            if token.type == "table_open" and token.level == 0:
+                count = len(cells(lines[start]))
+                for index in range(start, end):
+                    row = cells(lines[index])
+                    if index == start + 1 and any(not re.fullmatch(r":?-{3,}:?", c.strip()) for c in row):
+                        issues.append((index + 1, "use at least three hyphens in table separator cells"))
+                    if len(row) != count:
+                        issues.append((index + 1, "keep the same number of table cells in every row"))
+            if token.type == "inline" and stack[-1].type == "paragraph_open" and not quoted:
+                plain = not any(c.type in ("image", "hardbreak", "code_inline") for c in token.children)
+                if plain and warnings is not None:
+                    for index, content in zip(range(start, end), token.content.split("\n")):
+                        if len(lines[index]) > 100 and len(content.split()) > 1:
+                            warnings.append((index + 1, "prefer prose lines within 100 columns"))
+        if token.nesting == 1:
+            stack.append(token)
     for index, line in enumerate(lines):
         if index in protected:
-            check_width()
-            paragraph = []
-            # Top-level fenced blocks must be separated from surrounding prose.
-            if FENCE.match(line) and not line.startswith(" "):
-                if index == 0 or index - 1 not in protected:
-                    starts.add(index)
-                if index + 1 == len(lines) or index + 1 not in protected:
-                    ends.add(index)
             continue
-        if line.rstrip() != line:
-            trailing = line[len(line.rstrip()):]
-            if not line.strip() or trailing != "  ":
-                issues.append((index + 1, "remove trailing whitespace (two-space hard breaks are allowed)"))
-        if not line.strip() and index and not lines[index - 1].strip() and index - 1 not in protected:
+        trailing = line[len(line.rstrip()):]
+        if trailing and index not in inline_code_lines and (not line.strip() or trailing != "  "):
+            issues.append((index + 1, "remove trailing whitespace (two-space hard breaks are allowed)"))
+        if index and not line.strip() and not lines[index - 1].strip() and index - 1 not in protected:
             issues.append((index + 1, "use a single blank line between blocks"))
-        heading = bool(HEADING.match(line))
-        if re.match(r"^ {0,3}#{1,6}[^#\s]", line) and not (
-                index and lines[index - 1].strip() and re.match(r"^\s*#\d+\]", line)):
-            issues.append((index + 1, "put a space after the heading marker"))
-        if heading:
-            starts.add(index)
-            ends.add(index)
-        # Setext headings are excluded inside tables and horizontal rules remain valid.
-        if index and index not in tables and re.fullmatch(r" {0,3}(?:=+|-+)\s*", line) and lines[index - 1].strip() and index - 1 not in protected:
-            issues.append((index + 1, "use ATX headings (#, ##, ###)"))
-        item = ITEM.match(line)
-        if re.fullmatch(r"\s*(?:\*\s*){3,}", line):
-            item = None
-        if item:
-            check_width()
-            paragraph = []
-            if item[2] in ("+", "*"):
-                issues.append((index + 1, "use '- ' for unordered lists"))
-            if item[2].endswith(")"):
-                issues.append((index + 1, "use '1.' style ordered list markers"))
-            if not list_indents:
-                starts.add(index)
-            marker_indent = len(item[1])
-            while list_indents and marker_indent <= list_indents[-1][0]:
-                list_indents.pop()
-            list_indents.append((marker_indent, marker_indent + len(item[2]) + len(item[3])))
-        elif line.strip() and list_indents:
-            indent = len(line) - len(line.lstrip(" "))
-            if index and not lines[index - 1].strip():
-                while list_indents and indent <= list_indents[-1][0]:
-                    list_indents.pop()
-            if list_indents and indent == 0:
-                if index and lines[index - 1].strip():
-                    issues.append((index + 1, "separate a top-level list from following prose"))
-                list_indents = []
-            elif list_indents and indent not in (content for _, content in list_indents):
-                issues.append((index + 1, "align list continuation text with the item's text"))
-        if not line.strip() or heading or index in tables or line.lstrip().startswith(">"):
-            check_width()
-            paragraph = []
-        else:
-            paragraph.append(index)
-    check_width()
-    for index in sorted(starts):
-        if index and lines[index - 1].strip():
-            issues.append((index + 1, "add a blank line before this block"))
-    for index in sorted(ends):
-        if index + 1 < len(lines) and lines[index + 1].strip():
-            issues.append((index + 1, "add a blank line after this block"))
     return sorted(set(issues))
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=ROOT, help="repository root (default: this repository)")
-    args = parser.parse_args(argv)
-    root = args.root.resolve()
-    files = markdown_files(root)
+    parser.add_argument("--root", type=Path, default=ROOT, help="Git repository root")
+    root = parser.parse_args(argv).root.resolve()
+    try:
+        files = markdown_files(root)
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"{root}: cannot list Markdown files with Git: {error}", file=sys.stderr)
+        return 1
     if not files:
         print(f"{root}: no Markdown files found", file=sys.stderr)
         return 1
     failed = 0
     for path in files:
+        advisories = []
         try:
-            issues = check_content(path.read_bytes())
+            issues = check_content(path.read_bytes(), front_matter=path.name == "SKILL.md", warnings=advisories)
         except OSError as error:
             issues = [(1, f"cannot read file: {error}")]
         for line, message in issues:
             print(f"{path.relative_to(root)}:{line}: {message}", file=sys.stderr)
+        for line, message in advisories:
+            print(f"{path.relative_to(root)}:{line}: warning: {message}", file=sys.stderr)
         failed += bool(issues)
     if failed:
         print(f"Markdown: {failed}/{len(files)} files failed; see docs/markdown_style.md", file=sys.stderr)

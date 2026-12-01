@@ -429,7 +429,7 @@ check: check-fmt check-clippy
 check-fmt:
     cargo fmt --all --check
 
-# Check Markdown conventions and the checker regressions without installing tools.
+# Check Markdown with the explicitly prepared parser; never install tools here.
 test-markdown:
     python3 -m unittest discover -s tools/tests -p test_markdown.py
     python3 tools/check_markdown.py

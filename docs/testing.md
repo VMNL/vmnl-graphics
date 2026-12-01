@@ -486,6 +486,7 @@ examples/                     visual runnable examples
 ## Commands
 
 ```bash
+just test-markdown
 just test-unit
 just test-api
 just test-smoke
@@ -502,7 +503,13 @@ just doctest
 
 `just test` runs unit, API, smoke, and portable platform tests (error conversion and the GLFW Null
 backend). It excludes native platform probes, GPU/display tests, and doctests. `just validate` adds
-the workspace build, formatting, Clippy, doctests, and documentation checks.
+the workspace build, formatting, Markdown checks, Clippy, doctests, and documentation checks.
+
+`just test-markdown` runs the checker's regressions and checks the Markdown files selected by Git.
+Prepare its parser through [the build guide](build.md#markdown-checker-setup). It runs after
+formatting and before Clippy in both local validation and the CI Quality job.
+Line length is advisory; valid list indentation and padded tables do not fail checks. Literal
+code content is preserved. See [the convention](markdown_style.md) for the enforced rules.
 
 ### Native input contract
 
@@ -873,13 +880,13 @@ beyond the recorded public X11 scenario remains environment-specific.
 
 ## Continuous Integration
 
-The CI workflow invokes Cargo directly. The Justfile is a local development helper and is never
-invoked in CI.
+The Quality job invokes Cargo and the Python Markdown checker directly, after explicit parser
+setup. The Documentation job also invokes `just _docs-api-check`.
 
 Its strict job order is:
 
 ```text
-Quality (format -> Clippy)
+Quality (format -> Markdown -> Clippy)
   -> Validation per OS (build -> unit -> API -> smoke -> platform)
   -> Documentation
 ```

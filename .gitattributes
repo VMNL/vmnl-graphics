@@ -1,0 +1,2 @@
+# Keep Markdown checkouts in LF even when core.autocrlf=true.
+*.[mM][dD] text eol=lf
