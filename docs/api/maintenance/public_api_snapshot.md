@@ -457,6 +457,28 @@ impl core::marker::Unpin for vmnl_graphics::d2::LineJoin
 impl core::marker::UnsafeUnpin for vmnl_graphics::d2::LineJoin
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::LineJoin
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::LineJoin
+#[non_exhaustive] pub enum vmnl_graphics::d2::UvMapping
+pub vmnl_graphics::d2::UvMapping::Bounds
+impl vmnl_graphics::d2::UvMapping
+pub fn vmnl_graphics::d2::UvMapping::map_positions(self, &[vmnl_graphics::d2::Vector2f]) -> vmnl_graphics::VMNLResult<alloc::vec::Vec<[f32; 2]>>
+impl core::clone::Clone for vmnl_graphics::d2::UvMapping
+pub fn vmnl_graphics::d2::UvMapping::clone(&self) -> vmnl_graphics::d2::UvMapping
+impl core::cmp::Eq for vmnl_graphics::d2::UvMapping
+impl core::cmp::PartialEq for vmnl_graphics::d2::UvMapping
+pub fn vmnl_graphics::d2::UvMapping::eq(&self, &vmnl_graphics::d2::UvMapping) -> bool
+impl core::default::Default for vmnl_graphics::d2::UvMapping
+pub fn vmnl_graphics::d2::UvMapping::default() -> vmnl_graphics::d2::UvMapping
+impl core::fmt::Debug for vmnl_graphics::d2::UvMapping
+pub fn vmnl_graphics::d2::UvMapping::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::d2::UvMapping
+impl core::marker::StructuralPartialEq for vmnl_graphics::d2::UvMapping
+impl core::marker::Freeze for vmnl_graphics::d2::UvMapping
+impl core::marker::Send for vmnl_graphics::d2::UvMapping
+impl core::marker::Sync for vmnl_graphics::d2::UvMapping
+impl core::marker::Unpin for vmnl_graphics::d2::UvMapping
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::UvMapping
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::UvMapping
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::UvMapping
 pub struct vmnl_graphics::d2::CornerRadii
 pub vmnl_graphics::d2::CornerRadii::bottom_left: f32
 pub vmnl_graphics::d2::CornerRadii::bottom_right: f32
@@ -657,6 +679,29 @@ impl core::marker::Unpin for vmnl_graphics::d2::TriangleBuilder
 impl core::marker::UnsafeUnpin for vmnl_graphics::d2::TriangleBuilder
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::TriangleBuilder
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::TriangleBuilder
+pub struct vmnl_graphics::d2::UvTransform
+impl vmnl_graphics::d2::UvTransform
+pub fn vmnl_graphics::d2::UvTransform::map_to_view(self, impl core::iter::traits::collect::IntoIterator<Item = [f32; 2]>, [u32; 2], core::option::Option<vmnl_graphics::texture::PixelRect>, vmnl_graphics::texture::SamplerCoordinateMode) -> vmnl_graphics::VMNLResult<alloc::vec::Vec<[f32; 2]>>
+pub fn vmnl_graphics::d2::UvTransform::new([f32; 2], [f32; 2]) -> vmnl_graphics::VMNLResult<Self>
+pub const fn vmnl_graphics::d2::UvTransform::offset(self) -> [f32; 2]
+pub const fn vmnl_graphics::d2::UvTransform::scale(self) -> [f32; 2]
+impl core::clone::Clone for vmnl_graphics::d2::UvTransform
+pub fn vmnl_graphics::d2::UvTransform::clone(&self) -> vmnl_graphics::d2::UvTransform
+impl core::cmp::PartialEq for vmnl_graphics::d2::UvTransform
+pub fn vmnl_graphics::d2::UvTransform::eq(&self, &vmnl_graphics::d2::UvTransform) -> bool
+impl core::default::Default for vmnl_graphics::d2::UvTransform
+pub fn vmnl_graphics::d2::UvTransform::default() -> Self
+impl core::fmt::Debug for vmnl_graphics::d2::UvTransform
+pub fn vmnl_graphics::d2::UvTransform::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::d2::UvTransform
+impl core::marker::StructuralPartialEq for vmnl_graphics::d2::UvTransform
+impl core::marker::Freeze for vmnl_graphics::d2::UvTransform
+impl core::marker::Send for vmnl_graphics::d2::UvTransform
+impl core::marker::Sync for vmnl_graphics::d2::UvTransform
+impl core::marker::Unpin for vmnl_graphics::d2::UvTransform
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::UvTransform
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::UvTransform
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::UvTransform
 #[repr(C)] pub struct vmnl_graphics::d2::Vector2f
 pub vmnl_graphics::d2::Vector2f::x: f32
 pub vmnl_graphics::d2::Vector2f::y: f32
