@@ -606,6 +606,19 @@
 | `vmnl_graphics::d2::TriangleBuilder` | `build` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`build`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.build) |
 | `vmnl_graphics::d2::TriangleBuilder` | `color` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`color`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.color) |
 | `vmnl_graphics::d2::TriangleBuilder` | `vertex_colors` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`vertex_colors`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.vertex_colors) |
+| `vmnl_graphics::d2::UvMapping` | `clone` | [UV mapping](../reference/d2/uv_mapping.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html#method.clone) |
+| `vmnl_graphics::d2::UvMapping` | `default` | [UV mapping](../reference/d2/uv_mapping.md) | [`default`](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html#method.default) |
+| `vmnl_graphics::d2::UvMapping` | `eq` | [UV mapping](../reference/d2/uv_mapping.md) | [`eq`](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html#method.eq) |
+| `vmnl_graphics::d2::UvMapping` | `fmt` | [UV mapping](../reference/d2/uv_mapping.md) | [`fmt`](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html#method.fmt) |
+| `vmnl_graphics::d2::UvMapping` | `map_positions` | [UV mapping](../reference/d2/uv_mapping.md) | [`map_positions`](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html#method.map_positions) |
+| `vmnl_graphics::d2::UvTransform` | `clone` | [UV mapping](../reference/d2/uv_mapping.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.clone) |
+| `vmnl_graphics::d2::UvTransform` | `default` | [UV mapping](../reference/d2/uv_mapping.md) | [`default`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.default) |
+| `vmnl_graphics::d2::UvTransform` | `eq` | [UV mapping](../reference/d2/uv_mapping.md) | [`eq`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.eq) |
+| `vmnl_graphics::d2::UvTransform` | `fmt` | [UV mapping](../reference/d2/uv_mapping.md) | [`fmt`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.fmt) |
+| `vmnl_graphics::d2::UvTransform` | `map_to_view` | [UV mapping](../reference/d2/uv_mapping.md) | [`map_to_view`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.map_to_view) |
+| `vmnl_graphics::d2::UvTransform` | `new` | [UV mapping](../reference/d2/uv_mapping.md) | [`new`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.new) |
+| `vmnl_graphics::d2::UvTransform` | `offset` | [UV mapping](../reference/d2/uv_mapping.md) | [`offset`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.offset) |
+| `vmnl_graphics::d2::UvTransform` | `scale` | [UV mapping](../reference/d2/uv_mapping.md) | [`scale`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.scale) |
 | `vmnl_graphics::d2::Vector2f` | `add` | [Vector2f](../reference/d2/vector_2f.md) | [`add`](../../../target/doc/vmnl_graphics/d2/struct.Vector2f.html#method.add) |
 | `vmnl_graphics::d2::Vector2f` | `add_assign` | [Vector2f](../reference/d2/vector_2f.md) | [`add_assign`](../../../target/doc/vmnl_graphics/d2/struct.Vector2f.html#method.add_assign) |
 | `vmnl_graphics::d2::Vector2f` | `clone` | [Vector2f](../reference/d2/vector_2f.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/struct.Vector2f.html#method.clone) |

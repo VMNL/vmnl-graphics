@@ -9,4 +9,5 @@ The 2D path in `0.1.0` is operational. Builders validate CPU geometry, allocate 
 | [`Vector2f`](vector_2f.md) | 2D scalar pair |
 | [`Vertex2D`](vertex_2d.md) | Public position/color vertex |
 | [Indexed textured shapes](textured_shape.md) | Managed texture color and alpha on indexed geometry |
+| [UV mapping](uv_mapping.md) | CPU mapping from local positions to view coordinates |
 | [Shapes](shapes/README.md) | GPU-backed shape and builders |
