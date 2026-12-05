@@ -30,6 +30,48 @@ fn main() -> vmnl_graphics::VMNLResult<()> {
 }
 ```
 
+## Move and animate shapes without rebuilding geometry
+
+Build geometry once at a local origin and place it with a [`Transform2D`](../reference/d2/transform2d.md).
+`Shape::set_transform` replaces the stored default (no geometry reupload); `FrameRenderer::draw2d_items`
+takes [`Draw2D`](../reference/d2/draw2d.md) items whose `with_transform` override replaces the stored
+transform per draw, so one mesh can be drawn at several placements in a single pass.
+
+```rust,no_run
+# extern crate vmnl_graphics;
+use vmnl_graphics::{Context, Window};
+use vmnl_graphics::d2::{Draw2D, Shape, Transform2D, Vector2f};
+
+fn main() -> vmnl_graphics::VMNLResult<()> {
+    let context = Context::new()?;
+    let mut window = Window::new(&context)?;
+    // Local geometry: (0,0)..(40,20). Placement is runtime state.
+    let mut rect = Shape::rect(40.0, 20.0).build(&context)?;
+    rect.set_transform(Transform2D::from_translation(Vector2f { x: 120.0, y: 80.0 })?);
+
+    let right = Transform2D::from_trs(
+        Vector2f { x: 260.0, y: 80.0 },
+        -30.0,
+        Vector2f { x: 2.0, y: 1.0 },
+        Vector2f { x: 20.0, y: 10.0 },
+    )?;
+    window.render()
+        .draw2d_items([
+            Draw2D::new(&rect),                        // stored transform
+            Draw2D::new(&rect).with_transform(right),  // per-draw override
+        ])
+        .submit()?;
+    Ok(())
+}
+```
+
+For relative movement, compose explicitly: `stored.then(extra)` applies `stored` first. The managed
+vertex interface applies the transform in the vertex stage via a 48-byte push block per draw; a window
+with a legacy custom vertex shader rejects non-identity transforms before submission — see
+[Configure custom 2D shaders](configure_custom_shaders.md). Run
+[`d2_dynamic_transforms`](../../../examples/d2/dynamic_transforms/src/main.rs) for the animated
+two-instance transform demo.
+
 Start with [`d2_rectangle`](../../../examples/d2/rectangle/src/main.rs). In [`d2_alpha_order`](../../../examples/d2/alpha_order/src/main.rs), press Space to reverse the order of two translucent passes and compare the overlap. See [`Shape`](../reference/d2/shapes/shape.md) and [`FrameRenderer`](../reference/window/rendering/frame_renderer.md).
 
 Use [`Shape::polygon`](../reference/d2/shapes/polygon_builder.md) for an ordered

@@ -3,7 +3,7 @@
 
 //! Public rendering entry points for `Window`.
 
-use crate::d2::Drawable2D;
+use crate::d2::{Draw2D, Drawable2D};
 use crate::raw::{
     BufferContents as RawBufferContents, FrameUniform as RawFrameUniform, Geometry as RawGeometry,
     PendingFrameUniformWrite, Pipeline as RawPipeline, Resources as RawResources,
@@ -120,6 +120,47 @@ impl<'w, 'g> FrameRenderer<'w, 'g> {
                 .into_iter()
                 .map(Drawable2D::render_item_2d)
                 .collect(),
+        });
+        self
+    }
+
+    /// Adds a 2D render pass with per-draw transform overrides to the pending frame.
+    ///
+    /// Each [`Draw2D`] item borrows a [`Drawable2D`] and may carry an explicit transform
+    /// override. The effective transform (override, else the drawable's stored
+    /// [`Drawable2D::transform_2d`], else identity) is captured by value into the owned
+    /// [`RenderItem2D`](crate::d2::RenderItem2D) at enqueue time; later mutations of the
+    /// drawable do not affect queued draws. The pass renders in item order, like
+    /// [`FrameRenderer::draw2d`], and can mix drawable types in one pass.
+    ///
+    /// # Arguments
+    ///
+    /// - `items`: Fixed-size array of [`Draw2D`] items to render in this pass.
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # use vmnl_graphics::{Context, Window};
+    /// # use vmnl_graphics::d2::{Draw2D, Shape, Transform2D, Vector2f};
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// # let context = Context::new()?;
+    /// # let mut window = Window::builder().build(&context)?;
+    /// let rect = Shape::rect(40.0, 20.0).build(&context)?;
+    /// let right = Transform2D::from_translation(Vector2f { x: 260.0, y: 80.0 })?;
+    ///
+    /// window.render()
+    ///     .draw2d_items([
+    ///         Draw2D::new(&rect),
+    ///         Draw2D::new(&rect).with_transform(right),
+    ///     ])
+    ///     .submit()?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[must_use]
+    pub fn draw2d_items<const N: usize>(mut self, items: [Draw2D<'g>; N]) -> Self {
+        self.passes.push(RenderPassCommand::D2 {
+            items: items.into_iter().map(Draw2D::into_item).collect(),
         });
         self
     }

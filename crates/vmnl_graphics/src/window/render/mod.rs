@@ -10,10 +10,10 @@ mod acquire;
 mod command_buffer;
 mod sync;
 
-use crate::d2::{Draw2D, RenderItem2D, TexturedDraw};
+use crate::d2::{Draw2DKind, RenderItem2D, TexturedDraw};
 use crate::raw::{PendingFrameUniformWrite, RenderItemRaw};
 use crate::texture::TextureUploadDependency;
-use crate::window::{inner::VMNLWindow, RenderMode};
+use crate::window::{inner::VMNLWindow, RenderMode, VertexShaderInterface};
 use crate::{VMNLError, VMNLErrorKind, VMNLResult};
 use std::sync::Arc;
 use vulkano::{
@@ -40,8 +40,8 @@ fn textured_draw_items(commands: &[RenderPassCommand]) -> impl Iterator<Item = &
             RenderPassCommand::Raw { .. } => &[],
         })
         .filter_map(|item| match &item.draw {
-            Draw2D::Textured(draw) => Some(draw.as_ref()),
-            Draw2D::Color(_) => None,
+            Draw2DKind::Textured(draw) => Some(draw.as_ref()),
+            Draw2DKind::Color(_) => None,
         })
 }
 
@@ -82,11 +82,35 @@ impl VMNLWindow {
         }
     }
 
+    /// Rejects non-identity 2D transforms on a legacy-interface window before acquisition.
+    ///
+    /// The legacy `vec2 window_size` shader contract has no per-draw transform channel, so a
+    /// managed draw would silently drop its transform. Fail with an actionable error instead.
+    fn preflight_d2_transforms(&self, commands: &[RenderPassCommand]) -> VMNLResult<()> {
+        if self.handle.vertex_shader_interface == VertexShaderInterface::Legacy {
+            for command in commands {
+                if let RenderPassCommand::D2 { items } = command {
+                    if items.iter().any(|item| !item.transform.is_identity()) {
+                        return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                            "a 2D draw has a non-identity transform but this window uses the \
+                             legacy vertex shader interface (WindowBuilder::vertex_shader); \
+                             rebuild with WindowBuilder::vertex_shader_with_transform or use an \
+                             identity transform"
+                                .into(),
+                        )));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn render_per_object(
         &mut self,
         commands: &[RenderPassCommand],
         frame_uniform_writes: Vec<PendingFrameUniformWrite<'_>>,
     ) -> VMNLResult<()> {
+        self.preflight_d2_transforms(commands)?;
         let upload_dependencies = prepare_texture_uploads(commands)?;
         if self.state.swapchain_recreation_requested {
             self.recreate_swapchain()?;

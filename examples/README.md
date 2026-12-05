@@ -11,6 +11,7 @@ just build <example>
 
 | Example | Command | Covers |
 | --- | --- | --- |
+| [`d2_dynamic_transforms`](d2/dynamic_transforms/src/main.rs) | `just run d2_dynamic_transforms` | Animate a pivoted shape with `Transform2D` and draw two placements of one geometry in a single frame via `Draw2D` overrides, without rebuilding geometry. |
 | [`d2_alpha_order`](d2/alpha_order/src/main.rs) | `just run d2_alpha_order` | Start with blue drawn over red. Press Space to reverse the two translucent passes. Only the overlap changes color. |
 | [`d2_arc`](d2/arc/src/main.rs) | `just run d2_arc` | Two equal elliptical arcs. The left has flat ends and the right has round ends. |
 | [`d2_circle`](d2/circle/src/main.rs) | `just run d2_circle` | Both setter orders give identical cyan discs in the top row and identical yellow outlines in the lower row. |

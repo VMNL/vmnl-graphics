@@ -161,6 +161,38 @@ class MatrixTests(unittest.TestCase):
             finally:
                 api_docs.MATRIX_PATH = old_matrix
 
+    def test_trait_anchor_prefers_method_for_provided_methods(self) -> None:
+        # Required trait methods anchor as `tymethod.`; provided (defaulted) trait
+        # methods render under `method.` in current rustdoc HTML.
+        self.assertEqual(api_docs.choose_trait_anchor("transform_2d", None), "tymethod.transform_2d")
+        self.assertEqual(
+            api_docs.choose_trait_anchor("transform_2d", '<a id="tymethod.render_item_2d">'),
+            "tymethod.transform_2d",
+        )
+        self.assertEqual(
+            api_docs.choose_trait_anchor("transform_2d", '<a id="method.transform_2d">'),
+            "method.transform_2d",
+        )
+
+    def test_validate_accepts_method_anchor_for_provided_trait_method(self) -> None:
+        with tempfile.TemporaryDirectory() as value:
+            root = Path(value)
+            rustdoc = root / "trait.Drawable2D.html"
+            rustdoc.write_text('<a id="method.transform_2d">', encoding="utf-8")
+            item = api_docs.PublicItem("trait", "vmnl_graphics::d2::Drawable2D")
+            row = api_docs.CoverageRow(item, "Drawable2D", "drawable_2d.md", "Rustdoc", str(rustdoc), "test")
+            surface = api_docs.Surface(
+                "surface\n",
+                (item,),
+                (api_docs.PublicMethod("vmnl_graphics::d2::Drawable2D", "transform_2d"),),
+            )
+            old_matrix = api_docs.MATRIX_PATH
+            try:
+                api_docs.MATRIX_PATH = root / "coverage_matrix.md"
+                api_docs.validate_method_anchors(surface, (row,))
+            finally:
+                api_docs.MATRIX_PATH = old_matrix
+
     def test_routes_sticky_key_methods_to_input_modes(self) -> None:
         row = api_docs.CoverageRow(
             api_docs.PublicItem("struct", "vmnl_graphics::Window"),

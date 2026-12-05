@@ -482,6 +482,20 @@ impl core::marker::Unpin for vmnl_graphics::d2::CornerRadii
 impl core::marker::UnsafeUnpin for vmnl_graphics::d2::CornerRadii
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::CornerRadii
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::CornerRadii
+pub struct vmnl_graphics::d2::Draw2D<'g>
+impl<'g> vmnl_graphics::d2::Draw2D<'g>
+pub fn vmnl_graphics::d2::Draw2D<'g>::drawable(&self) -> &'g dyn vmnl_graphics::d2::Drawable2D
+pub fn vmnl_graphics::d2::Draw2D<'g>::effective_transform(&self) -> vmnl_graphics::d2::Transform2D
+pub fn vmnl_graphics::d2::Draw2D<'g>::new(&'g dyn vmnl_graphics::d2::Drawable2D) -> Self
+pub fn vmnl_graphics::d2::Draw2D<'g>::requested_transform(&self) -> core::option::Option<vmnl_graphics::d2::Transform2D>
+pub fn vmnl_graphics::d2::Draw2D<'g>::with_transform(self, vmnl_graphics::d2::Transform2D) -> Self
+impl<'g> core::marker::Freeze for vmnl_graphics::d2::Draw2D<'g>
+impl<'g> !core::marker::Send for vmnl_graphics::d2::Draw2D<'g>
+impl<'g> !core::marker::Sync for vmnl_graphics::d2::Draw2D<'g>
+impl<'g> core::marker::Unpin for vmnl_graphics::d2::Draw2D<'g>
+impl<'g> core::marker::UnsafeUnpin for vmnl_graphics::d2::Draw2D<'g>
+impl<'g> !core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::Draw2D<'g>
+impl<'g> !core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::Draw2D<'g>
 pub struct vmnl_graphics::d2::IndexedShapeBuilder
 impl vmnl_graphics::d2::IndexedShapeBuilder
 pub fn vmnl_graphics::d2::IndexedShapeBuilder::buffer_memory_preference(self, vmnl_graphics::common::BufferMemoryPreference) -> Self
@@ -559,6 +573,8 @@ impl core::marker::UnsafeUnpin for vmnl_graphics::d2::RectBuilder
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::RectBuilder
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::RectBuilder
 pub struct vmnl_graphics::d2::RenderItem2D
+impl vmnl_graphics::d2::RenderItem2D
+pub fn vmnl_graphics::d2::RenderItem2D::transform(&self) -> vmnl_graphics::d2::Transform2D
 impl core::clone::Clone for vmnl_graphics::d2::RenderItem2D
 pub fn vmnl_graphics::d2::RenderItem2D::clone(&self) -> vmnl_graphics::d2::RenderItem2D
 impl core::marker::Freeze for vmnl_graphics::d2::RenderItem2D
@@ -577,6 +593,8 @@ pub fn vmnl_graphics::d2::Shape::polygon<P>(P) -> vmnl_graphics::d2::PolygonBuil
 pub fn vmnl_graphics::d2::Shape::polygon_from_vertices<V>(V) -> vmnl_graphics::d2::PolygonBuilder where V: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vertex2D>>
 pub fn vmnl_graphics::d2::Shape::polyline<P>(P) -> vmnl_graphics::d2::PolylineBuilder where P: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vector2f>>
 pub fn vmnl_graphics::d2::Shape::rect(f32, f32) -> vmnl_graphics::d2::RectBuilder
+pub fn vmnl_graphics::d2::Shape::set_transform(&mut self, vmnl_graphics::d2::Transform2D)
+pub fn vmnl_graphics::d2::Shape::transform(&self) -> vmnl_graphics::d2::Transform2D
 pub fn vmnl_graphics::d2::Shape::triangle(vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::d2::TriangleBuilder
 pub fn vmnl_graphics::d2::Shape::triangle_from_vertices([vmnl_graphics::d2::Vertex2D; 3]) -> vmnl_graphics::d2::TriangleBuilder
 impl vmnl_graphics::d2::Shape
@@ -587,6 +605,7 @@ impl core::ops::drop::Drop for vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::drop(&mut self)
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
+pub fn vmnl_graphics::d2::Shape::transform_2d(&self) -> vmnl_graphics::d2::Transform2D
 impl core::marker::Freeze for vmnl_graphics::d2::Shape
 impl core::marker::Send for vmnl_graphics::d2::Shape
 impl core::marker::Sync for vmnl_graphics::d2::Shape
@@ -601,8 +620,12 @@ pub const fn vmnl_graphics::d2::TexturedShape::modulation_encoding(&self) -> vmn
 pub const fn vmnl_graphics::d2::TexturedShape::sampler_config(&self) -> vmnl_graphics::texture::SamplerConfig
 pub const fn vmnl_graphics::d2::TexturedShape::tint(&self) -> vmnl_graphics::common::Rgba
 pub const fn vmnl_graphics::d2::TexturedShape::view(&self) -> &vmnl_graphics::texture::TextureView2D
+impl vmnl_graphics::d2::TexturedShape
+pub fn vmnl_graphics::d2::TexturedShape::set_transform(&mut self, vmnl_graphics::d2::Transform2D)
+pub fn vmnl_graphics::d2::TexturedShape::transform(&self) -> vmnl_graphics::d2::Transform2D
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::TexturedShape
 pub fn vmnl_graphics::d2::TexturedShape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
+pub fn vmnl_graphics::d2::TexturedShape::transform_2d(&self) -> vmnl_graphics::d2::Transform2D
 impl core::marker::Freeze for vmnl_graphics::d2::TexturedShape
 impl !core::marker::Send for vmnl_graphics::d2::TexturedShape
 impl !core::marker::Sync for vmnl_graphics::d2::TexturedShape
@@ -644,6 +667,36 @@ impl core::marker::Unpin for vmnl_graphics::d2::TexturedVertex2D
 impl core::marker::UnsafeUnpin for vmnl_graphics::d2::TexturedVertex2D
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::TexturedVertex2D
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::TexturedVertex2D
+#[repr(C)] pub struct vmnl_graphics::d2::Transform2D
+impl vmnl_graphics::d2::Transform2D
+pub const vmnl_graphics::d2::Transform2D::IDENTITY: Self
+pub fn vmnl_graphics::d2::Transform2D::affine_rows(self) -> [[f32; 3]; 2]
+pub fn vmnl_graphics::d2::Transform2D::from_affine_rows([[f32; 3]; 2]) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::d2::Transform2D::from_translation(vmnl_graphics::d2::Vector2f) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::d2::Transform2D::from_trs(vmnl_graphics::d2::Vector2f, f32, vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::d2::Transform2D::inverse(self) -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::d2::Transform2D::is_identity(self) -> bool
+pub fn vmnl_graphics::d2::Transform2D::map_point(self, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::Vector2f>
+pub fn vmnl_graphics::d2::Transform2D::then(self, Self) -> vmnl_graphics::VMNLResult<Self>
+impl bytemuck::pod::Pod for vmnl_graphics::d2::Transform2D
+impl bytemuck::zeroable::Zeroable for vmnl_graphics::d2::Transform2D
+impl core::clone::Clone for vmnl_graphics::d2::Transform2D
+pub fn vmnl_graphics::d2::Transform2D::clone(&self) -> vmnl_graphics::d2::Transform2D
+impl core::cmp::PartialEq for vmnl_graphics::d2::Transform2D
+pub fn vmnl_graphics::d2::Transform2D::eq(&self, &vmnl_graphics::d2::Transform2D) -> bool
+impl core::default::Default for vmnl_graphics::d2::Transform2D
+pub fn vmnl_graphics::d2::Transform2D::default() -> Self
+impl core::fmt::Debug for vmnl_graphics::d2::Transform2D
+pub fn vmnl_graphics::d2::Transform2D::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::d2::Transform2D
+impl core::marker::StructuralPartialEq for vmnl_graphics::d2::Transform2D
+impl core::marker::Freeze for vmnl_graphics::d2::Transform2D
+impl core::marker::Send for vmnl_graphics::d2::Transform2D
+impl core::marker::Sync for vmnl_graphics::d2::Transform2D
+impl core::marker::Unpin for vmnl_graphics::d2::Transform2D
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::Transform2D
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::Transform2D
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::Transform2D
 pub struct vmnl_graphics::d2::TriangleBuilder
 impl vmnl_graphics::d2::TriangleBuilder
 pub const fn vmnl_graphics::d2::TriangleBuilder::buffer_memory_preference(self, vmnl_graphics::common::BufferMemoryPreference) -> Self
@@ -731,10 +784,13 @@ impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::Vertex2D
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::Vertex2D
 pub trait vmnl_graphics::d2::Drawable2D
 pub fn vmnl_graphics::d2::Drawable2D::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
+pub fn vmnl_graphics::d2::Drawable2D::transform_2d(&self) -> vmnl_graphics::d2::Transform2D
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
+pub fn vmnl_graphics::d2::Shape::transform_2d(&self) -> vmnl_graphics::d2::Transform2D
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::TexturedShape
 pub fn vmnl_graphics::d2::TexturedShape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
+pub fn vmnl_graphics::d2::TexturedShape::transform_2d(&self) -> vmnl_graphics::d2::Transform2D
 pub mod vmnl_graphics::raw
 pub use vmnl_graphics::raw::Pod
 pub use vmnl_graphics::raw::Vertex
@@ -2567,6 +2623,29 @@ impl core::marker::Unpin for vmnl_graphics::VMNLErrorKind
 impl core::marker::UnsafeUnpin for vmnl_graphics::VMNLErrorKind
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::VMNLErrorKind
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::VMNLErrorKind
+pub enum vmnl_graphics::VertexShaderInterface
+pub vmnl_graphics::VertexShaderInterface::Legacy
+pub vmnl_graphics::VertexShaderInterface::Managed
+impl core::clone::Clone for vmnl_graphics::VertexShaderInterface
+pub fn vmnl_graphics::VertexShaderInterface::clone(&self) -> vmnl_graphics::VertexShaderInterface
+impl core::cmp::Eq for vmnl_graphics::VertexShaderInterface
+impl core::cmp::PartialEq for vmnl_graphics::VertexShaderInterface
+pub fn vmnl_graphics::VertexShaderInterface::eq(&self, &vmnl_graphics::VertexShaderInterface) -> bool
+impl core::default::Default for vmnl_graphics::VertexShaderInterface
+pub fn vmnl_graphics::VertexShaderInterface::default() -> vmnl_graphics::VertexShaderInterface
+impl core::fmt::Debug for vmnl_graphics::VertexShaderInterface
+pub fn vmnl_graphics::VertexShaderInterface::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for vmnl_graphics::VertexShaderInterface
+pub fn vmnl_graphics::VertexShaderInterface::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for vmnl_graphics::VertexShaderInterface
+impl core::marker::StructuralPartialEq for vmnl_graphics::VertexShaderInterface
+impl core::marker::Freeze for vmnl_graphics::VertexShaderInterface
+impl core::marker::Send for vmnl_graphics::VertexShaderInterface
+impl core::marker::Sync for vmnl_graphics::VertexShaderInterface
+impl core::marker::Unpin for vmnl_graphics::VertexShaderInterface
+impl core::marker::UnsafeUnpin for vmnl_graphics::VertexShaderInterface
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::VertexShaderInterface
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::VertexShaderInterface
 pub struct vmnl_graphics::ColorFormat(_)
 impl vmnl_graphics::ColorFormat
 pub const vmnl_graphics::ColorFormat::B8G8R8A8_SRGB: Self
@@ -2708,6 +2787,7 @@ impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::Event
 pub struct vmnl_graphics::FrameRenderer<'w, 'g>
 impl<'w, 'g> vmnl_graphics::FrameRenderer<'w, 'g>
 pub fn vmnl_graphics::FrameRenderer<'w, 'g>::draw2d<D, const N: usize>(self, [&'g D; N]) -> Self where D: vmnl_graphics::d2::Drawable2D + ?core::marker::Sized
+pub fn vmnl_graphics::FrameRenderer<'w, 'g>::draw2d_items<const N: usize>(self, [vmnl_graphics::d2::Draw2D<'g>; N]) -> Self
 pub fn vmnl_graphics::FrameRenderer<'w, 'g>::draw_raw_2d<TVertex, const N: usize>(self, &'g vmnl_graphics::raw::Pipeline<TVertex>, [&'g vmnl_graphics::raw::Geometry<TVertex>; N]) -> Self
 pub fn vmnl_graphics::FrameRenderer<'w, 'g>::draw_raw_2d_with<TVertex, const N: usize>(self, &'g vmnl_graphics::raw::Pipeline<TVertex>, &'g vmnl_graphics::raw::Resources, [&'g vmnl_graphics::raw::Geometry<TVertex>; N]) -> Self
 pub fn vmnl_graphics::FrameRenderer<'w, 'g>::mode(self, vmnl_graphics::RenderMode) -> Self
@@ -3407,6 +3487,7 @@ pub fn vmnl_graphics::Window::set_raw_mouse_motion(&mut self, bool) -> vmnl_grap
 pub fn vmnl_graphics::Window::set_sticky_keys(&mut self, bool)
 pub fn vmnl_graphics::Window::set_sticky_mouse_buttons(&mut self, bool)
 impl vmnl_graphics::Window
+pub fn vmnl_graphics::Window::effective_vertex_shader_interface(&self) -> vmnl_graphics::VertexShaderInterface
 pub fn vmnl_graphics::Window::get_content_scale(&self) -> (f32, f32)
 pub fn vmnl_graphics::Window::get_framebuffer_size(&self) -> (u32, u32)
 pub fn vmnl_graphics::Window::get_opacity(&self) -> f32
@@ -3416,6 +3497,7 @@ pub fn vmnl_graphics::Window::get_title(&self) -> &str
 pub const fn vmnl_graphics::Window::height(&self) -> u32
 pub const fn vmnl_graphics::Window::monitor(&self) -> &vmnl_graphics::Monitors
 pub fn vmnl_graphics::Window::opacity(&mut self, f32)
+pub fn vmnl_graphics::Window::requested_vertex_shader_interface(&self) -> vmnl_graphics::VertexShaderInterface
 pub fn vmnl_graphics::Window::set_aspect_ratio(&mut self, core::option::Option<(u32, u32)>) -> vmnl_graphics::VMNLResult<()>
 pub fn vmnl_graphics::Window::set_clear_color<C>(&mut self, C) where C: core::convert::Into<vmnl_graphics::common::Rgba>
 pub fn vmnl_graphics::Window::set_position(&mut self, i32, i32)
@@ -3452,6 +3534,7 @@ pub const fn vmnl_graphics::WindowBuilder::surface_color_value(&self) -> &vmnl_g
 pub fn vmnl_graphics::WindowBuilder::title(self, &str) -> Self
 pub const fn vmnl_graphics::WindowBuilder::unset_configure_window_polling(self) -> Self
 pub fn vmnl_graphics::WindowBuilder::vertex_shader(self, vmnl_graphics::ShaderSource) -> Self
+pub fn vmnl_graphics::WindowBuilder::vertex_shader_with_transform(self, vmnl_graphics::ShaderSource) -> Self
 impl core::default::Default for vmnl_graphics::WindowBuilder
 pub fn vmnl_graphics::WindowBuilder::default() -> Self
 impl core::marker::Freeze for vmnl_graphics::WindowBuilder

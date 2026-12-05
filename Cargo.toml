@@ -5,6 +5,7 @@ members = [
     "examples/d2/alpha_order",
     "examples/d2/arc",
     "examples/d2/circle",
+    "examples/d2/dynamic_transforms",
     "examples/d2/ellipse",
     "examples/d2/indexed",
     "examples/d2/line",

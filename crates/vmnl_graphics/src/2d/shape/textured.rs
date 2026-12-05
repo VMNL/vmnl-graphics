@@ -9,7 +9,7 @@ use crate::common::{
     validate_indexed_triangle_geometry, BufferMemoryPreference, ColorBlendConfig,
     GraphicsResourceFactory, IndexBuffer, Rgba, VertexBuffer,
 };
-use crate::d2::Draw2D;
+use crate::d2::{Draw2DKind, Transform2D};
 use crate::texture::{
     AddressMode, AlphaMode, ColorEncoding, Sampler, SamplerBorderColor, SamplerConfig,
     SamplerCoordinateMode, TextureFormat, TextureUploadDependency, TextureView2D,
@@ -68,6 +68,7 @@ pub struct TexturedShape {
     tint: Rgba,
     modulation_encoding: ColorEncoding,
     blend: ColorBlendConfig,
+    transform: Transform2D,
 }
 
 impl TexturedShape {
@@ -122,11 +123,32 @@ impl TexturedShape {
     }
 }
 
+impl TexturedShape {
+    /// Returns the stored default transform of this textured shape.
+    ///
+    /// Same semantics as [`Shape::transform`](Shape::transform): applied at draw time,
+    /// default [`Transform2D::IDENTITY`], replaceable via `set_transform`.
+    #[must_use]
+    pub fn transform(&self) -> Transform2D {
+        self.transform
+    }
+
+    /// Replaces the stored default transform; geometry is not rebuilt or reuploaded.
+    pub fn set_transform(&mut self, transform: Transform2D) {
+        self.transform = transform;
+    }
+}
+
 impl Drawable2D for TexturedShape {
     fn render_item_2d(&self) -> RenderItem2D {
         RenderItem2D {
-            draw: Draw2D::Textured(self.draw.clone()),
+            draw: Draw2DKind::Textured(self.draw.clone()),
+            transform: self.transform,
         }
+    }
+
+    fn transform_2d(&self) -> Transform2D {
+        self.transform
     }
 }
 
@@ -368,6 +390,7 @@ impl TexturedShapeBuilder {
             TexturedShape::create_index_buffer(&self.indices, self.memory_preference, allocator)?;
 
         Ok(TexturedShape {
+            transform: Transform2D::IDENTITY,
             draw: Arc::new(TexturedDraw {
                 pipeline,
                 render_pass: window.render_pass(),
