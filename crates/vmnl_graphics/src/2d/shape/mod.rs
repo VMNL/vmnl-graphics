@@ -12,6 +12,7 @@ mod rect;
 mod stroke;
 mod textured;
 mod triangle;
+mod uv;
 mod validation;
 
 use super::render_item::{ColorDraw, Draw2D};
@@ -28,6 +29,7 @@ pub use rect::{Anchor, CornerRadii, RectBuilder};
 pub(crate) use textured::{GpuTexturedVertex2D, TexturedDraw};
 pub use textured::{TexturedShape, TexturedShapeBuilder, TexturedVertex2D};
 pub use triangle::TriangleBuilder;
+pub use uv::{UvMapping, UvTransform};
 
 /// Types of shape data that can be rendered in VMNL.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
