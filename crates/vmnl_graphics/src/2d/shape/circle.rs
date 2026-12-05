@@ -3,8 +3,6 @@
 
 //! Circle, ellipse, ring, and sector geometry behind `Shape::circle`.
 
-use std::f32;
-
 use super::{
     validation::{validate_finite, validate_positive_finite},
     IndexedShapeBuilder, Shape, ShapeKind, Vector2f, Vertex2D,
