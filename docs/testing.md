@@ -1066,8 +1066,10 @@ resolved pair for each submission and reports when the surface offers no compati
 
 The managed indexed texture readback in `crates/vmnl_graphics/src/window/render/mod.rs`
 draws the whole view and a transformed sub-region of the same texture in one frame.
-It checks two distinct texels per draw and verifies that a region outside the view
-fails at build time.
+Normalized and texel sampling both read the magenta and cyan texels centered at
+`(3.5, 0.5)` and `(3.5, 1.5)` in the view. The test verifies that a region outside
+the view and an opaque texture paired with a transparent texel-sampler border fail
+at build time.
 
 The textured rectangle test in the same module reads all four texture colors both upright
 and after a 90-degree clockwise rotation of a non-square rectangle. It also checks one

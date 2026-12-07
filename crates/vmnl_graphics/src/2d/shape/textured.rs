@@ -12,8 +12,7 @@ use crate::common::{
 use crate::d2::Draw2D;
 use crate::texture::{
     AddressMode, AlphaMode, ColorEncoding, PixelRect, Sampler, SamplerBorderColor, SamplerConfig,
-    SamplerCoordinateMode, Texture2D, TextureFormat, TextureUploadDependency, TextureView2D,
-    TextureViewInterpretation,
+    Texture2D, TextureFormat, TextureUploadDependency, TextureView2D, TextureViewInterpretation,
 };
 use crate::{
     ColorFormat, SurfaceColorPair, SurfaceColorSpace, VMNLError, VMNLErrorKind, VMNLResult, Window,
@@ -115,7 +114,8 @@ impl TexturedShape {
         self.uv_transform
     }
 
-    /// Returns the effective sampler configuration.
+    /// Returns the effective sampler configuration. Its coordinate mode identifies the
+    /// shader route, with implicit LOD for normalized sampling and explicit LOD zero for texels.
     ///
     /// # Example
     ///
@@ -195,11 +195,12 @@ impl Shape {
     /// <a id="example-indexed-textured"></a>
     ///
     /// ```rust,no_run
-    /// # use vmnl_graphics::{Window, VMNLResult};
+    /// # use vmnl_graphics::{Context, Window, VMNLResult};
     /// use vmnl_graphics::{
     ///     common::Rgba,
     ///     d2::{Shape, TexturedVertex2D, UvTransform, Vector2f},
-    ///     texture::{PixelRect, Sampler, Texture2D, TextureView2D},
+    ///     texture::{PixelRect, Sampler, SamplerConfig, SamplerCoordinateMode, SamplerLodLimit,
+    ///         Texture2D, TextureView2D},
     /// };
     ///
     /// fn draw(window: &mut Window, view: &TextureView2D, sampler: &Sampler) -> VMNLResult<()> {
@@ -221,19 +222,27 @@ impl Shape {
     /// }
     ///
     /// fn draw_region(
+    ///     context: &Context,
     ///     window: &mut Window,
     ///     texture: &Texture2D,
     ///     region: PixelRect,
     ///     vertices: [TexturedVertex2D; 3],
     /// ) -> VMNLResult<()> {
     ///     let mirror_x = UvTransform::new([1.0, 0.0], [-1.0, 1.0])?;
+    ///     let sampler = Sampler::builder(context)
+    ///         .config(SamplerConfig::nearest()
+    ///             .with_coordinate_mode(SamplerCoordinateMode::Texel)
+    ///             .with_max_lod(SamplerLodLimit::Value(0.0)))
+    ///         .build()?;
     ///     let shape = Shape::indexed_textured_from_texture(vertices, [0, 1, 2], texture)
+    ///         .sampler(&sampler)
     ///         .texture_region(region)
     ///         .uv_transform(mirror_x)
     ///         .build(window)?;
     ///     assert_eq!(shape.requested_texture_region(), Some(region));
     ///     assert_eq!(shape.texture_region(), region);
     ///     assert_eq!(shape.uv_transform(), mirror_x);
+    ///     assert_eq!(shape.sampler_config().coordinate_mode(), SamplerCoordinateMode::Texel);
     ///     window.render().draw2d([&shape]).submit()
     /// }
     /// ```
@@ -326,9 +335,13 @@ impl TexturedShapeBuilder {
 
     /// Uses an existing sampler. The default builds a sampler with `SamplerConfig::default()`.
     ///
+    /// The sampler selects both the UV units supplied to the shader and its sampling instruction.
+    /// The input UVs on the vertices stay dimensionless and relative to the region.
+    ///
     /// # Arguments
     ///
-    /// - `sampler` supplies a normalized-coordinate sampler from the window's context.
+    /// - `sampler` supplies a normalized-coordinate or texel-coordinate sampler from the
+    ///   window's context. Texel sampling uses explicit LOD zero on a single-level view.
     ///
     /// # Example
     ///
@@ -392,7 +405,8 @@ impl TexturedShapeBuilder {
     /// as linear light, modulated and blended in linear light, then encoded by the attachment.
     /// This allocates GPU buffers and creates a sampler if none was supplied. The view shares
     /// its existing image storage. Submission chains any pending upload to the draw.
-    /// UVs are mapped on the CPU into normalized view coordinates before buffer creation.
+    /// UVs are mapped on the CPU into the selected sampler's coordinate units before buffer
+    /// creation. The normalized shader uses implicit LOD and the texel shader uses explicit LOD zero.
     ///
     /// # Arguments
     ///
@@ -427,12 +441,13 @@ impl TexturedShapeBuilder {
             .sampler
             .as_ref()
             .map_or_else(SamplerConfig::default, Sampler::config);
-        validate_sampler_config(config, alpha_mode)?;
+        validate_sampler_alpha(config, alpha_mode)?;
+        let coordinate_mode = config.coordinate_mode();
         let (region, mapped_uvs) = self.uv_transform.map_with_region(
             self.vertices.iter().map(|vertex| vertex.uv),
             self.view.extent(),
             self.region,
-            config.coordinate_mode(),
+            coordinate_mode,
         )?;
         let sampler = match self.sampler {
             Some(sampler) => sampler,
@@ -440,7 +455,7 @@ impl TexturedShapeBuilder {
         };
         self.view.validate_sampler(&sampler)?;
         let blend = self.blend.unwrap_or_else(|| source_over(alpha_mode));
-        let pipeline = window.create_textured_2d_pipeline(blend)?;
+        let pipeline = window.create_textured_2d_pipeline(blend, coordinate_mode)?;
         let layout = pipeline
             .layout()
             .set_layouts()
@@ -555,12 +570,7 @@ fn validate_view_encoding(
     }
 }
 
-fn validate_sampler_config(config: SamplerConfig, alpha: AlphaMode) -> VMNLResult<()> {
-    if config.coordinate_mode() != SamplerCoordinateMode::Normalized {
-        return Err(invalid_state(
-            "indexed textured shapes require normalized sampler coordinates",
-        ));
-    }
+fn validate_sampler_alpha(config: SamplerConfig, alpha: AlphaMode) -> VMNLResult<()> {
     if alpha == AlphaMode::Opaque
         && [config.address_u(), config.address_v()].contains(&AddressMode::ClampToBorder)
         && matches!(

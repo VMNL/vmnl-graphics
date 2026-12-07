@@ -6,9 +6,10 @@
 use super::VMNLWindow;
 use crate::common::{BlendMode, ColorBlendConfig, ShaderSource};
 use crate::d2::{GpuTexturedVertex2D, GpuVertex2D};
+use crate::texture::SamplerCoordinateMode;
 use crate::window::shaders::{
     WindowShaders, DEFAULT_FRAGMENT_SHADER, DEFAULT_VERTEX_SHADER, TEXTURED_FRAGMENT_SHADER,
-    TEXTURED_VERTEX_SHADER,
+    TEXTURED_TEXEL_FRAGMENT_SHADER, TEXTURED_VERTEX_SHADER,
 };
 use crate::{VMNLError, VMNLErrorKind, VMNLResult, Window};
 use std::sync::Arc;
@@ -235,13 +236,18 @@ impl Window {
     pub(crate) fn create_textured_2d_pipeline(
         &self,
         blend: ColorBlendConfig,
+        coordinate_mode: SamplerCoordinateMode,
     ) -> VMNLResult<Arc<GraphicsPipeline>> {
+        let fragment = match coordinate_mode {
+            SamplerCoordinateMode::Normalized => TEXTURED_FRAGMENT_SHADER,
+            SamplerCoordinateMode::Texel => TEXTURED_TEXEL_FRAGMENT_SHADER,
+        };
         VMNLWindow::create_2d_pipeline::<GpuTexturedVertex2D>(
             &self.device(),
             &self.render_pass(),
             &WindowShaders {
                 vertex: Some(ShaderSource::Src(TEXTURED_VERTEX_SHADER.into())),
-                fragment: Some(ShaderSource::Src(TEXTURED_FRAGMENT_SHADER.into())),
+                fragment: Some(ShaderSource::Src(fragment.into())),
             },
             crate::raw::color_blend_state(blend),
         )

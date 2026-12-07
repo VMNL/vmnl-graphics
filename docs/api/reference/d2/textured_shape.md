@@ -34,7 +34,20 @@ builder. `texture_region()` reports the resolved rectangle even when the whole v
 was selected. `uv_transform()` returns the applied transform.
 
 The default tint is opaque white. The default sampler uses `SamplerConfig::default()`.
-Set `sampler` to reuse a normalized sampler from the same context.
+Set `sampler` to reuse a sampler from the same context. The default normalized route
+divides view texel coordinates by the view extent and lets the shader select LOD
+implicitly. The texel route passes view texel coordinates to the shader and samples
+at explicit LOD zero. On the 64×32 view above, the same region maps local U from 0
+through 1 to texel coordinates 16 through 32. Both modes take the same region-local
+input UVs. Inspect `sampler_config().coordinate_mode()` to see which mode was built.
+
+For texel sampling, use `SamplerConfig::nearest()` with
+`with_coordinate_mode(SamplerCoordinateMode::Texel)` and
+`with_max_lod(SamplerLodLimit::Value(0.0))`. This route uses a 2D view of a single
+layer and mip level. The sampler requires matching min and mag filters, nearest mip
+filtering, zero LOD limits and bias, disabled anisotropy, and clamp-to-edge or
+clamp-to-border addressing.
+
 `buffer_memory_preference` sets the preferred placement of both geometry buffers.
 
 | Type | Methods and fields |

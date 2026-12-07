@@ -886,23 +886,18 @@ mod tests {
             [0, 255, 255, 255],
         ];
         let pixels = colors.concat();
-        let source = PixelSource::new(4, 2, TextureFormat::Rgba8Srgb, &pixels)?;
+        let source = PixelSource::new(4, 2, TextureFormat::Rgba8Srgb, &pixels)?
+            .with_alpha_mode(AlphaMode::Opaque);
         let texture = Texture2D::from_pixels(&context, source).build()?;
         let sampler = Sampler::builder(&context)
             .config(SamplerConfig::nearest())
             .build()?;
-        let quad = |left: f32, u| {
-            let vertex = |x, y| TexturedVertex2D {
-                position: Vector2f { x, y },
+        let quad = |left, u| {
+            [[0.0, 0.0], [1.0, 0.0], [0.0, 2.0], [1.0, 2.0]].map(|[x, y]| TexturedVertex2D {
+                position: Vector2f { x: left + x, y },
                 color: Rgba::WHITE,
                 uv: [u, y / 2.0],
-            };
-            [
-                vertex(left, 0.0),
-                vertex(left + 1.0, 0.0),
-                vertex(left, 2.0),
-                vertex(left + 1.0, 2.0),
-            ]
+            })
         };
         let indices = [0, 1, 2, 2, 1, 3];
 
@@ -913,55 +908,69 @@ mod tests {
         assert_eq!(full.texture_region(), PixelRect::new(0, 0, 4, 2)?);
         assert_eq!(full.uv_transform(), UvTransform::default());
 
-        // Local U 0.25 becomes 0.625, which selects column 3 within the view.
+        // The transformed region maps the two pixel centers to (3.5, 0.5) and (3.5, 1.5)
+        // in texels. Both modes should read column 3, top row first.
         let region = PixelRect::new(2, 0, 2, 2)?;
-        let transform = UvTransform::new([0.5, 0.0], [0.5, 1.0])?;
-        let cropped = Shape::indexed_textured_from_texture(quad(1.0, 0.25), indices, &texture)
-            .sampler(&sampler)
-            .texture_region(region)
-            .uv_transform(transform)
-            .build(&window)?;
-        assert!(cropped.view().shares_storage_with(&texture));
-        assert_eq!(cropped.requested_texture_region(), Some(region));
-        assert_eq!(cropped.texture_region(), region);
-        assert_eq!(cropped.uv_transform(), transform);
-        assert_eq!(
-            cropped.sampler_config().coordinate_mode(),
-            SamplerCoordinateMode::Normalized
+        let transform = UvTransform::new([0.625, 0.0], [0.5, 1.0])?;
+        let cropped = |left, sample: &Sampler| {
+            Shape::indexed_textured_from_texture(quad(left, 0.25), indices, &texture)
+                .sampler(sample)
+                .texture_region(region)
+                .uv_transform(transform)
+                .build(&window)
+        };
+        let normalized = cropped(1.0, &sampler)?;
+        let texel_config = SamplerConfig::nearest()
+            .with_coordinate_mode(SamplerCoordinateMode::Texel)
+            .with_max_lod(SamplerLodLimit::Value(0.0));
+        let texel_sampler = Sampler::builder(&context).config(texel_config).build()?;
+        let texel = cropped(2.0, &texel_sampler)?;
+        let border_sampler = Sampler::builder(&context)
+            .config(
+                texel_config
+                    .with_address_u(AddressMode::ClampToBorder)
+                    .with_border_color(SamplerBorderColor::FloatTransparentBlack),
+            )
+            .build()?;
+        assert_invalid_state_contains(cropped(2.0, &border_sampler), "transparent sampler border");
+        for (shape, coordinate_mode) in [
+            (&normalized, SamplerCoordinateMode::Normalized),
+            (&texel, SamplerCoordinateMode::Texel),
+        ] {
+            assert!(shape.view().shares_storage_with(&texture));
+            assert_eq!(shape.requested_texture_region(), Some(region));
+            assert_eq!(shape.texture_region(), region);
+            assert_eq!(shape.uv_transform(), transform);
+            assert_eq!(shape.sampler_config().coordinate_mode(), coordinate_mode);
+        }
+
+        assert_invalid_state_contains(
+            Shape::indexed_textured_from_texture(quad(1.0, 0.25), indices, &texture)
+                .texture_region(PixelRect::new(3, 0, 2, 2)?)
+                .build(&window),
+            "pixel rectangle is outside",
         );
 
-        let invalid = Shape::indexed_textured_from_texture(quad(1.0, 0.25), indices, &texture)
-            .texture_region(PixelRect::new(3, 0, 2, 2)?)
-            .build(&window);
-        let error = invalid
-            .err()
-            .expect("out-of-view region should be rejected");
-        assert!(matches!(error.kind(), VMNLErrorKind::InvalidState(_)));
-
-        window.render().draw2d([&full, &cropped]).submit()?;
+        window
+            .render()
+            .draw2d([&full, &normalized, &texel])
+            .submit()?;
         let row = usize::try_from(window.inner.handle.swapchain.image_extent()[0])
             .expect("width should fit usize")
             * 4;
         let format = target.format();
         let readback = readback_first_2x2(&mut window, target);
-        for (index, [r, g, b, a]) in [
+        for (offset, expected) in [
             (0, colors[0]),
             (4, colors[3]),
+            (8, colors[3]),
             (row, colors[4]),
             (row + 4, colors[7]),
+            (row + 8, colors[7]),
         ] {
-            let expected = if format == Format::B8G8R8A8_SRGB {
-                [b, g, r, a]
-            } else {
-                [r, g, b, a]
-            };
-            assert_eq!(
-                &readback[index..index + 4],
-                &expected,
-                "pixel at byte {index}"
-            );
+            assert_srgb_pixel(&readback, format, offset, expected);
         }
-        log::info!("verified full-view and transformed region readback on {format:?}");
+        log::info!("verified normalized and texel region readbacks on {format:?}");
         Ok(())
     }
 
@@ -1010,7 +1019,7 @@ mod tests {
         let format = target.format();
         let readback = readback_first_2x2(&mut window, target);
         // The second rectangle spans x = 3..7 and y = 0..2 after a clockwise turn.
-        for (x, y, [r, g, b, a]) in [
+        for (x, y, expected) in [
             (0, 0, top_left),
             (1, 0, top_right),
             (0, 3, bottom_left),
@@ -1021,16 +1030,21 @@ mod tests {
             (6, 1, top_right),
             (6, 2, [0; 4]),
         ] {
-            let expected = if format == Format::B8G8R8A8_SRGB {
-                [b, g, r, a]
-            } else {
-                [r, g, b, a]
-            };
-            let offset = (y * width + x) * 4;
-            assert_eq!(&readback[offset..offset + 4], &expected, "pixel ({x}, {y})");
+            assert_srgb_pixel(&readback, format, (y * width + x) * 4, expected);
         }
         log::info!("observed clockwise rotation of all four texture colors on {format:?}");
         Ok(())
+    }
+
+    fn assert_srgb_pixel(readback: &[u8], format: Format, offset: usize, mut expected: [u8; 4]) {
+        if format == Format::B8G8R8A8_SRGB {
+            expected.swap(0, 2);
+        }
+        assert_eq!(
+            &readback[offset..offset + 4],
+            &expected,
+            "pixel at byte {offset} on {format:?}",
+        );
     }
 
     fn supports_mutable_rgba8_srgb_view(context: &Context) -> bool {
