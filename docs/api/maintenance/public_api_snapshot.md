@@ -603,6 +603,7 @@ pub fn vmnl_graphics::d2::Shape::triangle(vmnl_graphics::d2::Vector2f, vmnl_grap
 pub fn vmnl_graphics::d2::Shape::triangle_from_vertices([vmnl_graphics::d2::Vertex2D; 3]) -> vmnl_graphics::d2::TriangleBuilder
 impl vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::indexed_textured(impl core::iter::traits::collect::IntoIterator<Item = vmnl_graphics::d2::TexturedVertex2D>, impl core::iter::traits::collect::IntoIterator<Item = u32>, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::d2::TexturedShapeBuilder
+pub fn vmnl_graphics::d2::Shape::indexed_textured_from_texture(impl core::iter::traits::collect::IntoIterator<Item = vmnl_graphics::d2::TexturedVertex2D>, impl core::iter::traits::collect::IntoIterator<Item = u32>, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::d2::TexturedShapeBuilder
 impl core::convert::AsRef<vmnl_graphics::d2::Shape> for vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::as_ref(&self) -> &Self
 impl core::ops::drop::Drop for vmnl_graphics::d2::Shape
@@ -620,8 +621,11 @@ pub struct vmnl_graphics::d2::TexturedShape
 impl vmnl_graphics::d2::TexturedShape
 pub const fn vmnl_graphics::d2::TexturedShape::color_blend_config(&self) -> vmnl_graphics::common::ColorBlendConfig
 pub const fn vmnl_graphics::d2::TexturedShape::modulation_encoding(&self) -> vmnl_graphics::texture::ColorEncoding
+pub const fn vmnl_graphics::d2::TexturedShape::requested_texture_region(&self) -> core::option::Option<vmnl_graphics::texture::PixelRect>
 pub const fn vmnl_graphics::d2::TexturedShape::sampler_config(&self) -> vmnl_graphics::texture::SamplerConfig
+pub const fn vmnl_graphics::d2::TexturedShape::texture_region(&self) -> vmnl_graphics::texture::PixelRect
 pub const fn vmnl_graphics::d2::TexturedShape::tint(&self) -> vmnl_graphics::common::Rgba
+pub const fn vmnl_graphics::d2::TexturedShape::uv_transform(&self) -> vmnl_graphics::d2::UvTransform
 pub const fn vmnl_graphics::d2::TexturedShape::view(&self) -> &vmnl_graphics::texture::TextureView2D
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::TexturedShape
 pub fn vmnl_graphics::d2::TexturedShape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
@@ -639,7 +643,9 @@ pub fn vmnl_graphics::d2::TexturedShapeBuilder::build(self, &vmnl_graphics::Wind
 pub const fn vmnl_graphics::d2::TexturedShapeBuilder::color_blend(self, vmnl_graphics::common::ColorBlendConfig) -> Self
 pub const fn vmnl_graphics::d2::TexturedShapeBuilder::modulation_encoding(self, vmnl_graphics::texture::ColorEncoding) -> Self
 pub fn vmnl_graphics::d2::TexturedShapeBuilder::sampler(self, &vmnl_graphics::texture::Sampler) -> Self
+pub const fn vmnl_graphics::d2::TexturedShapeBuilder::texture_region(self, vmnl_graphics::texture::PixelRect) -> Self
 pub fn vmnl_graphics::d2::TexturedShapeBuilder::tint(self, impl core::convert::Into<vmnl_graphics::common::Rgba>) -> Self
+pub const fn vmnl_graphics::d2::TexturedShapeBuilder::uv_transform(self, vmnl_graphics::d2::UvTransform) -> Self
 impl core::marker::Freeze for vmnl_graphics::d2::TexturedShapeBuilder
 impl !core::marker::Send for vmnl_graphics::d2::TexturedShapeBuilder
 impl !core::marker::Sync for vmnl_graphics::d2::TexturedShapeBuilder

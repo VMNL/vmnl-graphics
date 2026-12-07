@@ -1064,6 +1064,11 @@ On a reported UNORM attachment with the same presentation space, it checks
 `UnsupportedManagedColorTarget` and submits the color-only and raw draws together. It prints the
 resolved pair for each submission and reports when the surface offers no compatible pair.
 
+The managed indexed texture readback in `crates/vmnl_graphics/src/window/render/mod.rs`
+draws the whole view and a transformed sub-region of the same texture in one frame.
+It checks two distinct texels per draw and verifies that a region outside the view
+fails at build time.
+
 `tests/gpu/tests/texture.rs` exercises upload-ticket reuse, shared view storage, exact transfer
 usage rejection, and default sampler creation through the public API. Private ignored GPU tests in
 `crates/vmnl_graphics/src/texture/gpu.rs` read back exact texels for padded top-left and

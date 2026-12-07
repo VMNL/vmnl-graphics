@@ -3,16 +3,31 @@
 ## Public path
 
 Import `TexturedVertex2D`, `TexturedShapeBuilder` and `TexturedShape` from
-`vmnl_graphics::d2`. `Shape::indexed_textured(vertices, indices, view)` starts the
-builder. `build(&Window)` creates a shape for that window. Submit it through
+`vmnl_graphics::d2`. Start with `Shape::indexed_textured(vertices, indices, view)`
+for an explicit view, or `Shape::indexed_textured_from_texture(vertices, indices, texture)`
+to sample the texture's default view. Both return the same builder. `build(&Window)`
+creates a shape for that window. Submit it through
 `FrameRenderer::draw2d` alongside other 2D or raw passes.
 
 ## Geometry and defaults
 
-Positions are framebuffer pixels starting at the top left. UVs are finite normalized
-coordinates over the entire view. Coordinates outside the unit square follow the
-sampler's address modes. The builder accepts repeated indices and degenerate
-triangles. It validates triangle counts and indices before positions and UVs.
+Positions are framebuffer pixels starting at the top left. The builder accepts
+repeated indices and degenerate triangles. It validates triangle counts and indices
+before positions and UVs.
+
+UVs are finite coordinates local to the selected region. Set
+`texture_region(PixelRect)` to choose a rectangle in base-mip texels relative to the
+view's top-left corner. Set `uv_transform(UvTransform)` to apply scale and offset
+before mapping into the view. For example, on a 64×32 view, the region `(16, 0, 16, 32)`
+maps local U values from 0 through 1 into normalized U values from 0.25 through 0.5
+with the identity transform. The whole view and the identity transform are the
+defaults, so existing normalized UVs keep their meaning. UVs outside the region can
+sample the rest of the view. The sampler's address modes apply at the view boundaries.
+See [UV mapping](uv_mapping.md) for the formula.
+
+`requested_texture_region()` preserves the optional rectangle supplied to the
+builder. `texture_region()` reports the resolved rectangle even when the whole view
+was selected. `uv_transform()` returns the applied transform.
 
 The default tint is opaque white. The default sampler uses `SamplerConfig::default()`.
 Set `sampler` to reuse a normalized sampler from the same context.
@@ -21,8 +36,8 @@ Set `sampler` to reuse a normalized sampler from the same context.
 | Type | Methods and fields |
 |---|---|
 | `TexturedVertex2D` | `position`, `color`, `uv` |
-| `TexturedShapeBuilder` | `buffer_memory_preference`, `sampler`, `tint`, `modulation_encoding`, `color_blend`, `build` |
-| `TexturedShape` | `view`, `sampler_config`, `tint`, `modulation_encoding`, `color_blend_config` |
+| `TexturedShapeBuilder` | `texture_region`, `uv_transform`, `buffer_memory_preference`, `sampler`, `tint`, `modulation_encoding`, `color_blend`, `build` |
+| `TexturedShape` | `view`, `requested_texture_region`, `texture_region`, `uv_transform`, `sampler_config`, `tint`, `modulation_encoding`, `color_blend_config` |
 
 ## Color and alpha
 
@@ -69,14 +84,16 @@ and [Vulkan framebuffer blending](https://docs.vulkan.org/spec/latest/chapters/f
 
 An unsupported target pair returns `UnsupportedManagedColorTarget { pair }` from
 `build` before managed geometry or pipeline allocation. The window retains its selected pair and
-can still submit raw draws. Invalid geometry, unknown or conflicting view interpretation,
-incompatible samplers, and a foreign window at submission return `InvalidState`.
+can still submit raw draws. Invalid geometry, a region outside the view, an invalid
+mapped UV, unknown or conflicting view interpretation, incompatible samplers and
+a foreign window at submission return `InvalidState`.
 An incompatible source format and encoding also returns `InvalidState`, during
 pixel preparation. Unsupported PNG profiles and source features return
 `UnsupportedTextureSource`. Malformed PNG data returns `TextureDecodeFailed`.
 
-Building initializes two geometry buffers, compiles the managed shaders, and creates
-one pipeline and descriptor set per shape. An omitted sampler creates one sampler.
+Building maps the vertex UVs on the CPU, initializes two geometry buffers, compiles
+the managed shaders, and creates one pipeline and descriptor set per shape. An omitted
+sampler creates one sampler.
 The shape retains the view and its binding. Submission joins pending uploads and
 reuses those resources across frames and ordinary resize. Build and draw on the
 window thread.

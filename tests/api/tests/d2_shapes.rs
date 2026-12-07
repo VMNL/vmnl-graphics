@@ -7,9 +7,9 @@ use vmnl_graphics::{
     common::{BufferMemoryPreference, Rgba},
     d2::{
         Anchor, CornerRadii, IndexedShapeBuilder, LineCap, LineJoin, PolylineBuilder, RectBuilder,
-        Shape, UvMapping, UvTransform, Vector2f, Vertex2D,
+        Shape, TexturedShapeBuilder, TexturedVertex2D, UvMapping, UvTransform, Vector2f, Vertex2D,
     },
-    texture::{PixelRect, SamplerCoordinateMode},
+    texture::{PixelRect, SamplerCoordinateMode, Texture2D, TextureView2D},
     Context, VMNLErrorKind, VMNLResult,
 };
 
@@ -27,6 +27,18 @@ fn build_indexed_shape(builder: IndexedShapeBuilder, context: &Context) -> VMNLR
 
 fn assert_invalid_uv_input<T>(result: VMNLResult<T>) {
     assert!(matches!(result, Err(error) if matches!(error.kind(), VMNLErrorKind::InvalidState(_))));
+}
+
+#[test]
+fn indexed_textured_sources_expose_the_same_builder() {
+    let _: fn([TexturedVertex2D; 3], [u32; 3], &TextureView2D) -> TexturedShapeBuilder =
+        Shape::indexed_textured;
+    let _: fn([TexturedVertex2D; 3], [u32; 3], &Texture2D) -> TexturedShapeBuilder =
+        Shape::indexed_textured_from_texture;
+    let _: fn(TexturedShapeBuilder, PixelRect) -> TexturedShapeBuilder =
+        TexturedShapeBuilder::texture_region;
+    let _: fn(TexturedShapeBuilder, UvTransform) -> TexturedShapeBuilder =
+        TexturedShapeBuilder::uv_transform;
 }
 
 #[test]

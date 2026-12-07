@@ -746,15 +746,11 @@ mod tests {
         Some(image)
     }
 
-    #[test]
-    #[ignore = "Requires Vulkan + GLFW display and a native sRGB target."]
-    fn managed_indexed_textures_apply_linear_modulation_and_blending() -> VMNLResult<()> {
-        use crate::common::Rgba;
-        use crate::d2::{Drawable2D, Shape, TexturedVertex2D, Vector2f};
+    fn managed_color_readback_target(
+        context: &Context,
+    ) -> VMNLResult<Option<(Window, Arc<Image>)>> {
         use crate::{ColorFormat, SurfaceColorConfig, SurfaceColorPair, SurfaceColorSpace};
 
-        let _guard = crate::test_support::gpu_test_guard();
-        let context = Context::new()?;
         let space = SurfaceColorSpace::SRGB_NON_LINEAR;
         let request = SurfaceColorConfig::prefer([
             SurfaceColorPair::new(ColorFormat::R8G8B8A8_SRGB, space),
@@ -764,19 +760,34 @@ mod tests {
             .size(640, 480)
             .set_clear_color([0, 0, 0, 0])
             .surface_color(request)
-            .build(&context)
+            .build(context)
         {
             Err(error) if matches!(error.kind(), VMNLErrorKind::SurfaceColorUnavailable { .. }) => {
                 log::info!("no RGBA8/BGRA8 nonlinear sRGB surface pair; skipped");
-                return Ok(());
+                return Ok(None);
             }
             result => result?,
         };
         let format = window.inner.handle.swapchain.image_format();
-        let Some(target) = install_color_readback_target(&mut window, format) else {
+        let Some(image) = install_color_readback_target(&mut window, format) else {
             log::info!("the selected sRGB format does not support color and transfer; skipped");
+            return Ok(None);
+        };
+        Ok(Some((window, image)))
+    }
+
+    #[test]
+    #[ignore = "Requires Vulkan + GLFW display and a native sRGB target."]
+    fn managed_indexed_textures_apply_linear_modulation_and_blending() -> VMNLResult<()> {
+        use crate::common::Rgba;
+        use crate::d2::{Drawable2D, Shape, TexturedVertex2D, Vector2f};
+
+        let _guard = crate::test_support::gpu_test_guard();
+        let context = Context::new()?;
+        let Some((mut window, target)) = managed_color_readback_target(&context)? else {
             return Ok(());
         };
+        let format = target.format();
         let sampler = Sampler::builder(&context)
             .config(SamplerConfig::nearest())
             .build()?;
@@ -849,6 +860,108 @@ mod tests {
                 "expected {expected:?} within two codes for {format:?} at byte {index}, got {actual:?}"
             );
         }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "Requires Vulkan + GLFW display and a native sRGB target."]
+    fn managed_indexed_textures_sample_full_view_and_transformed_region() -> VMNLResult<()> {
+        use crate::common::Rgba;
+        use crate::d2::{Shape, TexturedVertex2D, UvTransform, Vector2f};
+        use crate::texture::PixelRect;
+
+        let _guard = crate::test_support::gpu_test_guard();
+        let context = Context::new()?;
+        let Some((mut window, target)) = managed_color_readback_target(&context)? else {
+            return Ok(());
+        };
+        let colors = [
+            [255, 0, 0, 255],
+            [255, 255, 0, 255],
+            [0, 255, 0, 255],
+            [255, 0, 255, 255],
+            [0, 0, 255, 255],
+            [255, 0, 0, 255],
+            [255, 255, 0, 255],
+            [0, 255, 255, 255],
+        ];
+        let pixels = colors.concat();
+        let source = PixelSource::new(4, 2, TextureFormat::Rgba8Srgb, &pixels)?;
+        let texture = Texture2D::from_pixels(&context, source).build()?;
+        let sampler = Sampler::builder(&context)
+            .config(SamplerConfig::nearest())
+            .build()?;
+        let quad = |left: f32, u| {
+            let vertex = |x, y| TexturedVertex2D {
+                position: Vector2f { x, y },
+                color: Rgba::WHITE,
+                uv: [u, y / 2.0],
+            };
+            [
+                vertex(left, 0.0),
+                vertex(left + 1.0, 0.0),
+                vertex(left, 2.0),
+                vertex(left + 1.0, 2.0),
+            ]
+        };
+        let indices = [0, 1, 2, 2, 1, 3];
+
+        let full = Shape::indexed_textured(quad(0.0, 0.125), indices, &texture.view())
+            .sampler(&sampler)
+            .build(&window)?;
+        assert_eq!(full.requested_texture_region(), None);
+        assert_eq!(full.texture_region(), PixelRect::new(0, 0, 4, 2)?);
+        assert_eq!(full.uv_transform(), UvTransform::default());
+
+        // Local U 0.25 becomes 0.625, which selects column 3 within the view.
+        let region = PixelRect::new(2, 0, 2, 2)?;
+        let transform = UvTransform::new([0.5, 0.0], [0.5, 1.0])?;
+        let cropped = Shape::indexed_textured_from_texture(quad(1.0, 0.25), indices, &texture)
+            .sampler(&sampler)
+            .texture_region(region)
+            .uv_transform(transform)
+            .build(&window)?;
+        assert!(cropped.view().shares_storage_with(&texture));
+        assert_eq!(cropped.requested_texture_region(), Some(region));
+        assert_eq!(cropped.texture_region(), region);
+        assert_eq!(cropped.uv_transform(), transform);
+        assert_eq!(
+            cropped.sampler_config().coordinate_mode(),
+            SamplerCoordinateMode::Normalized
+        );
+
+        let invalid = Shape::indexed_textured_from_texture(quad(1.0, 0.25), indices, &texture)
+            .texture_region(PixelRect::new(3, 0, 2, 2)?)
+            .build(&window);
+        let error = invalid
+            .err()
+            .expect("out-of-view region should be rejected");
+        assert!(matches!(error.kind(), VMNLErrorKind::InvalidState(_)));
+
+        window.render().draw2d([&full, &cropped]).submit()?;
+        let row = usize::try_from(window.inner.handle.swapchain.image_extent()[0])
+            .expect("width should fit usize")
+            * 4;
+        let format = target.format();
+        let readback = readback_first_2x2(&mut window, target);
+        for (index, [r, g, b, a]) in [
+            (0, colors[0]),
+            (4, colors[3]),
+            (row, colors[4]),
+            (row + 4, colors[7]),
+        ] {
+            let expected = if format == Format::B8G8R8A8_SRGB {
+                [b, g, r, a]
+            } else {
+                [r, g, b, a]
+            };
+            assert_eq!(
+                &readback[index..index + 4],
+                &expected,
+                "pixel at byte {index}"
+            );
+        }
+        log::info!("verified full-view and transformed region readback on {format:?}");
         Ok(())
     }
 

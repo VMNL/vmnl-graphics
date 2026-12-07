@@ -181,7 +181,6 @@ impl UvTransform {
     /// # Example
     ///
     /// See [`map_to_view` in the shared example](Self#example).
-    #[allow(clippy::cast_possible_truncation)] // Sampling coordinates are narrowed after the range check.
     pub fn map_to_view(
         self,
         uvs: impl IntoIterator<Item = [f32; 2]>,
@@ -189,6 +188,18 @@ impl UvTransform {
         region: Option<PixelRect>,
         coordinate_mode: SamplerCoordinateMode,
     ) -> VMNLResult<Vec<[f32; 2]>> {
+        let (_, mapped_uvs) = self.map_with_region(uvs, view_extent, region, coordinate_mode)?;
+        Ok(mapped_uvs)
+    }
+
+    #[allow(clippy::cast_possible_truncation)] // Sampling coordinates are narrowed after the range check.
+    pub(super) fn map_with_region(
+        self,
+        uvs: impl IntoIterator<Item = [f32; 2]>,
+        view_extent: [u32; 2],
+        region: Option<PixelRect>,
+        coordinate_mode: SamplerCoordinateMode,
+    ) -> VMNLResult<(PixelRect, Vec<[f32; 2]>)> {
         let [width, height] = view_extent;
         let region = match region {
             Some(region) => {
@@ -206,7 +217,8 @@ impl UvTransform {
             SamplerCoordinateMode::Texel => [1.0; 2],
         };
 
-        uvs.into_iter()
+        let mapped_uvs = uvs
+            .into_iter()
             .map(|uv| {
                 validate_finite(&uv, "local UV coordinates")?;
                 let mapped = [0, 1].map(|axis| {
@@ -220,6 +232,7 @@ impl UvTransform {
                 }
                 Ok(mapped.map(|value| value as f32))
             })
-            .collect()
+            .collect::<VMNLResult<_>>()?;
+        Ok((region, mapped_uvs))
     }
 }

@@ -12,7 +12,8 @@ Owns GPU-backed 2D geometry accepted by `FrameRenderer::draw2d`.
 
 Builder entry points: `circle(radius)`, `rect(w, h)`, `indexed(vertices, indices)`, `triangle(a, b, c)`, `triangle_from_vertices([Vertex2D; 3])`, `polygon(points)`, `polygon_from_vertices(vertices)`, `line(from, to)`, and `polyline(points)`. Implements `Drawable2D` and `AsRef<Shape>`; fields and direct construction are private.
 
-`indexed_textured(vertices, indices, view)` starts the separate
+`indexed_textured(vertices, indices, view)` and
+`indexed_textured_from_texture(vertices, indices, texture)` start the
 [indexed textured shape builder](../textured_shape.md) for managed texture color.
 
 `circle` returns the inferred [`CircleBuilder`](circle_builder.md), with outlined geometry by default.
@@ -22,7 +23,9 @@ have been removed; the replacement builder currently has no public import path.
 
 ## Construction, defaults, and validation
 
-Each entry point captures required CPU data; its builder validates and allocates on `build(&Context)`. Alpha values select opaque versus alpha blending internally.
+Each entry point captures the required CPU data. The color-only builders validate and
+allocate on `build(&Context)` and select blending from the alpha values. The indexed
+textured builder uses `build(&Window)` and selects blending from the view's alpha declaration.
 
 `Shape::indexed` preserves explicit triangle-list control, including degenerate triangles,
 repeated indices, duplicate positions, unused vertices, and either winding; it rejects every
