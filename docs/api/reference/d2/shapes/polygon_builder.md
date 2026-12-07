@@ -23,6 +23,11 @@ an input property detected by the builder.
 - `buffer_memory_preference(self, preference: BufferMemoryPreference) -> Self`
 - `build(self, context: &Context) -> VMNLResult<Shape>`
 
+`textured(&TextureView2D)` and `textured_from_texture(&Texture2D)` prepare a
+[textured shape builder](../textured_shape.md#public-path) for `build(&Window)`.
+The texture selectors reuse contour validation and triangulation. Bounds come from the
+polygon vertices and preserve their assigned colors.
+
 ## Construction, defaults, and validation
 
 Supply at least three boundary positions in traversal order. Either winding is

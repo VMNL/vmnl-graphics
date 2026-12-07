@@ -1072,8 +1072,11 @@ the view and an opaque texture paired with a transparent texel-sampler border fa
 at build time.
 
 The textured rectangle test in the same module reads all four texture colors both upright
-and after a 90-degree clockwise rotation of a non-square rectangle. It also checks one
-pixel outside the rotated bounds and verifies that texture selection rejects rounded corners.
+and after a 90-degree clockwise rotation of a non-square rectangle. The built-in shape
+readbacks check sampled colors in a rotated rounded rectangle, a ring, a filled ellipse and
+a sector, including transparent pixels at a rounded corner and within the ring hole.
+They also cover a triangle, a concave polygon, a round-capped line and a round-joined
+polyline. Samples outside each mesh check that texture selection preserves its coverage.
 
 `tests/gpu/tests/texture.rs` exercises upload-ticket reuse, shared view storage, exact transfer
 usage rejection, and default sampler creation through the public API. Private ignored GPU tests in

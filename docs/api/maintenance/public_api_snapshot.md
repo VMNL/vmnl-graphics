@@ -521,6 +521,8 @@ pub fn vmnl_graphics::d2::LineBuilder::buffer_memory_preference(self, vmnl_graph
 pub fn vmnl_graphics::d2::LineBuilder::build(self, &vmnl_graphics::Context) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::Shape>
 pub fn vmnl_graphics::d2::LineBuilder::cap(self, vmnl_graphics::d2::LineCap) -> Self
 pub fn vmnl_graphics::d2::LineBuilder::color<C>(self, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
+pub fn vmnl_graphics::d2::LineBuilder::textured(self, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
+pub fn vmnl_graphics::d2::LineBuilder::textured_from_texture(self, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
 pub fn vmnl_graphics::d2::LineBuilder::width(self, f32) -> Self
 impl core::marker::Freeze for vmnl_graphics::d2::LineBuilder
 impl core::marker::Send for vmnl_graphics::d2::LineBuilder
@@ -534,6 +536,8 @@ impl vmnl_graphics::d2::PolygonBuilder
 pub fn vmnl_graphics::d2::PolygonBuilder::buffer_memory_preference(self, vmnl_graphics::common::BufferMemoryPreference) -> Self
 pub fn vmnl_graphics::d2::PolygonBuilder::build(self, &vmnl_graphics::Context) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::Shape>
 pub fn vmnl_graphics::d2::PolygonBuilder::color<C>(self, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
+pub fn vmnl_graphics::d2::PolygonBuilder::textured(self, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
+pub fn vmnl_graphics::d2::PolygonBuilder::textured_from_texture(self, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
 pub fn vmnl_graphics::d2::PolygonBuilder::vertex_colors<I, C>(self, I) -> Self where I: core::iter::traits::collect::IntoIterator<Item = C>, C: core::convert::Into<vmnl_graphics::common::Rgba>
 impl core::marker::Freeze for vmnl_graphics::d2::PolygonBuilder
 impl core::marker::Send for vmnl_graphics::d2::PolygonBuilder
@@ -553,6 +557,8 @@ pub fn vmnl_graphics::d2::PolylineBuilder::join(self, vmnl_graphics::d2::LineJoi
 pub fn vmnl_graphics::d2::PolylineBuilder::miter_limit(self, f32) -> Self
 pub fn vmnl_graphics::d2::PolylineBuilder::point_colors<C>(self, C) -> Self where C: core::convert::Into<alloc::vec::Vec<vmnl_graphics::common::Rgba>>
 pub fn vmnl_graphics::d2::PolylineBuilder::segment_colors<C>(self, C) -> Self where C: core::convert::Into<alloc::vec::Vec<vmnl_graphics::common::Rgba>>
+pub fn vmnl_graphics::d2::PolylineBuilder::textured(self, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
+pub fn vmnl_graphics::d2::PolylineBuilder::textured_from_texture(self, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
 pub fn vmnl_graphics::d2::PolylineBuilder::width(self, f32) -> Self
 impl core::marker::Freeze for vmnl_graphics::d2::PolylineBuilder
 impl core::marker::Send for vmnl_graphics::d2::PolylineBuilder
@@ -679,6 +685,8 @@ impl vmnl_graphics::d2::TriangleBuilder
 pub const fn vmnl_graphics::d2::TriangleBuilder::buffer_memory_preference(self, vmnl_graphics::common::BufferMemoryPreference) -> Self
 pub fn vmnl_graphics::d2::TriangleBuilder::build(self, &vmnl_graphics::Context) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::Shape>
 pub fn vmnl_graphics::d2::TriangleBuilder::color<C>(self, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
+pub fn vmnl_graphics::d2::TriangleBuilder::textured(self, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
+pub fn vmnl_graphics::d2::TriangleBuilder::textured_from_texture(self, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
 pub fn vmnl_graphics::d2::TriangleBuilder::vertex_colors<C>(self, C, C, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
 impl core::marker::Freeze for vmnl_graphics::d2::TriangleBuilder
 impl core::marker::Send for vmnl_graphics::d2::TriangleBuilder

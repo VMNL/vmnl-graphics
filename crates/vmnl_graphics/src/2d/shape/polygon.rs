@@ -4,8 +4,9 @@
 //! Filled polygon shape builder.
 
 use super::validation::validate_finite;
-use super::{IndexedShapeBuilder, Shape, ShapeKind, Vector2f, Vertex2D};
+use super::{IndexedShapeBuilder, Shape, ShapeKind, TexturedShapeBuilder, Vector2f, Vertex2D};
 use crate::common::{BufferMemoryPreference, Rgba};
+use crate::texture::{Texture2D, TextureView2D};
 use crate::{Context, VMNLError, VMNLErrorKind, VMNLResult};
 /// Builder for a filled polygon from an ordered boundary.
 ///
@@ -552,8 +553,7 @@ impl PolygonBuilder {
     ///
     /// See [`build` in the shared example](Self#example).
     pub fn build(mut self, context: &Context) -> VMNLResult<Shape> {
-        self.apply_vertex_colors()?;
-        let indices = self.triangulate()?;
+        let indices = self.prepare_geometry()?;
 
         IndexedShapeBuilder::indexed_shape_with_kind(
             context,
@@ -563,6 +563,54 @@ impl PolygonBuilder {
             ShapeKind::Polygon,
             "polygon",
         )
+    }
+
+    /// Prepares a textured polygon using an explicit view.
+    ///
+    /// The CPU maps UVs from the generated mesh bounds. The triangulated contour and vertex colors are preserved.
+    ///
+    /// # Arguments
+    ///
+    /// - `view` supplies the texture view and its color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidState` for invalid polygon geometry or vertex colors.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-textured-built-in-shapes).
+    pub fn textured(mut self, view: &TextureView2D) -> VMNLResult<TexturedShapeBuilder> {
+        let indices = self.prepare_geometry()?;
+        TexturedShapeBuilder::from_local_geometry(
+            &self.vertices,
+            indices,
+            view,
+            self.buffer_memory_preference,
+            std::convert::identity,
+        )
+    }
+
+    /// Prepares a textured polygon using a texture's default view.
+    ///
+    /// # Arguments
+    ///
+    /// - `texture` supplies its default view and declared color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same geometry errors as [`Self::textured`].
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-textured-built-in-shapes).
+    pub fn textured_from_texture(self, texture: &Texture2D) -> VMNLResult<TexturedShapeBuilder> {
+        self.textured(&texture.view())
+    }
+
+    fn prepare_geometry(&mut self) -> VMNLResult<Vec<u32>> {
+        self.apply_vertex_colors()?;
+        self.triangulate()
     }
 }
 

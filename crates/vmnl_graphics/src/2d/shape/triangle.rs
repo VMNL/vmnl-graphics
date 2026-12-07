@@ -4,11 +4,13 @@
 //! Triangle shape builder for creating triangle shapes from vertices or positions.
 
 use super::{
-    validation::validate_finite_positions, Shape, ShapeKind::RawVertices, Vector2f, Vertex2D,
+    validation::validate_finite_positions, Shape, ShapeKind::RawVertices, TexturedShapeBuilder,
+    Vector2f, Vertex2D,
 };
 use crate::{
     common::{BufferMemoryPreference, GpuGeometry, GraphicsResourceFactory, Rgba},
     d2::GpuVertex2D,
+    texture::{Texture2D, TextureView2D},
     Context, VMNLError, VMNLErrorKind, VMNLResult,
 };
 
@@ -203,6 +205,50 @@ impl TriangleBuilder {
     /// ```
     pub fn build(self, vmnl_context: &Context) -> VMNLResult<Shape> {
         Self::triangle(vmnl_context, self.vertices(), self.buffer_memory_preference)
+    }
+
+    /// Prepares a textured triangle using an explicit view.
+    ///
+    /// The CPU maps UVs from the generated mesh bounds. The three vertex colors modulate the texture.
+    ///
+    /// # Arguments
+    ///
+    /// - `view` supplies the texture view and its color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidState` for duplicate, non-finite, or collinear positions.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-textured-built-in-shapes).
+    pub fn textured(self, view: &TextureView2D) -> VMNLResult<TexturedShapeBuilder> {
+        let vertices = self.vertices();
+        Self::validate_vertices(&vertices)?;
+        TexturedShapeBuilder::from_local_geometry(
+            &vertices,
+            [0, 1, 2],
+            view,
+            self.buffer_memory_preference,
+            std::convert::identity,
+        )
+    }
+
+    /// Prepares a textured triangle using a texture's default view.
+    ///
+    /// # Arguments
+    ///
+    /// - `texture` supplies its default view and declared color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same geometry errors as [`Self::textured`].
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-textured-built-in-shapes).
+    pub fn textured_from_texture(self, texture: &Texture2D) -> VMNLResult<TexturedShapeBuilder> {
+        self.textured(&texture.view())
     }
 
     fn validate_vertices(vertices: &[Vertex2D; 3]) -> VMNLResult<()> {

@@ -9,9 +9,21 @@ to sample the texture's default view. Both return the same builder. `build(&Wind
 creates a shape for that window. Submit it through
 `FrameRenderer::draw2d` alongside other 2D or raw passes.
 
-For a sharp rectangle, use the same builder through
-[`RectBuilder::textured` or `RectBuilder::textured_from_texture`](shapes/rect_builder.md#public-api).
-The rectangle supplies indexed geometry and calculates UVs from its local bounds.
+Built-in shapes return the same builder from `textured(&TextureView2D)` and
+`textured_from_texture(&Texture2D)`. These selectors reuse the normal geometry
+configuration of each shape and give each vertex a UV from the mesh's bounds.
+
+| Shape constructors | Bounds used for planar UVs |
+|---|---|
+| [`Shape::rect`](shapes/rect_builder.md#public-api) | Sharp or rounded mesh before placement and rotation |
+| [`Shape::circle`](shapes/circle_builder.md#public-api) | Circle, ellipse, or sector mesh before applying the configured center, including any outline and caps |
+| [`Shape::triangle`](shapes/triangle_builder.md#public-api), [`Shape::polygon`](shapes/polygon_builder.md#public-api) | Bounds of the triangle or polygon vertices |
+| [`Shape::line`](shapes/line_builder.md#public-api), [`Shape::polyline`](shapes/polyline_builder.md#public-api) | Bounds of the tessellated stroke, including caps and joins |
+
+Configure the shape before selecting its texture. The selection tessellates and
+maps UVs on the CPU. The same fill and outline settings govern coverage, and vertex
+colors modulate the texture. Use the returned builder to configure the sampler, region,
+UV transform and material. Build for a window with the managed sRGB target.
 
 ## Geometry and defaults
 

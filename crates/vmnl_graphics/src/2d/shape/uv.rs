@@ -43,13 +43,20 @@ impl UvMapping {
     /// # Ok::<(), vmnl_graphics::VMNLError>(())
     /// ```
     pub fn map_positions(self, positions: &[Vector2f]) -> VMNLResult<Vec<[f32; 2]>> {
-        validate_positions(positions.iter().copied(), "UV mapping")?;
+        self.map_position_iter(positions.iter().copied())
+    }
+
+    pub(super) fn map_position_iter(
+        self,
+        positions: impl ExactSizeIterator<Item = Vector2f> + Clone,
+    ) -> VMNLResult<Vec<[f32; 2]>> {
+        validate_positions(positions.clone(), "UV mapping")?;
         match self {
             Self::Bounds => {
-                if positions.is_empty() {
+                if positions.len() == 0 {
                     return Ok(Vec::new());
                 }
-                let (min, max) = positions.iter().fold(
+                let (min, max) = positions.clone().fold(
                     ([f32::INFINITY; 2], [f32::NEG_INFINITY; 2]),
                     |(min, max), position| {
                         (
@@ -61,7 +68,6 @@ impl UvMapping {
                 let min = min.map(f64::from);
                 let extent = [f64::from(max[0]) - min[0], f64::from(max[1]) - min[1]];
                 Ok(positions
-                    .iter()
                     .map(|position| {
                         [
                             map_bounds_axis(position.x, min[0], extent[0]),

@@ -1006,13 +1006,6 @@ mod tests {
             .textured_from_texture(&texture)?
             .sampler(&sampler)
             .build(&window)?;
-        let rounded = Shape::rect(2.0, 4.0).corner_radius(0.5).textured(&view);
-        assert!(matches!(
-            rounded,
-            Err(error) if matches!(error.kind(), VMNLErrorKind::InvalidState(message)
-                if message == "textured rectangle requires all corner radii to be zero")
-        ));
-
         window.render().draw2d([&upright, &turned]).submit()?;
         let width = usize::try_from(window.inner.handle.swapchain.image_extent()[0])
             .expect("width should fit usize");
@@ -1045,6 +1038,175 @@ mod tests {
             &expected,
             "pixel at byte {offset} on {format:?}",
         );
+    }
+
+    #[test]
+    #[ignore = "Requires Vulkan + GLFW display and a native sRGB target."]
+    fn managed_textured_rounded_shapes_preserve_rotation_and_coverage() -> VMNLResult<()> {
+        use crate::d2::{LineCap, Shape};
+
+        let _guard = crate::test_support::gpu_test_guard();
+        let context = Context::new()?;
+        let Some((mut window, target)) = managed_color_readback_target(&context)? else {
+            return Ok(());
+        };
+        let texture = raw_test_texture(&context)?;
+        let sampler = Sampler::builder(&context)
+            .config(SamplerConfig::nearest())
+            .build()?;
+        let rounded = Shape::rect(12.0, 8.0)
+            .position(32.0, 4.0)
+            .rotation(90.0)
+            .corner_radius(3.0)
+            .textured_from_texture(&texture)?
+            .sampler(&sampler)
+            .build(&window)?;
+        let ring = Shape::circle(6.0)
+            .position(52.0, 10.0)
+            .width(4.0)
+            .textured(&texture.view())?
+            .sampler(&sampler)
+            .build(&window)?;
+        let ellipse = Shape::circle(8.0)
+            .ellipse(4.0)
+            .position(75.0, 10.0)
+            .filled(true)
+            .textured_from_texture(&texture)?
+            .sampler(&sampler)
+            .build(&window)?;
+        let sector = Shape::circle(8.0)
+            .position(100.0, 10.0)
+            .sector(0.0, 90.0)
+            .cap(LineCap::Butt)
+            .filled(true)
+            .textured_from_texture(&texture)?
+            .sampler(&sampler)
+            .build(&window)?;
+
+        window
+            .render()
+            .draw2d([&rounded, &ring, &ellipse, &sector])
+            .submit()?;
+        let red = [255, 0, 0, 255];
+        let green = [0, 255, 0, 255];
+        let blue = [0, 0, 255, 255];
+        let white = [255; 4];
+        let clear = [0; 4];
+        assert_managed_shape_pixels(
+            &mut window,
+            target,
+            [
+                // The rounded rectangle's bounds rotate to x=24..32, y=4..16.
+                (26, 7, blue),
+                (29, 7, red),
+                (26, 12, white),
+                (29, 12, green),
+                (24, 4, clear),
+                // The outline keeps its hole. The ellipse is filled and the sector is a quarter disc.
+                (47, 8, red),
+                (56, 11, white),
+                (52, 10, clear),
+                (70, 8, red),
+                (79, 11, white),
+                (75, 15, clear),
+                (101, 4, red),
+                (105, 7, white),
+                (98, 8, clear),
+            ],
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "Requires Vulkan + GLFW display and a native sRGB target."]
+    fn managed_textured_triangles_polygons_and_strokes_preserve_coverage() -> VMNLResult<()> {
+        use crate::d2::{LineCap, LineJoin, Shape, Vector2f};
+
+        let _guard = crate::test_support::gpu_test_guard();
+        let context = Context::new()?;
+        let Some((mut window, target)) = managed_color_readback_target(&context)? else {
+            return Ok(());
+        };
+        let texture = raw_test_texture(&context)?;
+        let sampler = Sampler::builder(&context)
+            .config(SamplerConfig::nearest())
+            .build()?;
+        let view = texture.view();
+        let point = |x, y| Vector2f { x, y };
+        let triangle = Shape::triangle(point(4.0, 4.0), point(20.0, 4.0), point(4.0, 20.0))
+            .textured(&view)?
+            .sampler(&sampler)
+            .build(&window)?;
+        let polygon = Shape::polygon([
+            point(28.0, 4.0),
+            point(44.0, 4.0),
+            point(44.0, 10.0),
+            point(34.0, 10.0),
+            point(34.0, 20.0),
+            point(28.0, 20.0),
+        ])
+        .textured_from_texture(&texture)?
+        .sampler(&sampler)
+        .build(&window)?;
+        let line = Shape::line(point(54.0, 10.0), point(66.0, 10.0))
+            .width(6.0)
+            .cap(LineCap::Round)
+            .textured_from_texture(&texture)?
+            .sampler(&sampler)
+            .build(&window)?;
+        let polyline = Shape::polyline([point(80.0, 18.0), point(80.0, 6.0), point(94.0, 6.0)])
+            .width(4.0)
+            .join(LineJoin::Round)
+            .textured(&view)?
+            .sampler(&sampler)
+            .build(&window)?;
+
+        window
+            .render()
+            .draw2d([&triangle, &polygon, &line, &polyline])
+            .submit()?;
+        let red = [255, 0, 0, 255];
+        let green = [0, 255, 0, 255];
+        let blue = [0, 0, 255, 255];
+        let white = [255; 4];
+        let clear = [0; 4];
+        assert_managed_shape_pixels(
+            &mut window,
+            target,
+            [
+                (6, 6, red),
+                (14, 6, green),
+                (6, 14, blue),
+                (16, 16, clear),
+                (30, 6, red),
+                (40, 6, green),
+                (30, 14, blue),
+                (40, 14, clear),
+                (52, 9, red),
+                (67, 10, white),
+                (50, 9, clear),
+                (80, 15, blue),
+                (91, 6, green),
+                (79, 5, red),
+                (89, 14, clear),
+            ],
+        );
+        Ok(())
+    }
+
+    fn assert_managed_shape_pixels(
+        window: &mut Window,
+        target: Arc<Image>,
+        samples: impl IntoIterator<Item = (usize, usize, [u8; 4])>,
+    ) {
+        let width = usize::try_from(window.inner.handle.swapchain.image_extent()[0])
+            .expect("width should fit usize");
+        let format = target.format();
+        let readback = readback_first_2x2(window, target);
+        for (x, y, expected) in samples {
+            assert_srgb_pixel(&readback, format, (y * width + x) * 4, expected);
+        }
+        log::info!("verified shape texture samples on {format:?}");
     }
 
     fn supports_mutable_rgba8_srgb_view(context: &Context) -> bool {

@@ -14,6 +14,10 @@ Builds one indexed thick stroke from an ordered point path. It avoids submitting
 
 Only one color mode is active. Calling `color`, `point_colors`, or `segment_colors` replaces the prior mode. Uniform color defaults to opaque white.
 
+`textured(&TextureView2D)` and `textured_from_texture(&Texture2D)` prepare a
+[textured shape builder](../textured_shape.md#public-path) for `build(&Window)`.
+The texture selectors map the bounds of the stroke mesh, including caps and joins.
+
 ## Construction, defaults, and validation
 
 Defaults: width `1.0`, butt cap, bevel join, miter limit `4.0`, open path, opaque white, and `BufferMemoryPreference::Device`. An open path requires at least two points and has `points.len() - 1` segments. A closed path requires at least three points, adds the last-to-first segment, has `points.len()` segments, uses a join at every point, and has no caps.

@@ -8,11 +8,12 @@ use super::{
     polyline::LineJoin,
     stroke::{tessellate_stroke, StrokeColors},
     validation::{validate_finite, validate_positive_finite},
-    Shape, ShapeKind, Vector2f,
+    Shape, ShapeKind, TexturedShapeBuilder, Vector2f,
 };
 use crate::{
     common::{BufferMemoryPreference, Rgba},
     d2::{IndexedShapeBuilder, Vertex2D},
+    texture::{Texture2D, TextureView2D},
     Context, VMNLError, VMNLErrorKind, VMNLResult,
 };
 
@@ -227,15 +228,58 @@ impl LineBuilder {
     /// # }
     /// ```
     pub fn build(self, context: &Context) -> VMNLResult<Shape> {
-        Self::line(
+        let (vertices, indices) = self.prepare_geometry()?;
+        IndexedShapeBuilder::indexed_shape_with_kind(
             context,
-            self.options.from,
-            self.options.to,
-            self.options.width,
-            self.options.cap,
-            self.options.color,
+            &vertices,
+            &indices,
             self.options.buffer_memory_preference,
+            ShapeKind::Line,
+            "line",
         )
+    }
+
+    /// Prepares a textured line using an explicit view.
+    ///
+    /// The CPU maps UVs from the generated mesh bounds. The cap is included in those bounds.
+    ///
+    /// # Arguments
+    ///
+    /// - `view` supplies the texture view and its color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidState` for invalid endpoints, width, or stroke geometry.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-textured-built-in-shapes).
+    pub fn textured(self, view: &TextureView2D) -> VMNLResult<TexturedShapeBuilder> {
+        let (vertices, indices) = self.prepare_geometry()?;
+        TexturedShapeBuilder::from_local_geometry(
+            &vertices,
+            indices,
+            view,
+            self.options.buffer_memory_preference,
+            std::convert::identity,
+        )
+    }
+
+    /// Prepares a textured line using a texture's default view.
+    ///
+    /// # Arguments
+    ///
+    /// - `texture` supplies its default view and declared color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same geometry errors as [`Self::textured`].
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-textured-built-in-shapes).
+    pub fn textured_from_texture(self, texture: &Texture2D) -> VMNLResult<TexturedShapeBuilder> {
+        self.textured(&texture.view())
     }
 
     fn validate_parameters(from: Vector2f, to: Vector2f, width: f32) -> VMNLResult<()> {
@@ -268,26 +312,15 @@ impl LineBuilder {
         )
     }
 
-    // Validate the endpoints and width before generating the shared stroke mesh.
-    fn line(
-        context: &Context,
-        from: Vector2f,
-        to: Vector2f,
-        width: f32,
-        cap: LineCap,
-        color: Rgba,
-        buffer_memory_preference: BufferMemoryPreference,
-    ) -> VMNLResult<Shape> {
-        Self::validate_parameters(from, to, width)?;
-        let (vertices, indices): (Vec<Vertex2D>, Vec<u32>) =
-            Self::geometry(from, to, width, cap, color)?;
-        IndexedShapeBuilder::indexed_shape_with_kind(
-            context,
-            &vertices,
-            &indices,
-            buffer_memory_preference,
-            ShapeKind::Line,
-            "line",
+    fn prepare_geometry(&self) -> VMNLResult<(Vec<Vertex2D>, Vec<u32>)> {
+        let options = &self.options;
+        Self::validate_parameters(options.from, options.to, options.width)?;
+        Self::geometry(
+            options.from,
+            options.to,
+            options.width,
+            options.cap,
+            options.color,
         )
     }
 }

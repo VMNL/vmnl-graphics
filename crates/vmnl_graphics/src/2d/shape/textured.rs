@@ -4,7 +4,7 @@
 //! Indexed 2D geometry with a managed texture color and alpha policy.
 
 use super::validation::validate_positions;
-use super::{Drawable2D, RenderItem2D, Shape, UvTransform, Vector2f};
+use super::{Drawable2D, RenderItem2D, Shape, UvMapping, UvTransform, Vector2f, Vertex2D};
 use crate::common::{
     validate_indexed_triangle_geometry, BufferMemoryPreference, ColorBlendConfig,
     GraphicsResourceFactory, IndexBuffer, Rgba, VertexBuffer,
@@ -246,6 +246,40 @@ impl Shape {
     ///     window.render().draw2d([&shape]).submit()
     /// }
     /// ```
+    ///
+    /// <a id="example-textured-built-in-shapes"></a>
+    ///
+    /// Built-in shapes can supply their own geometry and calculate UVs from its bounds.
+    /// Both texture selectors return a builder that can share the sampler and source region.
+    ///
+    /// ```rust,no_run
+    /// use vmnl_graphics::{VMNLResult, Window};
+    /// use vmnl_graphics::d2::{Shape, TexturedShape, Vector2f};
+    /// use vmnl_graphics::texture::{Texture2D, TextureView2D};
+    ///
+    /// fn build_shapes(
+    ///     window: &Window,
+    ///     texture: &Texture2D,
+    ///     view: &TextureView2D,
+    /// ) -> VMNLResult<Vec<TexturedShape>> {
+    ///     let a = Vector2f { x: 10.0, y: 10.0 };
+    ///     let b = Vector2f { x: 50.0, y: 10.0 };
+    ///     let c = Vector2f { x: 50.0, y: 40.0 };
+    ///     let builders = [
+    ///         Shape::circle(20.0).filled(true).textured(view)?,
+    ///         Shape::circle(20.0).ellipse(12.0).textured_from_texture(texture)?,
+    ///         Shape::triangle(a, b, c).textured(view)?,
+    ///         Shape::triangle(a, b, c).textured_from_texture(texture)?,
+    ///         Shape::polygon([a, b, c]).textured(view)?,
+    ///         Shape::polygon([a, b, c]).textured_from_texture(texture)?,
+    ///         Shape::line(a, b).width(6.0).textured(view)?,
+    ///         Shape::line(a, b).width(6.0).textured_from_texture(texture)?,
+    ///         Shape::polyline([a, b, c]).width(6.0).textured(view)?,
+    ///         Shape::polyline([a, b, c]).width(6.0).textured_from_texture(texture)?,
+    ///     ];
+    ///     builders.into_iter().map(|builder| builder.build(window)).collect()
+    /// }
+    /// ```
     #[must_use]
     pub fn indexed_textured(
         vertices: impl IntoIterator<Item = TexturedVertex2D>,
@@ -288,6 +322,27 @@ impl Shape {
 }
 
 impl TexturedShapeBuilder {
+    pub(super) fn from_local_geometry(
+        vertices: &[Vertex2D],
+        indices: impl IntoIterator<Item = u32>,
+        view: &TextureView2D,
+        memory_preference: BufferMemoryPreference,
+        place: impl Fn(Vector2f) -> Vector2f,
+    ) -> VMNLResult<Self> {
+        let uvs =
+            UvMapping::Bounds.map_position_iter(vertices.iter().map(|vertex| vertex.position))?;
+        let textured = vertices
+            .iter()
+            .zip(uvs)
+            .map(|(vertex, uv)| TexturedVertex2D {
+                position: place(vertex.position),
+                color: vertex.color,
+                uv,
+            });
+        Ok(Shape::indexed_textured(textured, indices, view)
+            .buffer_memory_preference(memory_preference))
+    }
+
     /// Selects a source region in base-mip texels relative to the view. Defaults to the whole view.
     ///
     /// # Arguments

@@ -6,8 +6,9 @@
 use vmnl_graphics::{
     common::{BufferMemoryPreference, Rgba},
     d2::{
-        Anchor, CornerRadii, IndexedShapeBuilder, LineCap, LineJoin, PolylineBuilder, RectBuilder,
-        Shape, TexturedShapeBuilder, TexturedVertex2D, UvMapping, UvTransform, Vector2f, Vertex2D,
+        Anchor, CornerRadii, IndexedShapeBuilder, LineBuilder, LineCap, LineJoin, PolygonBuilder,
+        PolylineBuilder, RectBuilder, Shape, TexturedShapeBuilder, TexturedVertex2D,
+        TriangleBuilder, UvMapping, UvTransform, Vector2f, Vertex2D,
     },
     texture::{PixelRect, SamplerCoordinateMode, Texture2D, TextureView2D},
     Context, VMNLErrorKind, VMNLResult,
@@ -40,6 +41,26 @@ fn textured_shape_sources_expose_the_same_builder() {
     let _: fn(RectBuilder, &Texture2D) -> VMNLResult<TexturedShapeBuilder> =
         RectBuilder::textured_from_texture;
     let _: fn(RectBuilder, &Context) -> VMNLResult<Shape> = RectBuilder::build;
+    let _: fn(LineBuilder, &TextureView2D) -> VMNLResult<TexturedShapeBuilder> =
+        LineBuilder::textured;
+    let _: fn(LineBuilder, &Texture2D) -> VMNLResult<TexturedShapeBuilder> =
+        LineBuilder::textured_from_texture;
+    let _: fn(PolygonBuilder, &TextureView2D) -> VMNLResult<TexturedShapeBuilder> =
+        PolygonBuilder::textured;
+    let _: fn(PolygonBuilder, &Texture2D) -> VMNLResult<TexturedShapeBuilder> =
+        PolygonBuilder::textured_from_texture;
+    let _: fn(PolylineBuilder, &TextureView2D) -> VMNLResult<TexturedShapeBuilder> =
+        PolylineBuilder::textured;
+    let _: fn(PolylineBuilder, &Texture2D) -> VMNLResult<TexturedShapeBuilder> =
+        PolylineBuilder::textured_from_texture;
+    let _: fn(TriangleBuilder, &TextureView2D) -> VMNLResult<TexturedShapeBuilder> =
+        TriangleBuilder::textured;
+    let _: fn(TriangleBuilder, &Texture2D) -> VMNLResult<TexturedShapeBuilder> =
+        TriangleBuilder::textured_from_texture;
+    let _: fn(&TextureView2D) -> VMNLResult<TexturedShapeBuilder> =
+        |view| Shape::circle(4.0).textured(view);
+    let _: fn(&Texture2D) -> VMNLResult<TexturedShapeBuilder> =
+        |texture| Shape::circle(4.0).textured_from_texture(texture);
     let _: fn(TexturedShapeBuilder, PixelRect) -> TexturedShapeBuilder =
         TexturedShapeBuilder::texture_region;
     let _: fn(TexturedShapeBuilder, UvTransform) -> TexturedShapeBuilder =

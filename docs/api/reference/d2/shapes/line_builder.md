@@ -12,6 +12,10 @@ Generates indexed thick-line geometry with butt, square, or approximated round c
 
 `width(width)`, `cap(LineCap)`, `color(color)`, `buffer_memory_preference(preference)`, and `build(&Context)`.
 
+`textured(&TextureView2D)` and `textured_from_texture(&Texture2D)` prepare a
+[textured shape builder](../textured_shape.md#public-path) for `build(&Window)`.
+The texture selectors map the bounds of the stroke mesh, including the selected cap.
+
 ## Construction, defaults, and validation
 
 Endpoints are required. Defaults: width `1.0`, `LineCap::Butt`, opaque white, and `Device` preference. Endpoints must be distinct, finite, and not NaN; width must be finite and strictly positive.

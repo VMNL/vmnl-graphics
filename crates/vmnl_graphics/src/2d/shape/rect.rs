@@ -7,8 +7,7 @@
 use super::{
     arc_sample,
     validation::{validate_finite, validate_positive_finite},
-    IndexedShapeBuilder, Shape, ShapeKind, TexturedShapeBuilder, TexturedVertex2D, UvMapping,
-    Vector2f, Vertex2D,
+    IndexedShapeBuilder, Shape, ShapeKind, TexturedShapeBuilder, Vector2f, Vertex2D,
 };
 use crate::{
     common::{BufferMemoryPreference, Rgba},
@@ -630,10 +629,10 @@ impl RectBuilder {
         Ok(graphics)
     }
 
-    /// Prepares a sharp-cornered rectangle for sampling an explicit texture view.
+    /// Prepares a sharp or rounded rectangle for sampling an explicit texture view.
     ///
-    /// Generates the indexed rectangle on the CPU and applies [`UvMapping::Bounds`] to
-    /// the local corners before positioning or rotating them. The rectangle color becomes
+    /// Generates the indexed rectangle on the CPU and applies [`crate::d2::UvMapping::Bounds`] to
+    /// the local mesh before positioning or rotating it. The rectangle color becomes
     /// vertex modulation. The returned builder controls the sampler, region and UV
     /// transform, and creates the GPU resources when built for a window.
     ///
@@ -643,8 +642,8 @@ impl RectBuilder {
     ///
     /// # Errors
     ///
-    /// Returns [`VMNLErrorKind::InvalidState`] for invalid rectangle parameters or any
-    /// non-zero corner radius. Final vertex positions and texture compatibility are
+    /// Returns [`VMNLErrorKind::InvalidState`] for invalid rectangle parameters or local
+    /// geometry. Final vertex positions and texture compatibility are
     /// validated by [`TexturedShapeBuilder::build`].
     ///
     /// # Example
@@ -660,6 +659,7 @@ impl RectBuilder {
     ///     let upright = Shape::rect(80.0, 40.0).textured(view)?.build(window)?;
     ///     let turned = Shape::rect(80.0, 40.0)
     ///         .position(100.0, 20.0)
+    ///         .corner_radius(6.0)
     ///         .anchor(Anchor::Center)
     ///         .rotation(90.0)
     ///         .textured_from_texture(texture)?
@@ -670,39 +670,44 @@ impl RectBuilder {
     pub fn textured(self, view: &TextureView2D) -> VMNLResult<TexturedShapeBuilder> {
         self.validate_geometry()?;
         let options = self.options;
-        if !options.corner_radii.is_sharp() {
-            return Err(VMNLError::new(VMNLErrorKind::InvalidState(
-                "textured rectangle requires all corner radii to be zero".into(),
-            )));
-        }
-
-        let local_positions =
-            Self::axis_aligned_vertices(Vector2f::default(), options.size, options.color)
-                .map(|vertex| vertex.position);
-        let uvs = UvMapping::Bounds.map_positions(&local_positions)?;
-        let vertices = Self::vertices(
+        let rotate = Self::rotation_at(
             options.position,
             options.size,
-            options.color,
             options.rotation,
             options.origin,
         );
-        let textured_vertices =
-            vertices
-                .into_iter()
-                .zip(uvs)
-                .map(|(vertex, uv)| TexturedVertex2D {
-                    position: vertex.position,
-                    color: vertex.color,
-                    uv,
-                });
-        Ok(
-            Shape::indexed_textured(textured_vertices, SHARP_RECT_INDICES, view)
-                .buffer_memory_preference(options.buffer_memory_preference),
+        let place = |point| rotate(options.position + point);
+        if options.corner_radii.is_sharp() {
+            let vertices =
+                Self::axis_aligned_vertices(Vector2f::default(), options.size, options.color);
+            return TexturedShapeBuilder::from_local_geometry(
+                &vertices,
+                SHARP_RECT_INDICES,
+                view,
+                options.buffer_memory_preference,
+                place,
+            );
+        }
+
+        let (vertices, indices) = Self::rounded_geometry(
+            Vector2f::default(),
+            options.size,
+            options.color,
+            0.0,
+            RectOrigin::Anchor(Anchor::TopLeft),
+            options.corner_radii,
+            options.corner_segments,
+        )?;
+        TexturedShapeBuilder::from_local_geometry(
+            &vertices,
+            indices,
+            view,
+            options.buffer_memory_preference,
+            place,
         )
     }
 
-    /// Prepares a sharp-cornered rectangle using a texture's default view.
+    /// Prepares a sharp or rounded rectangle using a texture's default view.
     ///
     /// # Arguments
     ///
@@ -928,19 +933,7 @@ impl RectBuilder {
             }
         }
 
-        let local_origin: Vector2f = Self::resolve_origin(origin, size);
-        let rotation_origin: Vector2f = Vector2f {
-            x: position.x + local_origin.x,
-            y: position.y + local_origin.y,
-        };
-        let rotating: bool = rotation.rem_euclid(360.0) != 0.0;
-        let transform = |point: Vector2f| -> Vector2f {
-            if rotating {
-                Self::rotate(point, rotation_origin, rotation)
-            } else {
-                point
-            }
-        };
+        let transform = Self::rotation_at(position, size, rotation, origin);
 
         let fan_center: Vector2f = Vector2f {
             x: position.x + size.x / 2.0,
@@ -1030,18 +1023,28 @@ impl RectBuilder {
         origin: RectOrigin,
     ) -> [Vertex2D; 4] {
         let mut vertices = Self::axis_aligned_vertices(position, size, color);
-        if rotation.rem_euclid(360.0) != 0.0 {
-            let local_origin = Self::resolve_origin(origin, size);
-            let rotation_origin = Vector2f {
-                x: position.x + local_origin.x,
-                y: position.y + local_origin.y,
-            };
-
-            for vertex in &mut vertices {
-                vertex.position = Self::rotate(vertex.position, rotation_origin, rotation);
-            }
+        let rotate = Self::rotation_at(position, size, rotation, origin);
+        for vertex in &mut vertices {
+            vertex.position = rotate(vertex.position);
         }
         vertices
+    }
+
+    fn rotation_at(
+        position: Vector2f,
+        size: Vector2f,
+        rotation: f32,
+        origin: RectOrigin,
+    ) -> impl Fn(Vector2f) -> Vector2f {
+        let rotation_origin = position + Self::resolve_origin(origin, size);
+        let rotating = rotation.rem_euclid(360.0) != 0.0;
+        move |point| {
+            if rotating {
+                Self::rotate(point, rotation_origin, rotation)
+            } else {
+                point
+            }
+        }
     }
 
     fn axis_aligned_vertices(position: Vector2f, size: Vector2f, color: Rgba) -> [Vertex2D; 4] {
