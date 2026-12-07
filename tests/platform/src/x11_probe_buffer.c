@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <stdint.h>
-#include <unistd.h>
+#include <stdio.h>
 #include <X11/Xlib.h>
 
 _Static_assert(sizeof(Window) == sizeof(uintptr_t), "X11 Window must fit the Rust usize handle");
@@ -10,13 +10,13 @@ _Static_assert(sizeof(Window) == sizeof(uintptr_t), "X11 Window must fit the Rus
 int vmnl_paint_x11_probe(Display *display, uintptr_t window, int width, int height)
 {
     if (display == NULL || window == None || width <= 0 || height <= 0) {
-        write(2, "Invalid parameters to vmnl_paint_x11_probe\n", 43);
+        (void)fputs("Invalid parameters to vmnl_paint_x11_probe\n", stderr);
         return 1;
     }
 
     GC context = XCreateGC(display, (Window)window, 0, NULL);
     if (context == NULL) {
-        write(2, "Failed to create X11 graphics context\n", 38);
+        (void)fputs("Failed to create X11 graphics context\n", stderr);
         return 2;
     }
 
