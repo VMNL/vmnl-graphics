@@ -19,6 +19,7 @@ Notable user-facing changes are recorded here.
 - Indexed 2D shapes can sample a texture on native sRGB window targets with explicit
   color modulation and straight, premultiplied, or opaque alpha handling. The builder
   accepts a texture or an explicit view, a source region, and a local UV transform.
+  Sharp rectangles can use the same builder with UVs that follow their rotation.
 - Circle builder getters expose the selected fill mode and stored inner/outer offsets.
 - `vmnl_graphics::time::{Clock, Duration}`: an owned elapsed-time `Clock` for independent
   measurements such as frame deltas, with explicit `pause`/`resume`/`restart`, backed by

@@ -9,6 +9,10 @@ to sample the texture's default view. Both return the same builder. `build(&Wind
 creates a shape for that window. Submit it through
 `FrameRenderer::draw2d` alongside other 2D or raw passes.
 
+For a sharp rectangle, use the same builder through
+[`RectBuilder::textured` or `RectBuilder::textured_from_texture`](shapes/rect_builder.md#public-api).
+The rectangle supplies indexed geometry and calculates UVs from its local bounds.
+
 ## Geometry and defaults
 
 Positions are framebuffer pixels starting at the top left. The builder accepts

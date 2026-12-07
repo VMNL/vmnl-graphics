@@ -573,6 +573,8 @@ pub fn vmnl_graphics::d2::RectBuilder::corner_segments(self, u16) -> Self
 pub fn vmnl_graphics::d2::RectBuilder::origin(self, f32, f32) -> Self
 pub fn vmnl_graphics::d2::RectBuilder::position(self, f32, f32) -> Self
 pub fn vmnl_graphics::d2::RectBuilder::rotation(self, f32) -> Self
+pub fn vmnl_graphics::d2::RectBuilder::textured(self, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
+pub fn vmnl_graphics::d2::RectBuilder::textured_from_texture(self, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
 impl core::marker::Freeze for vmnl_graphics::d2::RectBuilder
 impl core::marker::Send for vmnl_graphics::d2::RectBuilder
 impl core::marker::Sync for vmnl_graphics::d2::RectBuilder

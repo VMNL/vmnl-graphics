@@ -965,6 +965,74 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    #[ignore = "Requires Vulkan + GLFW display and a native sRGB target."]
+    fn managed_textured_rectangle_rotates_its_local_uvs() -> VMNLResult<()> {
+        use crate::d2::Shape;
+
+        let _guard = crate::test_support::gpu_test_guard();
+        let context = Context::new()?;
+        let Some((mut window, target)) = managed_color_readback_target(&context)? else {
+            return Ok(());
+        };
+        let top_left = [255, 0, 0, 255];
+        let top_right = [0, 255, 0, 255];
+        let bottom_left = [0, 0, 255, 255];
+        let bottom_right = [255, 255, 255, 255];
+        let pixels = [top_left, top_right, bottom_left, bottom_right].concat();
+        let source = PixelSource::new(2, 2, TextureFormat::Rgba8Srgb, &pixels)?;
+        let texture = Texture2D::from_pixels(&context, source).build()?;
+        let view = texture.view();
+        let sampler = Sampler::builder(&context)
+            .config(SamplerConfig::nearest())
+            .build()?;
+
+        let upright = Shape::rect(2.0, 4.0)
+            .textured(&view)?
+            .sampler(&sampler)
+            .build(&window)?;
+        let turned = Shape::rect(2.0, 4.0)
+            .position(7.0, 0.0)
+            .rotation(90.0)
+            .textured_from_texture(&texture)?
+            .sampler(&sampler)
+            .build(&window)?;
+        let rounded = Shape::rect(2.0, 4.0).corner_radius(0.5).textured(&view);
+        assert!(matches!(
+            rounded,
+            Err(error) if matches!(error.kind(), VMNLErrorKind::InvalidState(message)
+                if message == "textured rectangle requires all corner radii to be zero")
+        ));
+
+        window.render().draw2d([&upright, &turned]).submit()?;
+        let width = usize::try_from(window.inner.handle.swapchain.image_extent()[0])
+            .expect("width should fit usize");
+        let format = target.format();
+        let readback = readback_first_2x2(&mut window, target);
+        // The second rectangle spans x = 3..7 and y = 0..2 after a clockwise turn.
+        for (x, y, [r, g, b, a]) in [
+            (0, 0, top_left),
+            (1, 0, top_right),
+            (0, 3, bottom_left),
+            (1, 3, bottom_right),
+            (3, 0, bottom_left),
+            (6, 0, top_left),
+            (3, 1, bottom_right),
+            (6, 1, top_right),
+            (6, 2, [0; 4]),
+        ] {
+            let expected = if format == Format::B8G8R8A8_SRGB {
+                [b, g, r, a]
+            } else {
+                [r, g, b, a]
+            };
+            let offset = (y * width + x) * 4;
+            assert_eq!(&readback[offset..offset + 4], &expected, "pixel ({x}, {y})");
+        }
+        log::info!("observed clockwise rotation of all four texture colors on {format:?}");
+        Ok(())
+    }
+
     fn supports_mutable_rgba8_srgb_view(context: &Context) -> bool {
         let device = &context.inner.device;
         let unorm = Format::R8G8B8A8_UNORM;

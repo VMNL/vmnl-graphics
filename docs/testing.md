@@ -1069,6 +1069,10 @@ draws the whole view and a transformed sub-region of the same texture in one fra
 It checks two distinct texels per draw and verifies that a region outside the view
 fails at build time.
 
+The textured rectangle test in the same module reads all four texture colors both upright
+and after a 90-degree clockwise rotation of a non-square rectangle. It also checks one
+pixel outside the rotated bounds and verifies that texture selection rejects rounded corners.
+
 `tests/gpu/tests/texture.rs` exercises upload-ticket reuse, shared view storage, exact transfer
 usage rejection, and default sampler creation through the public API. Private ignored GPU tests in
 `crates/vmnl_graphics/src/texture/gpu.rs` read back exact texels for padded top-left and

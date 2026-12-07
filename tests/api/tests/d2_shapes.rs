@@ -30,11 +30,16 @@ fn assert_invalid_uv_input<T>(result: VMNLResult<T>) {
 }
 
 #[test]
-fn indexed_textured_sources_expose_the_same_builder() {
+fn textured_shape_sources_expose_the_same_builder() {
     let _: fn([TexturedVertex2D; 3], [u32; 3], &TextureView2D) -> TexturedShapeBuilder =
         Shape::indexed_textured;
     let _: fn([TexturedVertex2D; 3], [u32; 3], &Texture2D) -> TexturedShapeBuilder =
         Shape::indexed_textured_from_texture;
+    let _: fn(RectBuilder, &TextureView2D) -> VMNLResult<TexturedShapeBuilder> =
+        RectBuilder::textured;
+    let _: fn(RectBuilder, &Texture2D) -> VMNLResult<TexturedShapeBuilder> =
+        RectBuilder::textured_from_texture;
+    let _: fn(RectBuilder, &Context) -> VMNLResult<Shape> = RectBuilder::build;
     let _: fn(TexturedShapeBuilder, PixelRect) -> TexturedShapeBuilder =
         TexturedShapeBuilder::texture_region;
     let _: fn(TexturedShapeBuilder, UvTransform) -> TexturedShapeBuilder =

@@ -7,16 +7,19 @@
 use super::{
     arc_sample,
     validation::{validate_finite, validate_positive_finite},
-    IndexedShapeBuilder, Shape, ShapeKind, Vector2f, Vertex2D,
+    IndexedShapeBuilder, Shape, ShapeKind, TexturedShapeBuilder, TexturedVertex2D, UvMapping,
+    Vector2f, Vertex2D,
 };
 use crate::{
     common::{BufferMemoryPreference, Rgba},
+    texture::{Texture2D, TextureView2D},
     Context, VMNLError, VMNLErrorKind, VMNLResult,
 };
 
 /// Default line segments used to approximate each non-zero quarter arc,
 /// matching one quarter of the 32-segment circle tessellation.
 const DEFAULT_CORNER_SEGMENTS: u16 = 8;
+const SHARP_RECT_INDICES: [u32; 6] = [0, 1, 2, 2, 3, 0];
 
 /// Predefined local origins for rectangle rotation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -555,14 +558,8 @@ impl RectBuilder {
     /// # }
     /// ```
     pub fn build(self, vmnl_context: &Context) -> VMNLResult<Shape> {
+        self.validate_geometry()?;
         let options: RectOptions = self.options;
-        Self::validate_parameters(
-            options.position,
-            options.size,
-            options.rotation,
-            options.origin,
-        )?;
-        Self::validate_corners(options.size, options.corner_radii, options.corner_segments)?;
 
         let graphics: Shape = if options.corner_radii.is_sharp() {
             let vertices: [Vertex2D; 4] = Self::vertices(
@@ -572,12 +569,10 @@ impl RectBuilder {
                 options.rotation,
                 options.origin,
             );
-            let indices: [u32; 6] = [0, 1, 2, 2, 3, 0];
-
             IndexedShapeBuilder::indexed_shape_with_kind(
                 vmnl_context,
                 &vertices,
-                &indices,
+                &SHARP_RECT_INDICES,
                 options.buffer_memory_preference,
                 ShapeKind::Rectangle,
                 "rectangle",
@@ -633,6 +628,106 @@ impl RectBuilder {
             );
         }
         Ok(graphics)
+    }
+
+    /// Prepares a sharp-cornered rectangle for sampling an explicit texture view.
+    ///
+    /// Generates the indexed rectangle on the CPU and applies [`UvMapping::Bounds`] to
+    /// the local corners before positioning or rotating them. The rectangle color becomes
+    /// vertex modulation. The returned builder controls the sampler, region and UV
+    /// transform, and creates the GPU resources when built for a window.
+    ///
+    /// # Arguments
+    ///
+    /// - `view` supplies the image view with its declared color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`VMNLErrorKind::InvalidState`] for invalid rectangle parameters or any
+    /// non-zero corner radius. Final vertex positions and texture compatibility are
+    /// validated by [`TexturedShapeBuilder::build`].
+    ///
+    /// # Example
+    ///
+    /// <a id="example-textured-rectangle"></a>
+    ///
+    /// ```rust,no_run
+    /// use vmnl_graphics::{Window, VMNLResult};
+    /// use vmnl_graphics::d2::{Anchor, Shape};
+    /// use vmnl_graphics::texture::{Texture2D, TextureView2D};
+    ///
+    /// fn draw(window: &mut Window, texture: &Texture2D, view: &TextureView2D) -> VMNLResult<()> {
+    ///     let upright = Shape::rect(80.0, 40.0).textured(view)?.build(window)?;
+    ///     let turned = Shape::rect(80.0, 40.0)
+    ///         .position(100.0, 20.0)
+    ///         .anchor(Anchor::Center)
+    ///         .rotation(90.0)
+    ///         .textured_from_texture(texture)?
+    ///         .build(window)?;
+    ///     window.render().draw2d([&upright, &turned]).submit()
+    /// }
+    /// ```
+    pub fn textured(self, view: &TextureView2D) -> VMNLResult<TexturedShapeBuilder> {
+        self.validate_geometry()?;
+        let options = self.options;
+        if !options.corner_radii.is_sharp() {
+            return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                "textured rectangle requires all corner radii to be zero".into(),
+            )));
+        }
+
+        let local_positions =
+            Self::axis_aligned_vertices(Vector2f::default(), options.size, options.color)
+                .map(|vertex| vertex.position);
+        let uvs = UvMapping::Bounds.map_positions(&local_positions)?;
+        let vertices = Self::vertices(
+            options.position,
+            options.size,
+            options.color,
+            options.rotation,
+            options.origin,
+        );
+        let textured_vertices =
+            vertices
+                .into_iter()
+                .zip(uvs)
+                .map(|(vertex, uv)| TexturedVertex2D {
+                    position: vertex.position,
+                    color: vertex.color,
+                    uv,
+                });
+        Ok(
+            Shape::indexed_textured(textured_vertices, SHARP_RECT_INDICES, view)
+                .buffer_memory_preference(options.buffer_memory_preference),
+        )
+    }
+
+    /// Prepares a sharp-cornered rectangle using a texture's default view.
+    ///
+    /// # Arguments
+    ///
+    /// - `texture` supplies the default view and its declared color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same geometry errors as [`Self::textured`].
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Self#example-textured-rectangle).
+    pub fn textured_from_texture(self, texture: &Texture2D) -> VMNLResult<TexturedShapeBuilder> {
+        self.textured(&texture.view())
+    }
+
+    fn validate_geometry(&self) -> VMNLResult<()> {
+        let options = &self.options;
+        Self::validate_parameters(
+            options.position,
+            options.size,
+            options.rotation,
+            options.origin,
+        )?;
+        Self::validate_corners(options.size, options.corner_radii, options.corner_segments)
     }
 
     /// Validates the corner configuration against the rectangle size.
@@ -934,31 +1029,19 @@ impl RectBuilder {
         rotation: f32,
         origin: RectOrigin,
     ) -> [Vertex2D; 4] {
-        if rotation.rem_euclid(360.0) == 0.0 {
-            return Self::axis_aligned_vertices(position, size, color);
+        let mut vertices = Self::axis_aligned_vertices(position, size, color);
+        if rotation.rem_euclid(360.0) != 0.0 {
+            let local_origin = Self::resolve_origin(origin, size);
+            let rotation_origin = Vector2f {
+                x: position.x + local_origin.x,
+                y: position.y + local_origin.y,
+            };
+
+            for vertex in &mut vertices {
+                vertex.position = Self::rotate(vertex.position, rotation_origin, rotation);
+            }
         }
-
-        let x0: f32 = position.x;
-        let y0: f32 = position.y;
-        let x1: f32 = x0 + size.x;
-        let y1: f32 = y0 + size.y;
-        let local_origin: Vector2f = Self::resolve_origin(origin, size);
-        let rotation_origin: Vector2f = Vector2f {
-            x: position.x + local_origin.x,
-            y: position.y + local_origin.y,
-        };
-
-        let corners: [Vector2f; 4] = [
-            Vector2f { x: x0, y: y0 },
-            Vector2f { x: x1, y: y0 },
-            Vector2f { x: x1, y: y1 },
-            Vector2f { x: x0, y: y1 },
-        ];
-
-        corners.map(|corner| Vertex2D {
-            position: Self::rotate(corner, rotation_origin, rotation),
-            color,
-        })
+        vertices
     }
 
     fn axis_aligned_vertices(position: Vector2f, size: Vector2f, color: Rgba) -> [Vertex2D; 4] {

@@ -573,6 +573,8 @@
 | `vmnl_graphics::d2::RectBuilder` | `origin` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`origin`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.origin) |
 | `vmnl_graphics::d2::RectBuilder` | `position` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`position`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.position) |
 | `vmnl_graphics::d2::RectBuilder` | `rotation` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`rotation`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.rotation) |
+| `vmnl_graphics::d2::RectBuilder` | `textured` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`textured`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.textured) |
+| `vmnl_graphics::d2::RectBuilder` | `textured_from_texture` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`textured_from_texture`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.textured_from_texture) |
 | `vmnl_graphics::d2::RenderItem2D` | `clone` | [RenderItem2D](../reference/d2/render_item_2d.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/struct.RenderItem2D.html#method.clone) |
 | `vmnl_graphics::d2::Shape` | `as_ref` | [Shape](../reference/d2/shapes/shape.md) | [`as_ref`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.as_ref) |
 | `vmnl_graphics::d2::Shape` | `circle` | [Shape](../reference/d2/shapes/shape.md) | [`circle`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.circle) |
