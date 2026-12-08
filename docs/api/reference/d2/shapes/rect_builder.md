@@ -7,7 +7,7 @@ Import path: `vmnl_graphics::d2::RectBuilder`; created by `Shape::rect`. Status:
 ## Purpose and use cases
 
 Builds a positioned, colored, optionally rotated indexed rectangle with sharp or rounded
-circular corners.
+circular corners. Both corner styles can sample a texture.
 
 ## Public API
 
@@ -16,6 +16,12 @@ circular corners.
 `buffer_memory_preference(preference)`, and `build(&Context)`. `anchor` and `origin` replace
 each other. `corner_radius(radius)` is equivalent to `corner_radii(CornerRadii::all(radius))`;
 the last call to either corner method replaces the previous corner configuration.
+
+After configuring a rectangle, call `textured(&TextureView2D)` for an explicit view or
+`textured_from_texture(&Texture2D)` for the default view. Both return the
+[textured shape builder](../textured_shape.md) for sampler, source region, UV transform,
+tint and blend configuration followed by `build(&Window)`. Each converts the rectangle
+color into vertex modulation and passes on the buffer placement preference.
 
 ## Construction, defaults, and validation
 
@@ -37,6 +43,10 @@ Position, size, origin, and radii are 2D pixel-like values. Rotation is degrees 
 modulo 360 for geometry. Segments are `u16`, at least one; zero-radius corners ignore the
 segment setting.
 
+Textured rectangles use `UvMapping::Bounds` on the local mesh. The UVs stay with their
+vertices when the rectangle is translated or rotated around the configured pivot. The
+whole selected view and the identity UV transform are used by default.
+
 ## Ownership, lifecycle, and threading
 
 CPU-only builder consumed by build; resulting shape owns context-associated buffers. The
@@ -47,6 +57,8 @@ shape is immutable after build; rebuild to change geometry.
 Invalid numeric geometry, invalid or overlapping corner radii, zero segments, non-finite final
 vertex positions, and unrepresentable generated geometry return `VMNLErrorKind::InvalidState`;
 GPU buffer creation can return Vulkan errors. Building never panics on invalid input.
+Texture selection checks the rectangle parameters and the local mesh. The textured builder
+checks final positions and texture compatibility.
 
 ## Allocation, transfers, synchronization, and GPU cost
 
@@ -62,6 +74,9 @@ Rotation around the configured anchor or custom origin is applied after local bo
 generation. Drawing reuses the immutable buffers with no per-frame allocation. `corner_segments`
 controls the geometric approximation only and does not provide anti-aliasing. Exact cost
 is unspecified.
+
+Texture selection computes the rectangle geometry and UVs on the CPU, then captures
+them in the textured builder. Its `build(&Window)` performs the GPU allocations.
 
 ## Platform, Vulkan, and display constraints
 

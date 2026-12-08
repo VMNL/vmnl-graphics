@@ -10,7 +10,9 @@ use crate::common::{BlendMode, MaterialKey, PipelineKey};
 use crate::d2::{Draw2D, TexturedDraw};
 use crate::raw::{pipeline_targets_window, resolve_viewport_scissor, PendingFrameUniformWrite};
 use crate::texture::AlphaMode;
-use crate::window::render::{raw_draw_items, textured_draw_items, RenderPassCommand};
+use crate::window::render::{
+    color_blend_pipelines, raw_draw_items, textured_draw_items, RenderPassCommand,
+};
 use crate::window::PushConstants;
 use crate::{window::inner::VMNLWindow, VMNLError, VMNLErrorKind, VMNLResult};
 use smallvec::smallvec;
@@ -23,7 +25,10 @@ use vulkano::{
     },
     pipeline::Pipeline,
     pipeline::{
-        graphics::viewport::{Scissor, Viewport},
+        graphics::{
+            subpass::PipelineSubpassType,
+            viewport::{Scissor, Viewport},
+        },
         GraphicsPipeline, PipelineBindPoint,
     },
     render_pass::Framebuffer,
@@ -38,7 +43,7 @@ struct TexturedPushConstants {
 }
 
 impl VMNLWindow {
-    /// Validates raw draw bindings and resolves viewport/scissor pairs before image acquisition.
+    /// Validates draw bindings and resolves raw viewport/scissor pairs before image acquisition.
     ///
     /// Each pair corresponds to a raw draw item in submission order. Run again after swapchain
     /// recreation to resolve against the replacement extent.
@@ -53,6 +58,14 @@ impl VMNLWindow {
         }
         let device = &self.handle.vmnl_instance.device;
         let extent = self.handle.swapchain.image_extent();
+        if color_blend_pipelines(commands).any(|pipeline| {
+            !matches!(pipeline.subpass(), PipelineSubpassType::BeginRenderPass(subpass)
+                if Arc::ptr_eq(subpass.render_pass(), &self.handle.render_pass))
+        }) {
+            return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                "shape with explicit color blend must be drawn on its originating window".into(),
+            )));
+        }
         if textured_draw_items(commands)
             .any(|item| !Arc::ptr_eq(&item.render_pass, &self.handle.render_pass))
         {
@@ -225,7 +238,7 @@ impl VMNLWindow {
                     }],
                 )
                 .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanValidationFailed))?;
-            let mut current_blend_mode: Option<BlendMode> = None;
+            let mut current_color_pipeline: Option<&Arc<GraphicsPipeline>> = None;
             for command in commands {
                 match command {
                     RenderPassCommand::D2 { items } => {
@@ -244,23 +257,27 @@ impl VMNLWindow {
                                 Draw2D::Color(item) => item,
                                 Draw2D::Textured(item) => {
                                     Self::record_textured_draw(&mut builder, item, extent_f32)?;
-                                    current_blend_mode = None;
+                                    current_color_pipeline = None;
                                     continue;
                                 }
                             };
                             debug_assert_eq!(render_item.pipeline_key, PipelineKey::Color2D);
                             debug_assert_eq!(render_item.material_key, MaterialKey::VertexColor);
-                            let pipeline: &Arc<GraphicsPipeline> = match render_item.blend_mode {
-                                BlendMode::Opaque => &self.handle.pipeline_2d_opaque,
-                                BlendMode::Alpha => &self.handle.pipeline_2d_alpha,
-                            };
-                            if current_blend_mode != Some(render_item.blend_mode) {
+                            let pipeline = render_item.blend_pipeline.as_ref().unwrap_or(
+                                match render_item.blend_mode {
+                                    BlendMode::Opaque => &self.handle.pipeline_2d_opaque,
+                                    BlendMode::Alpha => &self.handle.pipeline_2d_alpha,
+                                },
+                            );
+                            if current_color_pipeline
+                                .is_none_or(|current| !Arc::ptr_eq(current, pipeline))
+                            {
                                 builder
                                     .bind_pipeline_graphics(pipeline.clone())
                                     .map_err(|_| {
                                         VMNLError::new(VMNLErrorKind::VulkanPipelineCreationFailed)
                                     })?;
-                                current_blend_mode = Some(render_item.blend_mode);
+                                current_color_pipeline = Some(pipeline);
                             }
                             let push_constants: PushConstants = PushConstants {
                                 window_size: extent_f32,
@@ -294,7 +311,7 @@ impl VMNLWindow {
                         }
                     }
                     RenderPassCommand::Raw { items } => {
-                        current_blend_mode = None;
+                        current_color_pipeline = None;
                         for render_item in items {
                             let descriptor_sets = render_item.descriptor_sets_for_image(
                                 framebuffer_index,

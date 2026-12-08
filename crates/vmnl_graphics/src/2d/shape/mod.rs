@@ -12,22 +12,29 @@ mod rect;
 mod stroke;
 mod textured;
 mod triangle;
+mod uv;
 mod validation;
 
 use super::render_item::{ColorDraw, Draw2D};
 use super::{Drawable2D, GpuVertex2D, RenderItem2D, Vector2f, Vertex2D};
 use crate::{
-    common::{BlendMode, GpuGeometry, GraphicsResourceFactory, MaterialKey, PipelineKey},
+    common::{
+        BlendMode, ColorBlendConfig, GpuGeometry, GraphicsResourceFactory, MaterialKey, PipelineKey,
+    },
     d2::shape::circle::CircleBuilder,
+    VMNLError, VMNLErrorKind, VMNLResult, Window,
 };
 pub use indexed::IndexedShapeBuilder;
 pub use line::{LineBuilder, LineCap};
 pub use polygon::PolygonBuilder;
 pub use polyline::{LineJoin, PolylineBuilder};
 pub use rect::{Anchor, CornerRadii, RectBuilder};
+use std::sync::Arc;
 pub(crate) use textured::{GpuTexturedVertex2D, TexturedDraw};
 pub use textured::{TexturedShape, TexturedShapeBuilder, TexturedVertex2D};
 pub use triangle::TriangleBuilder;
+pub use uv::{UvMapping, UvTransform};
+use vulkano::{device::DeviceOwned, pipeline::GraphicsPipeline};
 
 /// Types of shape data that can be rendered in VMNL.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -91,6 +98,8 @@ pub struct Shape {
     pub(crate) kind: ShapeKind,
     /// Color blending policy selected from the CPU-side vertex alpha values.
     pub(crate) blend_mode: BlendMode,
+    /// Explicit blend pipeline and its configuration, when selected.
+    blend_override: Option<(ColorBlendConfig, Arc<GraphicsPipeline>)>,
     /// GPU geometry used by the 2D backend.
     pub(crate) geometry: GpuGeometry<GpuVertex2D>,
 }
@@ -110,6 +119,10 @@ impl Drawable2D for Shape {
                 pipeline_key: PipelineKey::Color2D,
                 material_key: MaterialKey::VertexColor,
                 blend_mode: self.blend_mode,
+                blend_pipeline: self
+                    .blend_override
+                    .as_ref()
+                    .map(|(_, pipeline)| pipeline.clone()),
                 vertex_buffer: self.geometry.vertex_buffer.clone(),
                 index_buffer: self.geometry.index_buffer.clone(),
                 vertex_count: self.geometry.vertex_count,
@@ -122,6 +135,87 @@ impl Drawable2D for Shape {
 impl GraphicsResourceFactory for Shape {}
 
 impl Shape {
+    /// Sets an explicit blend configuration for drawing this shape on a window.
+    ///
+    /// Creates a pipeline with the window's compiled 2D shaders and the supplied blend
+    /// state. The pipeline is reused for later draws, including ordinary resize. Geometry
+    /// buffers and vertex colors are reused. Supply factors that match the fragment
+    /// shader's color and alpha output.
+    ///
+    /// # Arguments
+    ///
+    /// - `window` supplies the render target and 2D shaders. Draw the configured shape
+    ///   on this window.
+    /// - `blend` supplies the complete color attachment blend state.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidState` for a window from a different context, or a Vulkan pipeline
+    /// error if the target cannot use the configuration. Failure preserves the current state.
+    ///
+    /// # Example
+    ///
+    /// <a id="example-color-blend"></a>
+    ///
+    /// ```rust,no_run
+    /// use vmnl_graphics::{Context, VMNLResult, Window};
+    /// use vmnl_graphics::common::ColorBlendConfig;
+    /// use vmnl_graphics::d2::Shape;
+    ///
+    /// fn draw(context: &Context, window: &mut Window) -> VMNLResult<()> {
+    ///     let mut shape = Shape::rect(80.0, 40.0)
+    ///         .color([255, 0, 0, 128])
+    ///         .build(context)?;
+    ///     shape.set_color_blend(window, ColorBlendConfig::straight_alpha())?;
+    ///     assert_eq!(shape.color_blend_config(), ColorBlendConfig::straight_alpha());
+    ///     window.render().draw2d([&shape]).submit()?;
+    ///     shape.clear_color_blend();
+    ///     Ok(())
+    /// }
+    /// ```
+    pub fn set_color_blend(&mut self, window: &Window, blend: ColorBlendConfig) -> VMNLResult<()> {
+        if !Arc::ptr_eq(
+            self.geometry.vertex_buffer.as_subbuffer().device(),
+            &window.device(),
+        ) {
+            return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                "shape and blend window must belong to the same context".into(),
+            )));
+        }
+
+        let pipeline = window.create_color_2d_blend_pipeline(blend)?;
+        self.blend_override = Some((blend, pipeline));
+        Ok(())
+    }
+
+    /// Restores the automatic blend configuration selected from the vertex alpha values.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Self#example-color-blend).
+    pub fn clear_color_blend(&mut self) {
+        self.blend_override = None;
+    }
+
+    /// Returns the effective color blend configuration.
+    ///
+    /// With automatic blending, fully opaque vertices disable blending. Otherwise,
+    /// the legacy blend weights the source RGB and alpha by the source alpha.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Self#example-color-blend).
+    #[must_use]
+    pub fn color_blend_config(&self) -> ColorBlendConfig {
+        match &self.blend_override {
+            Some((config, _)) => *config,
+            None => match self.blend_mode {
+                BlendMode::Opaque => ColorBlendConfig::opaque(),
+                BlendMode::Alpha => ColorBlendConfig::legacy_alpha(),
+            },
+        }
+    }
+
     /// Creates a circle builder with a required radius.
     ///
     /// The circle center defaults to `(0, 0)` and its color defaults to white.

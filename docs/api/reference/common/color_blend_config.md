@@ -2,11 +2,11 @@
 
 ## Public path and maturity
 
-Import path: `vmnl_graphics::common::ColorBlendConfig`. The type configures raw color-attachment blending.
+Import path: `vmnl_graphics::common::ColorBlendConfig`. The type configures color-attachment blending.
 
 ## Purpose and use cases
 
-Selects whether blending is enabled, independent RGB and alpha factors and operations, and the RGBA blend constant. The same state applies to raw draws with or without sampled textures; the fragment shader's RGBA output is what gets blended.
+Selects whether blending is enabled, independent RGB and alpha factors and operations, and the RGBA blend constant. The fragment shader's RGBA output is what gets blended.
 
 ## Public API
 
@@ -22,6 +22,10 @@ Use [`ColorBlendOverrides`](color_blend_overrides.md) for per-field inheritance.
 `PipelineSpec::color_blend_config_value` previews the local request against the opaque preset.
 `Pipeline::color_blend_config_value` reports the effective configuration used by the built pipeline.
 
+Pass the same configuration to [`Shape::set_color_blend`](../d2/shapes/shape.md#public-api)
+for color-only shapes or to [`TexturedShapeBuilder::color_blend`](../d2/textured_shape.md#color-and-alpha)
+for managed textured shapes. Each uses the complete state for its fragment shader output.
+
 Configuration is CPU-only and does not query the device or allocate GPU resources. Pipeline construction checks Vulkan and render-target compatibility. No fallback or automatic rewrite is performed.
 
 ## Units, coordinates, and valid ranges
@@ -30,7 +34,7 @@ Blend constants are four `f32` values in RGBA order and are passed to Vulkan unc
 
 ## Ownership, lifecycle, and threading
 
-The value is `Copy` and owns no GPU handle. It can be built or changed on any thread. A pipeline captures it at build; changing or dropping the original value does not modify an existing pipeline. Building a pipeline compiles shaders and creates Vulkan pipeline objects as documented by [`PipelineSpec`](../raw/pipeline/pipeline_spec.md).
+The value is `Copy` and owns no GPU handle. It can be built or changed on any thread. A pipeline captures it at build; changing or dropping the original value does not modify an existing pipeline. A color-only override reuses the window's compiled shaders. Raw and managed textured builders compile their shaders during pipeline creation.
 
 ## Errors, panics, and failure conditions
 

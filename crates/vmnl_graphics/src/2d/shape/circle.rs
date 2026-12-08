@@ -5,11 +5,12 @@
 
 use super::{
     validation::{validate_finite, validate_positive_finite},
-    IndexedShapeBuilder, Shape, ShapeKind, Vector2f, Vertex2D,
+    IndexedShapeBuilder, Shape, ShapeKind, TexturedShapeBuilder, Vector2f, Vertex2D,
 };
 use crate::{
     common::{BufferMemoryPreference, Rgba},
     d2::LineCap,
+    texture::{Texture2D, TextureView2D},
     Context, VMNLError, VMNLErrorKind, VMNLResult,
 };
 
@@ -421,6 +422,53 @@ impl CircleBuilder {
             self.options.color.a
         );
         Ok(shape)
+    }
+
+    /// Prepares a textured circle, ellipse, or sector using an explicit view.
+    ///
+    /// The CPU maps the bounds of the tessellated mesh before positioning it. Fill,
+    /// outline widths, and caps still control the mesh. Vertex colors modulate the texture.
+    ///
+    /// # Arguments
+    ///
+    /// - `view` supplies the texture view and its color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidState` for invalid circle parameters or unrepresentable local geometry.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-textured-built-in-shapes).
+    pub fn textured(self, view: &TextureView2D) -> VMNLResult<TexturedShapeBuilder> {
+        Self::validate_parameters(&self.options)?;
+        let mut options = self.options;
+        let position = std::mem::take(&mut options.position);
+        let (vertices, indices) = Self::geometry(&options);
+        TexturedShapeBuilder::from_local_geometry(
+            &vertices,
+            indices,
+            view,
+            options.buffer_memory_preference,
+            |point| position + point,
+        )
+    }
+
+    /// Prepares a textured circle, ellipse, or sector using a texture's default view.
+    ///
+    /// # Arguments
+    ///
+    /// - `texture` supplies its default view and declared color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same geometry errors as [`Self::textured`].
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-textured-built-in-shapes).
+    pub fn textured_from_texture(self, texture: &Texture2D) -> VMNLResult<TexturedShapeBuilder> {
+        self.textured(&texture.view())
     }
 
     fn validate_parameters(options: &CircleOptions) -> VMNLResult<()> {

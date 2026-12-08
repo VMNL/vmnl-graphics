@@ -28,6 +28,8 @@ During submission, VMNL checks raw pipeline, geometry, and resource compatibilit
 validity, and bound or queued frame-uniform image counts against the current swapchain before
 acquiring an image. If acquisition triggers recreation, VMNL checks the replacement swapchain
 before retrying.
+Managed textured shapes and color-only shapes with an explicit blend pipeline must
+target the originating window. Submission validates this identity before acquisition.
 
 ## Units, coordinates, and valid ranges
 

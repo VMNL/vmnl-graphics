@@ -457,6 +457,28 @@ impl core::marker::Unpin for vmnl_graphics::d2::LineJoin
 impl core::marker::UnsafeUnpin for vmnl_graphics::d2::LineJoin
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::LineJoin
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::LineJoin
+#[non_exhaustive] pub enum vmnl_graphics::d2::UvMapping
+pub vmnl_graphics::d2::UvMapping::Bounds
+impl vmnl_graphics::d2::UvMapping
+pub fn vmnl_graphics::d2::UvMapping::map_positions(self, &[vmnl_graphics::d2::Vector2f]) -> vmnl_graphics::VMNLResult<alloc::vec::Vec<[f32; 2]>>
+impl core::clone::Clone for vmnl_graphics::d2::UvMapping
+pub fn vmnl_graphics::d2::UvMapping::clone(&self) -> vmnl_graphics::d2::UvMapping
+impl core::cmp::Eq for vmnl_graphics::d2::UvMapping
+impl core::cmp::PartialEq for vmnl_graphics::d2::UvMapping
+pub fn vmnl_graphics::d2::UvMapping::eq(&self, &vmnl_graphics::d2::UvMapping) -> bool
+impl core::default::Default for vmnl_graphics::d2::UvMapping
+pub fn vmnl_graphics::d2::UvMapping::default() -> vmnl_graphics::d2::UvMapping
+impl core::fmt::Debug for vmnl_graphics::d2::UvMapping
+pub fn vmnl_graphics::d2::UvMapping::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::d2::UvMapping
+impl core::marker::StructuralPartialEq for vmnl_graphics::d2::UvMapping
+impl core::marker::Freeze for vmnl_graphics::d2::UvMapping
+impl core::marker::Send for vmnl_graphics::d2::UvMapping
+impl core::marker::Sync for vmnl_graphics::d2::UvMapping
+impl core::marker::Unpin for vmnl_graphics::d2::UvMapping
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::UvMapping
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::UvMapping
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::UvMapping
 pub struct vmnl_graphics::d2::CornerRadii
 pub vmnl_graphics::d2::CornerRadii::bottom_left: f32
 pub vmnl_graphics::d2::CornerRadii::bottom_right: f32
@@ -499,6 +521,8 @@ pub fn vmnl_graphics::d2::LineBuilder::buffer_memory_preference(self, vmnl_graph
 pub fn vmnl_graphics::d2::LineBuilder::build(self, &vmnl_graphics::Context) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::Shape>
 pub fn vmnl_graphics::d2::LineBuilder::cap(self, vmnl_graphics::d2::LineCap) -> Self
 pub fn vmnl_graphics::d2::LineBuilder::color<C>(self, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
+pub fn vmnl_graphics::d2::LineBuilder::textured(self, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
+pub fn vmnl_graphics::d2::LineBuilder::textured_from_texture(self, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
 pub fn vmnl_graphics::d2::LineBuilder::width(self, f32) -> Self
 impl core::marker::Freeze for vmnl_graphics::d2::LineBuilder
 impl core::marker::Send for vmnl_graphics::d2::LineBuilder
@@ -512,6 +536,8 @@ impl vmnl_graphics::d2::PolygonBuilder
 pub fn vmnl_graphics::d2::PolygonBuilder::buffer_memory_preference(self, vmnl_graphics::common::BufferMemoryPreference) -> Self
 pub fn vmnl_graphics::d2::PolygonBuilder::build(self, &vmnl_graphics::Context) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::Shape>
 pub fn vmnl_graphics::d2::PolygonBuilder::color<C>(self, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
+pub fn vmnl_graphics::d2::PolygonBuilder::textured(self, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
+pub fn vmnl_graphics::d2::PolygonBuilder::textured_from_texture(self, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
 pub fn vmnl_graphics::d2::PolygonBuilder::vertex_colors<I, C>(self, I) -> Self where I: core::iter::traits::collect::IntoIterator<Item = C>, C: core::convert::Into<vmnl_graphics::common::Rgba>
 impl core::marker::Freeze for vmnl_graphics::d2::PolygonBuilder
 impl core::marker::Send for vmnl_graphics::d2::PolygonBuilder
@@ -531,6 +557,8 @@ pub fn vmnl_graphics::d2::PolylineBuilder::join(self, vmnl_graphics::d2::LineJoi
 pub fn vmnl_graphics::d2::PolylineBuilder::miter_limit(self, f32) -> Self
 pub fn vmnl_graphics::d2::PolylineBuilder::point_colors<C>(self, C) -> Self where C: core::convert::Into<alloc::vec::Vec<vmnl_graphics::common::Rgba>>
 pub fn vmnl_graphics::d2::PolylineBuilder::segment_colors<C>(self, C) -> Self where C: core::convert::Into<alloc::vec::Vec<vmnl_graphics::common::Rgba>>
+pub fn vmnl_graphics::d2::PolylineBuilder::textured(self, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
+pub fn vmnl_graphics::d2::PolylineBuilder::textured_from_texture(self, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
 pub fn vmnl_graphics::d2::PolylineBuilder::width(self, f32) -> Self
 impl core::marker::Freeze for vmnl_graphics::d2::PolylineBuilder
 impl core::marker::Send for vmnl_graphics::d2::PolylineBuilder
@@ -551,6 +579,8 @@ pub fn vmnl_graphics::d2::RectBuilder::corner_segments(self, u16) -> Self
 pub fn vmnl_graphics::d2::RectBuilder::origin(self, f32, f32) -> Self
 pub fn vmnl_graphics::d2::RectBuilder::position(self, f32, f32) -> Self
 pub fn vmnl_graphics::d2::RectBuilder::rotation(self, f32) -> Self
+pub fn vmnl_graphics::d2::RectBuilder::textured(self, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
+pub fn vmnl_graphics::d2::RectBuilder::textured_from_texture(self, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
 impl core::marker::Freeze for vmnl_graphics::d2::RectBuilder
 impl core::marker::Send for vmnl_graphics::d2::RectBuilder
 impl core::marker::Sync for vmnl_graphics::d2::RectBuilder
@@ -571,16 +601,20 @@ impl !core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::RenderItem2D
 pub struct vmnl_graphics::d2::Shape
 impl vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::circle(f32) -> vmnl_graphics::d2::shape::circle::CircleBuilder
+pub fn vmnl_graphics::d2::Shape::clear_color_blend(&mut self)
+pub fn vmnl_graphics::d2::Shape::color_blend_config(&self) -> vmnl_graphics::common::ColorBlendConfig
 pub fn vmnl_graphics::d2::Shape::indexed<V, I>(V, I) -> vmnl_graphics::d2::IndexedShapeBuilder where V: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vertex2D>>, I: core::convert::Into<alloc::vec::Vec<u32>>
 pub fn vmnl_graphics::d2::Shape::line(vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::d2::LineBuilder
 pub fn vmnl_graphics::d2::Shape::polygon<P>(P) -> vmnl_graphics::d2::PolygonBuilder where P: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vector2f>>
 pub fn vmnl_graphics::d2::Shape::polygon_from_vertices<V>(V) -> vmnl_graphics::d2::PolygonBuilder where V: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vertex2D>>
 pub fn vmnl_graphics::d2::Shape::polyline<P>(P) -> vmnl_graphics::d2::PolylineBuilder where P: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vector2f>>
 pub fn vmnl_graphics::d2::Shape::rect(f32, f32) -> vmnl_graphics::d2::RectBuilder
+pub fn vmnl_graphics::d2::Shape::set_color_blend(&mut self, &vmnl_graphics::Window, vmnl_graphics::common::ColorBlendConfig) -> vmnl_graphics::VMNLResult<()>
 pub fn vmnl_graphics::d2::Shape::triangle(vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::d2::TriangleBuilder
 pub fn vmnl_graphics::d2::Shape::triangle_from_vertices([vmnl_graphics::d2::Vertex2D; 3]) -> vmnl_graphics::d2::TriangleBuilder
 impl vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::indexed_textured(impl core::iter::traits::collect::IntoIterator<Item = vmnl_graphics::d2::TexturedVertex2D>, impl core::iter::traits::collect::IntoIterator<Item = u32>, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::d2::TexturedShapeBuilder
+pub fn vmnl_graphics::d2::Shape::indexed_textured_from_texture(impl core::iter::traits::collect::IntoIterator<Item = vmnl_graphics::d2::TexturedVertex2D>, impl core::iter::traits::collect::IntoIterator<Item = u32>, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::d2::TexturedShapeBuilder
 impl core::convert::AsRef<vmnl_graphics::d2::Shape> for vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::as_ref(&self) -> &Self
 impl core::ops::drop::Drop for vmnl_graphics::d2::Shape
@@ -598,8 +632,11 @@ pub struct vmnl_graphics::d2::TexturedShape
 impl vmnl_graphics::d2::TexturedShape
 pub const fn vmnl_graphics::d2::TexturedShape::color_blend_config(&self) -> vmnl_graphics::common::ColorBlendConfig
 pub const fn vmnl_graphics::d2::TexturedShape::modulation_encoding(&self) -> vmnl_graphics::texture::ColorEncoding
+pub const fn vmnl_graphics::d2::TexturedShape::requested_texture_region(&self) -> core::option::Option<vmnl_graphics::texture::PixelRect>
 pub const fn vmnl_graphics::d2::TexturedShape::sampler_config(&self) -> vmnl_graphics::texture::SamplerConfig
+pub const fn vmnl_graphics::d2::TexturedShape::texture_region(&self) -> vmnl_graphics::texture::PixelRect
 pub const fn vmnl_graphics::d2::TexturedShape::tint(&self) -> vmnl_graphics::common::Rgba
+pub const fn vmnl_graphics::d2::TexturedShape::uv_transform(&self) -> vmnl_graphics::d2::UvTransform
 pub const fn vmnl_graphics::d2::TexturedShape::view(&self) -> &vmnl_graphics::texture::TextureView2D
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::TexturedShape
 pub fn vmnl_graphics::d2::TexturedShape::render_item_2d(&self) -> vmnl_graphics::d2::RenderItem2D
@@ -617,7 +654,9 @@ pub fn vmnl_graphics::d2::TexturedShapeBuilder::build(self, &vmnl_graphics::Wind
 pub const fn vmnl_graphics::d2::TexturedShapeBuilder::color_blend(self, vmnl_graphics::common::ColorBlendConfig) -> Self
 pub const fn vmnl_graphics::d2::TexturedShapeBuilder::modulation_encoding(self, vmnl_graphics::texture::ColorEncoding) -> Self
 pub fn vmnl_graphics::d2::TexturedShapeBuilder::sampler(self, &vmnl_graphics::texture::Sampler) -> Self
+pub const fn vmnl_graphics::d2::TexturedShapeBuilder::texture_region(self, vmnl_graphics::texture::PixelRect) -> Self
 pub fn vmnl_graphics::d2::TexturedShapeBuilder::tint(self, impl core::convert::Into<vmnl_graphics::common::Rgba>) -> Self
+pub const fn vmnl_graphics::d2::TexturedShapeBuilder::uv_transform(self, vmnl_graphics::d2::UvTransform) -> Self
 impl core::marker::Freeze for vmnl_graphics::d2::TexturedShapeBuilder
 impl !core::marker::Send for vmnl_graphics::d2::TexturedShapeBuilder
 impl !core::marker::Sync for vmnl_graphics::d2::TexturedShapeBuilder
@@ -649,6 +688,8 @@ impl vmnl_graphics::d2::TriangleBuilder
 pub const fn vmnl_graphics::d2::TriangleBuilder::buffer_memory_preference(self, vmnl_graphics::common::BufferMemoryPreference) -> Self
 pub fn vmnl_graphics::d2::TriangleBuilder::build(self, &vmnl_graphics::Context) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::Shape>
 pub fn vmnl_graphics::d2::TriangleBuilder::color<C>(self, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
+pub fn vmnl_graphics::d2::TriangleBuilder::textured(self, &vmnl_graphics::texture::TextureView2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
+pub fn vmnl_graphics::d2::TriangleBuilder::textured_from_texture(self, &vmnl_graphics::texture::Texture2D) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::TexturedShapeBuilder>
 pub fn vmnl_graphics::d2::TriangleBuilder::vertex_colors<C>(self, C, C, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
 impl core::marker::Freeze for vmnl_graphics::d2::TriangleBuilder
 impl core::marker::Send for vmnl_graphics::d2::TriangleBuilder
@@ -657,6 +698,29 @@ impl core::marker::Unpin for vmnl_graphics::d2::TriangleBuilder
 impl core::marker::UnsafeUnpin for vmnl_graphics::d2::TriangleBuilder
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::TriangleBuilder
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::TriangleBuilder
+pub struct vmnl_graphics::d2::UvTransform
+impl vmnl_graphics::d2::UvTransform
+pub fn vmnl_graphics::d2::UvTransform::map_to_view(self, impl core::iter::traits::collect::IntoIterator<Item = [f32; 2]>, [u32; 2], core::option::Option<vmnl_graphics::texture::PixelRect>, vmnl_graphics::texture::SamplerCoordinateMode) -> vmnl_graphics::VMNLResult<alloc::vec::Vec<[f32; 2]>>
+pub fn vmnl_graphics::d2::UvTransform::new([f32; 2], [f32; 2]) -> vmnl_graphics::VMNLResult<Self>
+pub const fn vmnl_graphics::d2::UvTransform::offset(self) -> [f32; 2]
+pub const fn vmnl_graphics::d2::UvTransform::scale(self) -> [f32; 2]
+impl core::clone::Clone for vmnl_graphics::d2::UvTransform
+pub fn vmnl_graphics::d2::UvTransform::clone(&self) -> vmnl_graphics::d2::UvTransform
+impl core::cmp::PartialEq for vmnl_graphics::d2::UvTransform
+pub fn vmnl_graphics::d2::UvTransform::eq(&self, &vmnl_graphics::d2::UvTransform) -> bool
+impl core::default::Default for vmnl_graphics::d2::UvTransform
+pub fn vmnl_graphics::d2::UvTransform::default() -> Self
+impl core::fmt::Debug for vmnl_graphics::d2::UvTransform
+pub fn vmnl_graphics::d2::UvTransform::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::d2::UvTransform
+impl core::marker::StructuralPartialEq for vmnl_graphics::d2::UvTransform
+impl core::marker::Freeze for vmnl_graphics::d2::UvTransform
+impl core::marker::Send for vmnl_graphics::d2::UvTransform
+impl core::marker::Sync for vmnl_graphics::d2::UvTransform
+impl core::marker::Unpin for vmnl_graphics::d2::UvTransform
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::UvTransform
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::UvTransform
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::UvTransform
 #[repr(C)] pub struct vmnl_graphics::d2::Vector2f
 pub vmnl_graphics::d2::Vector2f::x: f32
 pub vmnl_graphics::d2::Vector2f::y: f32

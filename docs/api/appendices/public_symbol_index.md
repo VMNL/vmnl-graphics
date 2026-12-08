@@ -82,6 +82,8 @@
 | struct | `vmnl_graphics::d2::TexturedShapeBuilder` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html) |
 | struct | `vmnl_graphics::d2::TexturedVertex2D` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TexturedVertex2D.html) |
 | struct | `vmnl_graphics::d2::TriangleBuilder` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html) |
+| enum | `vmnl_graphics::d2::UvMapping` | [UV mapping](../reference/d2/uv_mapping.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html) |
+| struct | `vmnl_graphics::d2::UvTransform` | [UV mapping](../reference/d2/uv_mapping.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html) |
 | struct | `vmnl_graphics::d2::Vector2f` | [Vector2f](../reference/d2/vector_2f.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Vector2f.html) |
 | struct | `vmnl_graphics::d2::Vertex2D` | [Vertex2D](../reference/d2/vertex_2d.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Vertex2D.html) |
 | enum | `vmnl_graphics::raw::BlendMode` | [BlendMode](../reference/raw/pipeline/blend_mode.md) | [Rustdoc](../../../target/doc/vmnl_graphics/raw/enum.BlendMode.html) |

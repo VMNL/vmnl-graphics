@@ -4,16 +4,15 @@
 //! Indexed 2D geometry with a managed texture color and alpha policy.
 
 use super::validation::validate_positions;
-use super::{Drawable2D, RenderItem2D, Shape, Vector2f};
+use super::{Drawable2D, RenderItem2D, Shape, UvMapping, UvTransform, Vector2f, Vertex2D};
 use crate::common::{
     validate_indexed_triangle_geometry, BufferMemoryPreference, ColorBlendConfig,
     GraphicsResourceFactory, IndexBuffer, Rgba, VertexBuffer,
 };
 use crate::d2::Draw2D;
 use crate::texture::{
-    AddressMode, AlphaMode, ColorEncoding, Sampler, SamplerBorderColor, SamplerConfig,
-    SamplerCoordinateMode, TextureFormat, TextureUploadDependency, TextureView2D,
-    TextureViewInterpretation,
+    AddressMode, AlphaMode, ColorEncoding, PixelRect, Sampler, SamplerBorderColor, SamplerConfig,
+    Texture2D, TextureFormat, TextureUploadDependency, TextureView2D, TextureViewInterpretation,
 };
 use crate::{
     ColorFormat, SurfaceColorPair, SurfaceColorSpace, VMNLError, VMNLErrorKind, VMNLResult, Window,
@@ -33,7 +32,8 @@ pub struct TexturedVertex2D {
     pub position: Vector2f,
     /// RGB modulation coefficients and linear opacity.
     pub color: Rgba,
-    /// Finite normalized UV coordinates over the entire view. The sampler controls addressing.
+    /// Finite UV coordinates local to the selected region. By default, `[0, 1]` spans
+    /// each axis of the entire view. The sampler controls addressing.
     pub uv: [f32; 2],
 }
 
@@ -64,6 +64,9 @@ pub(crate) struct TexturedDraw {
 pub struct TexturedShape {
     draw: Arc<TexturedDraw>,
     view: TextureView2D,
+    requested_region: Option<PixelRect>,
+    region: PixelRect,
+    uv_transform: UvTransform,
     sampler: SamplerConfig,
     tint: Rgba,
     modulation_encoding: ColorEncoding,
@@ -81,7 +84,38 @@ impl TexturedShape {
         &self.view
     }
 
-    /// Returns the effective sampler configuration.
+    /// Returns the region supplied to the builder, or `None` if it used the whole view.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-indexed-textured).
+    #[must_use]
+    pub const fn requested_texture_region(&self) -> Option<PixelRect> {
+        self.requested_region
+    }
+
+    /// Returns the effective source region in base-mip texels relative to the view.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-indexed-textured).
+    #[must_use]
+    pub const fn texture_region(&self) -> PixelRect {
+        self.region
+    }
+
+    /// Returns the transform applied to region-local UVs before mapping them to the view.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-indexed-textured).
+    #[must_use]
+    pub const fn uv_transform(&self) -> UvTransform {
+        self.uv_transform
+    }
+
+    /// Returns the effective sampler configuration. Its coordinate mode identifies the
+    /// shader route, with implicit LOD for normalized sampling and explicit LOD zero for texels.
     ///
     /// # Example
     ///
@@ -137,6 +171,8 @@ pub struct TexturedShapeBuilder {
     vertices: Vec<TexturedVertex2D>,
     indices: Vec<u32>,
     view: TextureView2D,
+    region: Option<PixelRect>,
+    uv_transform: UvTransform,
     sampler: Option<Sampler>,
     tint: Rgba,
     modulation_encoding: ColorEncoding,
@@ -149,7 +185,7 @@ impl Shape {
     ///
     /// # Arguments
     ///
-    /// - `vertices` supplies framebuffer positions, normalized UVs, and RGBA modulation.
+    /// - `vertices` supplies framebuffer positions, region-local UVs, and RGBA modulation.
     /// - `indices` supplies consecutive triangles as groups of three vertex indices.
     /// - `view` supplies a view with a declared color and alpha interpretation. Use
     ///   [`crate::texture::Texture2D::view`] to obtain the texture's default view.
@@ -159,9 +195,13 @@ impl Shape {
     /// <a id="example-indexed-textured"></a>
     ///
     /// ```rust,no_run
-    /// # use vmnl_graphics::{Window, VMNLResult};
-    /// use vmnl_graphics::{common::Rgba, d2::{Shape, TexturedVertex2D, Vector2f},
-    ///     texture::{Sampler, TextureView2D}};
+    /// # use vmnl_graphics::{Context, Window, VMNLResult};
+    /// use vmnl_graphics::{
+    ///     common::Rgba,
+    ///     d2::{Shape, TexturedVertex2D, UvTransform, Vector2f},
+    ///     texture::{PixelRect, Sampler, SamplerConfig, SamplerCoordinateMode, SamplerLodLimit,
+    ///         Texture2D, TextureView2D},
+    /// };
     ///
     /// fn draw(window: &mut Window, view: &TextureView2D, sampler: &Sampler) -> VMNLResult<()> {
     ///     let vertex = |x, y, uv| TexturedVertex2D {
@@ -180,6 +220,65 @@ impl Shape {
     ///     .build(window)?;
     ///     window.render().draw2d([&shape]).submit()
     /// }
+    ///
+    /// fn draw_region(
+    ///     context: &Context,
+    ///     window: &mut Window,
+    ///     texture: &Texture2D,
+    ///     region: PixelRect,
+    ///     vertices: [TexturedVertex2D; 3],
+    /// ) -> VMNLResult<()> {
+    ///     let mirror_x = UvTransform::new([1.0, 0.0], [-1.0, 1.0])?;
+    ///     let sampler = Sampler::builder(context)
+    ///         .config(SamplerConfig::nearest()
+    ///             .with_coordinate_mode(SamplerCoordinateMode::Texel)
+    ///             .with_max_lod(SamplerLodLimit::Value(0.0)))
+    ///         .build()?;
+    ///     let shape = Shape::indexed_textured_from_texture(vertices, [0, 1, 2], texture)
+    ///         .sampler(&sampler)
+    ///         .texture_region(region)
+    ///         .uv_transform(mirror_x)
+    ///         .build(window)?;
+    ///     assert_eq!(shape.requested_texture_region(), Some(region));
+    ///     assert_eq!(shape.texture_region(), region);
+    ///     assert_eq!(shape.uv_transform(), mirror_x);
+    ///     assert_eq!(shape.sampler_config().coordinate_mode(), SamplerCoordinateMode::Texel);
+    ///     window.render().draw2d([&shape]).submit()
+    /// }
+    /// ```
+    ///
+    /// <a id="example-textured-built-in-shapes"></a>
+    ///
+    /// Built-in shapes can supply their own geometry and calculate UVs from its bounds.
+    /// Both texture selectors return a builder that can share the sampler and source region.
+    ///
+    /// ```rust,no_run
+    /// use vmnl_graphics::{VMNLResult, Window};
+    /// use vmnl_graphics::d2::{Shape, TexturedShape, Vector2f};
+    /// use vmnl_graphics::texture::{Texture2D, TextureView2D};
+    ///
+    /// fn build_shapes(
+    ///     window: &Window,
+    ///     texture: &Texture2D,
+    ///     view: &TextureView2D,
+    /// ) -> VMNLResult<Vec<TexturedShape>> {
+    ///     let a = Vector2f { x: 10.0, y: 10.0 };
+    ///     let b = Vector2f { x: 50.0, y: 10.0 };
+    ///     let c = Vector2f { x: 50.0, y: 40.0 };
+    ///     let builders = [
+    ///         Shape::circle(20.0).filled(true).textured(view)?,
+    ///         Shape::circle(20.0).ellipse(12.0).textured_from_texture(texture)?,
+    ///         Shape::triangle(a, b, c).textured(view)?,
+    ///         Shape::triangle(a, b, c).textured_from_texture(texture)?,
+    ///         Shape::polygon([a, b, c]).textured(view)?,
+    ///         Shape::polygon([a, b, c]).textured_from_texture(texture)?,
+    ///         Shape::line(a, b).width(6.0).textured(view)?,
+    ///         Shape::line(a, b).width(6.0).textured_from_texture(texture)?,
+    ///         Shape::polyline([a, b, c]).width(6.0).textured(view)?,
+    ///         Shape::polyline([a, b, c]).width(6.0).textured_from_texture(texture)?,
+    ///     ];
+    ///     builders.into_iter().map(|builder| builder.build(window)).collect()
+    /// }
     /// ```
     #[must_use]
     pub fn indexed_textured(
@@ -191,6 +290,8 @@ impl Shape {
             vertices: vertices.into_iter().collect(),
             indices: indices.into_iter().collect(),
             view: view.clone(),
+            region: None,
+            uv_transform: UvTransform::default(),
             sampler: None,
             tint: Rgba::WHITE,
             modulation_encoding: ColorEncoding::Linear,
@@ -198,9 +299,80 @@ impl Shape {
             memory_preference: BufferMemoryPreference::default(),
         }
     }
+
+    /// Configures a textured triangle list using the texture's default view.
+    ///
+    /// # Arguments
+    ///
+    /// - `vertices` supplies framebuffer positions, region-local UVs, and RGBA modulation.
+    /// - `indices` supplies consecutive triangles as groups of three vertex indices.
+    /// - `texture` supplies the default view and its declared color and alpha interpretation.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-indexed-textured).
+    #[must_use]
+    pub fn indexed_textured_from_texture(
+        vertices: impl IntoIterator<Item = TexturedVertex2D>,
+        indices: impl IntoIterator<Item = u32>,
+        texture: &Texture2D,
+    ) -> TexturedShapeBuilder {
+        Self::indexed_textured(vertices, indices, &texture.view())
+    }
 }
 
 impl TexturedShapeBuilder {
+    pub(super) fn from_local_geometry(
+        vertices: &[Vertex2D],
+        indices: impl IntoIterator<Item = u32>,
+        view: &TextureView2D,
+        memory_preference: BufferMemoryPreference,
+        place: impl Fn(Vector2f) -> Vector2f,
+    ) -> VMNLResult<Self> {
+        let uvs =
+            UvMapping::Bounds.map_position_iter(vertices.iter().map(|vertex| vertex.position))?;
+        let textured = vertices
+            .iter()
+            .zip(uvs)
+            .map(|(vertex, uv)| TexturedVertex2D {
+                position: place(vertex.position),
+                color: vertex.color,
+                uv,
+            });
+        Ok(Shape::indexed_textured(textured, indices, view)
+            .buffer_memory_preference(memory_preference))
+    }
+
+    /// Selects a source region in base-mip texels relative to the view. Defaults to the whole view.
+    ///
+    /// # Arguments
+    ///
+    /// - `region` supplies a rectangle fully contained in the selected view.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-indexed-textured).
+    #[must_use]
+    pub const fn texture_region(mut self, region: PixelRect) -> Self {
+        self.region = Some(region);
+        self
+    }
+
+    /// Applies a scale and offset to region-local UVs. The default is the identity transform.
+    ///
+    /// # Arguments
+    ///
+    /// - `transform` supplies the scale and offset to apply before mapping UVs to the view.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-indexed-textured).
+    #[must_use]
+    pub const fn uv_transform(mut self, transform: UvTransform) -> Self {
+        self.uv_transform = transform;
+        self
+    }
+
     /// Sets the preferred vertex and index buffer placement. Defaults to device memory.
     ///
     /// # Arguments
@@ -218,9 +390,13 @@ impl TexturedShapeBuilder {
 
     /// Uses an existing sampler. The default builds a sampler with `SamplerConfig::default()`.
     ///
+    /// The sampler selects both the UV units supplied to the shader and its sampling instruction.
+    /// The input UVs on the vertices stay dimensionless and relative to the region.
+    ///
     /// # Arguments
     ///
-    /// - `sampler` supplies a normalized-coordinate sampler from the window's context.
+    /// - `sampler` supplies a normalized-coordinate or texel-coordinate sampler from the
+    ///   window's context. Texel sampling uses explicit LOD zero on a single-level view.
     ///
     /// # Example
     ///
@@ -284,6 +460,8 @@ impl TexturedShapeBuilder {
     /// as linear light, modulated and blended in linear light, then encoded by the attachment.
     /// This allocates GPU buffers and creates a sampler if none was supplied. The view shares
     /// its existing image storage. Submission chains any pending upload to the draw.
+    /// UVs are mapped on the CPU into the selected sampler's coordinate units before buffer
+    /// creation. The normalized shader uses implicit LOD and the texel shader uses explicit LOD zero.
     ///
     /// # Arguments
     ///
@@ -292,8 +470,8 @@ impl TexturedShapeBuilder {
     /// # Errors
     ///
     /// Returns `UnsupportedManagedColorTarget` for other target pairs, or `InvalidState` for
-    /// invalid geometry, view interpretation, or sampler compatibility. Propagates backend
-    /// resource creation errors.
+    /// invalid geometry, region or mapped UVs, view interpretation, or sampler compatibility.
+    /// Propagates backend resource creation errors.
     ///
     /// # Example
     ///
@@ -318,14 +496,21 @@ impl TexturedShapeBuilder {
             .sampler
             .as_ref()
             .map_or_else(SamplerConfig::default, Sampler::config);
-        validate_sampler_config(config, alpha_mode)?;
+        validate_sampler_alpha(config, alpha_mode)?;
+        let coordinate_mode = config.coordinate_mode();
+        let (region, mapped_uvs) = self.uv_transform.map_with_region(
+            self.vertices.iter().map(|vertex| vertex.uv),
+            self.view.extent(),
+            self.region,
+            coordinate_mode,
+        )?;
         let sampler = match self.sampler {
             Some(sampler) => sampler,
             None => Sampler::builder(&context).config(config).build()?,
         };
         self.view.validate_sampler(&sampler)?;
         let blend = self.blend.unwrap_or_else(|| source_over(alpha_mode));
-        let pipeline = window.create_textured_2d_pipeline(blend)?;
+        let pipeline = window.create_textured_2d_pipeline(blend, coordinate_mode)?;
         let layout = pipeline
             .layout()
             .set_layouts()
@@ -350,17 +535,20 @@ impl TexturedShapeBuilder {
         let tint = linear_modulation(self.tint, self.modulation_encoding);
         let allocator = &context.inner.memory_allocator;
         let vertices = TexturedShape::create_vertex_buffer(
-            self.vertices.into_iter().map(|vertex| {
-                let mut modulation = linear_modulation(vertex.color, self.modulation_encoding);
-                for (value, tint) in modulation.iter_mut().zip(tint) {
-                    *value *= tint;
-                }
-                GpuTexturedVertex2D {
-                    position: vertex.position,
-                    modulation,
-                    uv: vertex.uv,
-                }
-            }),
+            self.vertices
+                .into_iter()
+                .zip(mapped_uvs)
+                .map(|(vertex, uv)| {
+                    let mut modulation = linear_modulation(vertex.color, self.modulation_encoding);
+                    for (value, tint) in modulation.iter_mut().zip(tint) {
+                        *value *= tint;
+                    }
+                    GpuTexturedVertex2D {
+                        position: vertex.position,
+                        modulation,
+                        uv,
+                    }
+                }),
             self.memory_preference,
             allocator,
         )?;
@@ -379,6 +567,9 @@ impl TexturedShapeBuilder {
                 alpha_mode,
             }),
             view: self.view,
+            requested_region: self.region,
+            region,
+            uv_transform: self.uv_transform,
             sampler: config,
             tint: self.tint,
             modulation_encoding: self.modulation_encoding,
@@ -434,12 +625,7 @@ fn validate_view_encoding(
     }
 }
 
-fn validate_sampler_config(config: SamplerConfig, alpha: AlphaMode) -> VMNLResult<()> {
-    if config.coordinate_mode() != SamplerCoordinateMode::Normalized {
-        return Err(invalid_state(
-            "indexed textured shapes require normalized sampler coordinates",
-        ));
-    }
+fn validate_sampler_alpha(config: SamplerConfig, alpha: AlphaMode) -> VMNLResult<()> {
     if alpha == AlphaMode::Opaque
         && [config.address_u(), config.address_v()].contains(&AddressMode::ClampToBorder)
         && matches!(

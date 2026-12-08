@@ -12,6 +12,10 @@ Builds one non-indexed colored triangle.
 
 `color(color)`, `vertex_colors(a, b, c)`, `buffer_memory_preference(preference)`, and `build(&Context)`. Later color calls replace earlier color configuration.
 
+`textured(&TextureView2D)` and `textured_from_texture(&Texture2D)` prepare a
+[textured shape builder](../textured_shape.md#public-path) for `build(&Window)`.
+The texture selectors retain triangle validation and use the bounds of the three positions.
+
 ## Construction, defaults, and validation
 
 Position constructor defaults all colors to opaque white. The vertex constructor preserves

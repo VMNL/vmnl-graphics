@@ -6,6 +6,7 @@
 use super::{GpuVertex2D, TexturedDraw};
 use crate::common::{BlendMode, IndexBuffer, MaterialKey, PipelineKey, VertexBuffer};
 use std::sync::Arc;
+use vulkano::pipeline::GraphicsPipeline;
 
 /// Minimal backend draw description emitted by 2D renderable objects.
 #[derive(Clone)]
@@ -27,6 +28,8 @@ pub(crate) struct ColorDraw {
     pub(crate) material_key: MaterialKey,
     /// Color blending policy required to draw the item.
     pub(crate) blend_mode: BlendMode,
+    /// Window-specific pipeline selected by an explicit blend override.
+    pub(crate) blend_pipeline: Option<Arc<GraphicsPipeline>>,
     /// Vertex buffer consumed by the active pipeline.
     pub(crate) vertex_buffer: VertexBuffer<GpuVertex2D>,
     /// Optional index buffer for indexed geometry.

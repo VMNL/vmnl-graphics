@@ -35,6 +35,11 @@ public `Default`, `Clone`, or `Copy` implementation.
 | `buffer_memory_preference(preference)` | Set the vertex/index buffer placement preference |
 | `build(&Context)` | Consume the builder and return `VMNLResult<Shape>` |
 
+`textured(&TextureView2D)` and `textured_from_texture(&Texture2D)` prepare a
+[textured shape builder](../textured_shape.md#public-path) for `build(&Window)`.
+The texture selectors use the tessellated bounds before applying the center position.
+The same mesh retains the requested fill or outline, ellipse radii, sector, and caps.
+
 ## Construction, defaults, and validation
 
 `Shape::circle(r)` starts with horizontal and vertical radii equal to `r`, center `(0, 0)`, unfilled

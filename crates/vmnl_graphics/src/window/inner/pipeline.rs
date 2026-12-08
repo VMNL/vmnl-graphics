@@ -4,18 +4,18 @@
 //! Vulkan graphics pipeline and shader module creation helpers.
 
 use super::VMNLWindow;
-use crate::common::{BlendMode, ColorBlendConfig, ShaderSource};
+use crate::common::{ColorBlendConfig, ShaderSource};
 use crate::d2::{GpuTexturedVertex2D, GpuVertex2D};
+use crate::texture::SamplerCoordinateMode;
 use crate::window::shaders::{
     WindowShaders, DEFAULT_FRAGMENT_SHADER, DEFAULT_VERTEX_SHADER, TEXTURED_FRAGMENT_SHADER,
-    TEXTURED_VERTEX_SHADER,
+    TEXTURED_TEXEL_FRAGMENT_SHADER, TEXTURED_VERTEX_SHADER,
 };
 use crate::{VMNLError, VMNLErrorKind, VMNLResult, Window};
 use std::sync::Arc;
 use vulkano::{
     device::Device,
     pipeline::{
-        graphics::color_blend::{AttachmentBlend, ColorBlendAttachmentState, ColorBlendState},
         graphics::depth_stencil::DepthStencilState,
         graphics::input_assembly::InputAssemblyState,
         graphics::multisample::MultisampleState,
@@ -31,15 +31,21 @@ use vulkano::{
 };
 
 impl VMNLWindow {
-    /// Builds both 2D blend variants against the same attachment-compatible render pass.
+    /// Builds the default color pipelines and retains their compiled pipeline description.
     pub(super) fn create_2d_pipelines(
         device: &Arc<Device>,
         render_pass: &Arc<RenderPass>,
         shaders: &WindowShaders,
-    ) -> VMNLResult<(Arc<GraphicsPipeline>, Arc<GraphicsPipeline>)> {
+    ) -> VMNLResult<(
+        Arc<GraphicsPipeline>,
+        Arc<GraphicsPipeline>,
+        GraphicsPipelineCreateInfo,
+    )> {
+        let template = Self::compile_2d_pipeline::<GpuVertex2D>(device, render_pass, shaders)?;
         Ok((
-            Self::create_graphics_pipeline(device, render_pass, shaders, BlendMode::Opaque)?,
-            Self::create_graphics_pipeline(device, render_pass, shaders, BlendMode::Alpha)?,
+            Self::create_2d_pipeline(device, template.clone(), ColorBlendConfig::opaque())?,
+            Self::create_2d_pipeline(device, template.clone(), ColorBlendConfig::legacy_alpha())?,
+            template,
         ))
     }
 
@@ -98,46 +104,11 @@ impl VMNLWindow {
         Self::load_shader_from_src(device, compiler, &source, kind, &input_file_name)
     }
 
-    /// Creates and configure a Vulkan graphics pipeline.
-    ///
-    /// Returns an `Arc<GraphicsPipeline>` representing the created graphics pipeline.
-    ///
-    /// # Arguments
-    /// - `device`: Logical Vulkan device.
-    /// - `render_pass`: Render pass the pipeline must be compatible with.
-    /// - `shaders`: Optional client shaders for the color-only path.
-    /// - `blend_mode`: Opaque or alpha blending for color-only draws.
-    ///
-    /// # Sources
-    /// <https://registry.khronos.org/vulkan/specs/1.3-extensions/html/chap9.html>
-    /// <https://docs.rs/vulkano/latest/vulkano/pipeline/graphics>/
-    pub(super) fn create_graphics_pipeline(
+    fn compile_2d_pipeline<T: VulkanoVertex>(
         device: &Arc<Device>,
         render_pass: &Arc<RenderPass>,
         shaders: &WindowShaders,
-        blend_mode: BlendMode,
-    ) -> VMNLResult<Arc<GraphicsPipeline>> {
-        let attachment = match blend_mode {
-            BlendMode::Opaque => ColorBlendAttachmentState::default(),
-            BlendMode::Alpha => ColorBlendAttachmentState {
-                blend: Some(AttachmentBlend::alpha()),
-                ..Default::default()
-            },
-        };
-        Self::create_2d_pipeline::<GpuVertex2D>(
-            device,
-            render_pass,
-            shaders,
-            ColorBlendState::with_attachment_states(1, attachment),
-        )
-    }
-
-    fn create_2d_pipeline<T: VulkanoVertex>(
-        device: &Arc<Device>,
-        render_pass: &Arc<RenderPass>,
-        shaders: &WindowShaders,
-        blend: ColorBlendState,
-    ) -> VMNLResult<Arc<GraphicsPipeline>> {
+    ) -> VMNLResult<GraphicsPipelineCreateInfo> {
         let compiler: shaderc::Compiler = shaderc::Compiler::new()
             .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanShaderCompilationFailed))?;
         let vs: Arc<ShaderModule> = match shaders.vertex.as_ref() {
@@ -206,44 +177,64 @@ impl VMNLWindow {
         let vertex_input_state: VertexInputState = T::per_vertex()
             .definition(&vs)
             .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanValidationFailed))?;
-        GraphicsPipeline::new(
-            device.clone(),
-            None,
-            GraphicsPipelineCreateInfo {
-                stages: stages.into_iter().collect(),
-                vertex_input_state: Some(vertex_input_state),
-                input_assembly_state: Some(InputAssemblyState::default()),
-                viewport_state: Some(ViewportState::default()),
-                dynamic_state: [DynamicState::Viewport].into_iter().collect(),
-                rasterization_state: Some(RasterizationState::default()),
-                multisample_state: Some(MultisampleState::default()),
-                depth_stencil_state: subpass
-                    .subpass_desc()
-                    .depth_stencil_attachment
-                    .as_ref()
-                    .map(|_| DepthStencilState::default()),
-                color_blend_state: Some(blend),
-                subpass: Some(subpass.into()),
-                ..GraphicsPipelineCreateInfo::layout(layout)
-            },
-        )
-        .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanPipelineCreationFailed))
+        Ok(GraphicsPipelineCreateInfo {
+            stages: stages.into_iter().collect(),
+            vertex_input_state: Some(vertex_input_state),
+            input_assembly_state: Some(InputAssemblyState::default()),
+            viewport_state: Some(ViewportState::default()),
+            dynamic_state: [DynamicState::Viewport].into_iter().collect(),
+            rasterization_state: Some(RasterizationState::default()),
+            multisample_state: Some(MultisampleState::default()),
+            depth_stencil_state: subpass
+                .subpass_desc()
+                .depth_stencil_attachment
+                .as_ref()
+                .map(|_| DepthStencilState::default()),
+            subpass: Some(subpass.into()),
+            ..GraphicsPipelineCreateInfo::layout(layout)
+        })
+    }
+
+    fn create_2d_pipeline(
+        device: &Arc<Device>,
+        mut info: GraphicsPipelineCreateInfo,
+        blend: ColorBlendConfig,
+    ) -> VMNLResult<Arc<GraphicsPipeline>> {
+        info.color_blend_state = Some(crate::raw::color_blend_state(blend));
+        GraphicsPipeline::new(device.clone(), None, info)
+            .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanPipelineCreationFailed))
     }
 }
 
 impl Window {
-    pub(crate) fn create_textured_2d_pipeline(
+    pub(crate) fn create_color_2d_blend_pipeline(
         &self,
         blend: ColorBlendConfig,
     ) -> VMNLResult<Arc<GraphicsPipeline>> {
-        VMNLWindow::create_2d_pipeline::<GpuTexturedVertex2D>(
+        let mut info = self.inner.handle.pipeline_2d_template.clone();
+        let subpass = Subpass::from(self.render_pass(), 0)
+            .ok_or_else(|| VMNLError::new(VMNLErrorKind::VulkanRenderPassCreationFailed))?;
+        info.subpass = Some(subpass.into());
+        VMNLWindow::create_2d_pipeline(&self.device(), info, blend)
+    }
+
+    pub(crate) fn create_textured_2d_pipeline(
+        &self,
+        blend: ColorBlendConfig,
+        coordinate_mode: SamplerCoordinateMode,
+    ) -> VMNLResult<Arc<GraphicsPipeline>> {
+        let fragment = match coordinate_mode {
+            SamplerCoordinateMode::Normalized => TEXTURED_FRAGMENT_SHADER,
+            SamplerCoordinateMode::Texel => TEXTURED_TEXEL_FRAGMENT_SHADER,
+        };
+        let info = VMNLWindow::compile_2d_pipeline::<GpuTexturedVertex2D>(
             &self.device(),
             &self.render_pass(),
             &WindowShaders {
                 vertex: Some(ShaderSource::Src(TEXTURED_VERTEX_SHADER.into())),
-                fragment: Some(ShaderSource::Src(TEXTURED_FRAGMENT_SHADER.into())),
+                fragment: Some(ShaderSource::Src(fragment.into())),
             },
-            crate::raw::color_blend_state(blend),
-        )
+        )?;
+        VMNLWindow::create_2d_pipeline(&self.device(), info, blend)
     }
 }

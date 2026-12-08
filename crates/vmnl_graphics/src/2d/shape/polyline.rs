@@ -6,11 +6,12 @@
 use super::{
     stroke::{tessellate_stroke, StrokeColors},
     validation::validate_positive_finite,
-    Shape, ShapeKind, Vector2f,
+    Shape, ShapeKind, TexturedShapeBuilder, Vector2f,
 };
 use crate::{
     common::{BufferMemoryPreference, Rgba},
     d2::{IndexedShapeBuilder, Vertex2D},
+    texture::{Texture2D, TextureView2D},
     Context, VMNLError, VMNLErrorKind, VMNLResult,
 };
 
@@ -305,21 +306,7 @@ impl PolylineBuilder {
     ///
     /// See [`build` in the shared example](Self#example).
     pub fn build(self, context: &Context) -> VMNLResult<Shape> {
-        validate_parameters(&self.options)?;
-        let colors: StrokeColors<'_> = match &self.options.color_mode {
-            PolylineColorMode::Uniform(color) => StrokeColors::Uniform(*color),
-            PolylineColorMode::Point(colors) => StrokeColors::Point(colors),
-            PolylineColorMode::Segment(colors) => StrokeColors::Segment(colors),
-        };
-        let (vertices, indices): (Vec<Vertex2D>, Vec<u32>) = tessellate_stroke(
-            &self.options.points,
-            self.options.width,
-            self.options.cap,
-            self.options.join,
-            self.options.miter_limit,
-            self.options.closed,
-            colors,
-        )?;
+        let (vertices, indices) = self.prepare_geometry()?;
         IndexedShapeBuilder::indexed_shape_with_kind(
             context,
             &vertices,
@@ -327,6 +314,67 @@ impl PolylineBuilder {
             self.options.buffer_memory_preference,
             ShapeKind::Polyline,
             "polyline",
+        )
+    }
+
+    /// Prepares a textured polyline using an explicit view.
+    ///
+    /// The CPU maps UVs from the generated mesh bounds. The caps and joins are included in those bounds.
+    ///
+    /// # Arguments
+    ///
+    /// - `view` supplies the texture view and its color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidState` for invalid polyline parameters, colors, or geometry.
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-textured-built-in-shapes).
+    pub fn textured(self, view: &TextureView2D) -> VMNLResult<TexturedShapeBuilder> {
+        let (vertices, indices) = self.prepare_geometry()?;
+        TexturedShapeBuilder::from_local_geometry(
+            &vertices,
+            indices,
+            view,
+            self.options.buffer_memory_preference,
+            std::convert::identity,
+        )
+    }
+
+    /// Prepares a textured polyline using a texture's default view.
+    ///
+    /// # Arguments
+    ///
+    /// - `texture` supplies its default view and declared color and alpha interpretation.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same geometry errors as [`Self::textured`].
+    ///
+    /// # Example
+    ///
+    /// See [the shared example](Shape#example-textured-built-in-shapes).
+    pub fn textured_from_texture(self, texture: &Texture2D) -> VMNLResult<TexturedShapeBuilder> {
+        self.textured(&texture.view())
+    }
+
+    fn prepare_geometry(&self) -> VMNLResult<(Vec<Vertex2D>, Vec<u32>)> {
+        validate_parameters(&self.options)?;
+        let colors: StrokeColors<'_> = match &self.options.color_mode {
+            PolylineColorMode::Uniform(color) => StrokeColors::Uniform(*color),
+            PolylineColorMode::Point(colors) => StrokeColors::Point(colors),
+            PolylineColorMode::Segment(colors) => StrokeColors::Segment(colors),
+        };
+        tessellate_stroke(
+            &self.options.points,
+            self.options.width,
+            self.options.cap,
+            self.options.join,
+            self.options.miter_limit,
+            self.options.closed,
+            colors,
         )
     }
 }

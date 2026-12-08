@@ -1064,6 +1064,27 @@ On a reported UNORM attachment with the same presentation space, it checks
 `UnsupportedManagedColorTarget` and submits the color-only and raw draws together. It prints the
 resolved pair for each submission and reports when the surface offers no compatible pair.
 
+The managed blend readback in `crates/vmnl_graphics/src/window/render/mod.rs` compares
+color-only and textured defaults on a transparent sRGB target. Source alpha 128 gives
+a stored alpha of 64 with the historical color-only blend and 128 with textured
+source-over. Both paths also sample the same expected output with explicit constant
+RGB blend factors. The test checks window ownership and restores automatic blending.
+The custom 2D shader tests submit with both automatic and explicit blending.
+
+The managed indexed texture readback in `crates/vmnl_graphics/src/window/render/mod.rs`
+draws the whole view and a transformed sub-region of the same texture in one frame.
+Normalized and texel sampling both read the magenta and cyan texels centered at
+`(3.5, 0.5)` and `(3.5, 1.5)` in the view. The test verifies that a region outside
+the view and an opaque texture paired with a transparent texel-sampler border fail
+at build time.
+
+The textured rectangle test in the same module reads all four texture colors both upright
+and after a 90-degree clockwise rotation of a non-square rectangle. The built-in shape
+readbacks check sampled colors in a rotated rounded rectangle, a ring, a filled ellipse and
+a sector, including transparent pixels at a rounded corner and within the ring hole.
+They also cover a triangle, a concave polygon, a round-capped line and a round-joined
+polyline. Samples outside each mesh check that texture selection preserves its coverage.
+
 `tests/gpu/tests/texture.rs` exercises upload-ticket reuse, shared view storage, exact transfer
 usage rejection, and default sampler creation through the public API. Private ignored GPU tests in
 `crates/vmnl_graphics/src/texture/gpu.rs` read back exact texels for padded top-left and

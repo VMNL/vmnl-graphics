@@ -96,11 +96,12 @@ impl ColorBlendOperation {
     }
 }
 
-/// Complete color and alpha blend state for a raw pipeline's color attachment.
+/// Complete color and alpha blend state for a pipeline's color attachment.
 ///
 /// The default disables blending. Presets are editable values; use the `with_*`
 /// methods to replace any part before passing the configuration to
-/// `raw::PipelineSpec::color_blend`.
+/// `raw::PipelineSpec::color_blend`, [`crate::d2::Shape::set_color_blend`] or
+/// [`crate::d2::TexturedShapeBuilder::color_blend`].
 ///
 /// # Example
 ///

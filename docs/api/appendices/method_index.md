@@ -538,6 +538,8 @@
 | `vmnl_graphics::d2::LineBuilder` | `build` | [LineBuilder](../reference/d2/shapes/line_builder.md) | [`build`](../../../target/doc/vmnl_graphics/d2/struct.LineBuilder.html#method.build) |
 | `vmnl_graphics::d2::LineBuilder` | `cap` | [LineBuilder](../reference/d2/shapes/line_builder.md) | [`cap`](../../../target/doc/vmnl_graphics/d2/struct.LineBuilder.html#method.cap) |
 | `vmnl_graphics::d2::LineBuilder` | `color` | [LineBuilder](../reference/d2/shapes/line_builder.md) | [`color`](../../../target/doc/vmnl_graphics/d2/struct.LineBuilder.html#method.color) |
+| `vmnl_graphics::d2::LineBuilder` | `textured` | [LineBuilder](../reference/d2/shapes/line_builder.md) | [`textured`](../../../target/doc/vmnl_graphics/d2/struct.LineBuilder.html#method.textured) |
+| `vmnl_graphics::d2::LineBuilder` | `textured_from_texture` | [LineBuilder](../reference/d2/shapes/line_builder.md) | [`textured_from_texture`](../../../target/doc/vmnl_graphics/d2/struct.LineBuilder.html#method.textured_from_texture) |
 | `vmnl_graphics::d2::LineBuilder` | `width` | [LineBuilder](../reference/d2/shapes/line_builder.md) | [`width`](../../../target/doc/vmnl_graphics/d2/struct.LineBuilder.html#method.width) |
 | `vmnl_graphics::d2::LineCap` | `clone` | [LineCap](../reference/d2/shapes/line_cap.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/enum.LineCap.html#method.clone) |
 | `vmnl_graphics::d2::LineCap` | `default` | [LineCap](../reference/d2/shapes/line_cap.md) | [`default`](../../../target/doc/vmnl_graphics/d2/enum.LineCap.html#method.default) |
@@ -552,6 +554,8 @@
 | `vmnl_graphics::d2::PolygonBuilder` | `buffer_memory_preference` | [PolygonBuilder](../reference/d2/shapes/polygon_builder.md) | [`buffer_memory_preference`](../../../target/doc/vmnl_graphics/d2/struct.PolygonBuilder.html#method.buffer_memory_preference) |
 | `vmnl_graphics::d2::PolygonBuilder` | `build` | [PolygonBuilder](../reference/d2/shapes/polygon_builder.md) | [`build`](../../../target/doc/vmnl_graphics/d2/struct.PolygonBuilder.html#method.build) |
 | `vmnl_graphics::d2::PolygonBuilder` | `color` | [PolygonBuilder](../reference/d2/shapes/polygon_builder.md) | [`color`](../../../target/doc/vmnl_graphics/d2/struct.PolygonBuilder.html#method.color) |
+| `vmnl_graphics::d2::PolygonBuilder` | `textured` | [PolygonBuilder](../reference/d2/shapes/polygon_builder.md) | [`textured`](../../../target/doc/vmnl_graphics/d2/struct.PolygonBuilder.html#method.textured) |
+| `vmnl_graphics::d2::PolygonBuilder` | `textured_from_texture` | [PolygonBuilder](../reference/d2/shapes/polygon_builder.md) | [`textured_from_texture`](../../../target/doc/vmnl_graphics/d2/struct.PolygonBuilder.html#method.textured_from_texture) |
 | `vmnl_graphics::d2::PolygonBuilder` | `vertex_colors` | [PolygonBuilder](../reference/d2/shapes/polygon_builder.md) | [`vertex_colors`](../../../target/doc/vmnl_graphics/d2/struct.PolygonBuilder.html#method.vertex_colors) |
 | `vmnl_graphics::d2::PolylineBuilder` | `buffer_memory_preference` | [PolylineBuilder](../reference/d2/shapes/polyline_builder.md) | [`buffer_memory_preference`](../../../target/doc/vmnl_graphics/d2/struct.PolylineBuilder.html#method.buffer_memory_preference) |
 | `vmnl_graphics::d2::PolylineBuilder` | `build` | [PolylineBuilder](../reference/d2/shapes/polyline_builder.md) | [`build`](../../../target/doc/vmnl_graphics/d2/struct.PolylineBuilder.html#method.build) |
@@ -562,6 +566,8 @@
 | `vmnl_graphics::d2::PolylineBuilder` | `miter_limit` | [PolylineBuilder](../reference/d2/shapes/polyline_builder.md) | [`miter_limit`](../../../target/doc/vmnl_graphics/d2/struct.PolylineBuilder.html#method.miter_limit) |
 | `vmnl_graphics::d2::PolylineBuilder` | `point_colors` | [PolylineBuilder](../reference/d2/shapes/polyline_builder.md) | [`point_colors`](../../../target/doc/vmnl_graphics/d2/struct.PolylineBuilder.html#method.point_colors) |
 | `vmnl_graphics::d2::PolylineBuilder` | `segment_colors` | [PolylineBuilder](../reference/d2/shapes/polyline_builder.md) | [`segment_colors`](../../../target/doc/vmnl_graphics/d2/struct.PolylineBuilder.html#method.segment_colors) |
+| `vmnl_graphics::d2::PolylineBuilder` | `textured` | [PolylineBuilder](../reference/d2/shapes/polyline_builder.md) | [`textured`](../../../target/doc/vmnl_graphics/d2/struct.PolylineBuilder.html#method.textured) |
+| `vmnl_graphics::d2::PolylineBuilder` | `textured_from_texture` | [PolylineBuilder](../reference/d2/shapes/polyline_builder.md) | [`textured_from_texture`](../../../target/doc/vmnl_graphics/d2/struct.PolylineBuilder.html#method.textured_from_texture) |
 | `vmnl_graphics::d2::PolylineBuilder` | `width` | [PolylineBuilder](../reference/d2/shapes/polyline_builder.md) | [`width`](../../../target/doc/vmnl_graphics/d2/struct.PolylineBuilder.html#method.width) |
 | `vmnl_graphics::d2::RectBuilder` | `anchor` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`anchor`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.anchor) |
 | `vmnl_graphics::d2::RectBuilder` | `buffer_memory_preference` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`buffer_memory_preference`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.buffer_memory_preference) |
@@ -573,39 +579,65 @@
 | `vmnl_graphics::d2::RectBuilder` | `origin` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`origin`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.origin) |
 | `vmnl_graphics::d2::RectBuilder` | `position` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`position`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.position) |
 | `vmnl_graphics::d2::RectBuilder` | `rotation` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`rotation`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.rotation) |
+| `vmnl_graphics::d2::RectBuilder` | `textured` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`textured`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.textured) |
+| `vmnl_graphics::d2::RectBuilder` | `textured_from_texture` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [`textured_from_texture`](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html#method.textured_from_texture) |
 | `vmnl_graphics::d2::RenderItem2D` | `clone` | [RenderItem2D](../reference/d2/render_item_2d.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/struct.RenderItem2D.html#method.clone) |
 | `vmnl_graphics::d2::Shape` | `as_ref` | [Shape](../reference/d2/shapes/shape.md) | [`as_ref`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.as_ref) |
 | `vmnl_graphics::d2::Shape` | `circle` | [Shape](../reference/d2/shapes/shape.md) | [`circle`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.circle) |
+| `vmnl_graphics::d2::Shape` | `clear_color_blend` | [Shape](../reference/d2/shapes/shape.md) | [`clear_color_blend`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.clear_color_blend) |
+| `vmnl_graphics::d2::Shape` | `color_blend_config` | [Shape](../reference/d2/shapes/shape.md) | [`color_blend_config`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.color_blend_config) |
 | `vmnl_graphics::d2::Shape` | `drop` | [Shape](../reference/d2/shapes/shape.md) | [`drop`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.drop) |
 | `vmnl_graphics::d2::Shape` | `indexed` | [Shape](../reference/d2/shapes/shape.md) | [`indexed`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.indexed) |
 | `vmnl_graphics::d2::Shape` | `indexed_textured` | [Shape](../reference/d2/shapes/shape.md) | [`indexed_textured`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.indexed_textured) |
+| `vmnl_graphics::d2::Shape` | `indexed_textured_from_texture` | [Shape](../reference/d2/shapes/shape.md) | [`indexed_textured_from_texture`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.indexed_textured_from_texture) |
 | `vmnl_graphics::d2::Shape` | `line` | [Shape](../reference/d2/shapes/shape.md) | [`line`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.line) |
 | `vmnl_graphics::d2::Shape` | `polygon` | [Shape](../reference/d2/shapes/shape.md) | [`polygon`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.polygon) |
 | `vmnl_graphics::d2::Shape` | `polygon_from_vertices` | [Shape](../reference/d2/shapes/shape.md) | [`polygon_from_vertices`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.polygon_from_vertices) |
 | `vmnl_graphics::d2::Shape` | `polyline` | [Shape](../reference/d2/shapes/shape.md) | [`polyline`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.polyline) |
 | `vmnl_graphics::d2::Shape` | `rect` | [Shape](../reference/d2/shapes/shape.md) | [`rect`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.rect) |
 | `vmnl_graphics::d2::Shape` | `render_item_2d` | [Shape](../reference/d2/shapes/shape.md) | [`render_item_2d`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.render_item_2d) |
+| `vmnl_graphics::d2::Shape` | `set_color_blend` | [Shape](../reference/d2/shapes/shape.md) | [`set_color_blend`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.set_color_blend) |
 | `vmnl_graphics::d2::Shape` | `triangle` | [Shape](../reference/d2/shapes/shape.md) | [`triangle`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.triangle) |
 | `vmnl_graphics::d2::Shape` | `triangle_from_vertices` | [Shape](../reference/d2/shapes/shape.md) | [`triangle_from_vertices`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.triangle_from_vertices) |
 | `vmnl_graphics::d2::TexturedShape` | `color_blend_config` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`color_blend_config`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.color_blend_config) |
 | `vmnl_graphics::d2::TexturedShape` | `modulation_encoding` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`modulation_encoding`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.modulation_encoding) |
 | `vmnl_graphics::d2::TexturedShape` | `render_item_2d` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`render_item_2d`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.render_item_2d) |
+| `vmnl_graphics::d2::TexturedShape` | `requested_texture_region` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`requested_texture_region`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.requested_texture_region) |
 | `vmnl_graphics::d2::TexturedShape` | `sampler_config` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`sampler_config`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.sampler_config) |
+| `vmnl_graphics::d2::TexturedShape` | `texture_region` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`texture_region`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.texture_region) |
 | `vmnl_graphics::d2::TexturedShape` | `tint` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`tint`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.tint) |
+| `vmnl_graphics::d2::TexturedShape` | `uv_transform` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`uv_transform`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.uv_transform) |
 | `vmnl_graphics::d2::TexturedShape` | `view` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`view`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.view) |
 | `vmnl_graphics::d2::TexturedShapeBuilder` | `buffer_memory_preference` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`buffer_memory_preference`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.buffer_memory_preference) |
 | `vmnl_graphics::d2::TexturedShapeBuilder` | `build` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`build`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.build) |
 | `vmnl_graphics::d2::TexturedShapeBuilder` | `color_blend` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`color_blend`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.color_blend) |
 | `vmnl_graphics::d2::TexturedShapeBuilder` | `modulation_encoding` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`modulation_encoding`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.modulation_encoding) |
 | `vmnl_graphics::d2::TexturedShapeBuilder` | `sampler` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`sampler`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.sampler) |
+| `vmnl_graphics::d2::TexturedShapeBuilder` | `texture_region` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`texture_region`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.texture_region) |
 | `vmnl_graphics::d2::TexturedShapeBuilder` | `tint` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`tint`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.tint) |
+| `vmnl_graphics::d2::TexturedShapeBuilder` | `uv_transform` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`uv_transform`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.uv_transform) |
 | `vmnl_graphics::d2::TexturedVertex2D` | `clone` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/struct.TexturedVertex2D.html#method.clone) |
 | `vmnl_graphics::d2::TexturedVertex2D` | `eq` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`eq`](../../../target/doc/vmnl_graphics/d2/struct.TexturedVertex2D.html#method.eq) |
 | `vmnl_graphics::d2::TexturedVertex2D` | `fmt` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`fmt`](../../../target/doc/vmnl_graphics/d2/struct.TexturedVertex2D.html#method.fmt) |
 | `vmnl_graphics::d2::TriangleBuilder` | `buffer_memory_preference` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`buffer_memory_preference`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.buffer_memory_preference) |
 | `vmnl_graphics::d2::TriangleBuilder` | `build` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`build`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.build) |
 | `vmnl_graphics::d2::TriangleBuilder` | `color` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`color`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.color) |
+| `vmnl_graphics::d2::TriangleBuilder` | `textured` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`textured`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.textured) |
+| `vmnl_graphics::d2::TriangleBuilder` | `textured_from_texture` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`textured_from_texture`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.textured_from_texture) |
 | `vmnl_graphics::d2::TriangleBuilder` | `vertex_colors` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`vertex_colors`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.vertex_colors) |
+| `vmnl_graphics::d2::UvMapping` | `clone` | [UV mapping](../reference/d2/uv_mapping.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html#method.clone) |
+| `vmnl_graphics::d2::UvMapping` | `default` | [UV mapping](../reference/d2/uv_mapping.md) | [`default`](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html#method.default) |
+| `vmnl_graphics::d2::UvMapping` | `eq` | [UV mapping](../reference/d2/uv_mapping.md) | [`eq`](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html#method.eq) |
+| `vmnl_graphics::d2::UvMapping` | `fmt` | [UV mapping](../reference/d2/uv_mapping.md) | [`fmt`](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html#method.fmt) |
+| `vmnl_graphics::d2::UvMapping` | `map_positions` | [UV mapping](../reference/d2/uv_mapping.md) | [`map_positions`](../../../target/doc/vmnl_graphics/d2/enum.UvMapping.html#method.map_positions) |
+| `vmnl_graphics::d2::UvTransform` | `clone` | [UV mapping](../reference/d2/uv_mapping.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.clone) |
+| `vmnl_graphics::d2::UvTransform` | `default` | [UV mapping](../reference/d2/uv_mapping.md) | [`default`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.default) |
+| `vmnl_graphics::d2::UvTransform` | `eq` | [UV mapping](../reference/d2/uv_mapping.md) | [`eq`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.eq) |
+| `vmnl_graphics::d2::UvTransform` | `fmt` | [UV mapping](../reference/d2/uv_mapping.md) | [`fmt`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.fmt) |
+| `vmnl_graphics::d2::UvTransform` | `map_to_view` | [UV mapping](../reference/d2/uv_mapping.md) | [`map_to_view`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.map_to_view) |
+| `vmnl_graphics::d2::UvTransform` | `new` | [UV mapping](../reference/d2/uv_mapping.md) | [`new`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.new) |
+| `vmnl_graphics::d2::UvTransform` | `offset` | [UV mapping](../reference/d2/uv_mapping.md) | [`offset`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.offset) |
+| `vmnl_graphics::d2::UvTransform` | `scale` | [UV mapping](../reference/d2/uv_mapping.md) | [`scale`](../../../target/doc/vmnl_graphics/d2/struct.UvTransform.html#method.scale) |
 | `vmnl_graphics::d2::Vector2f` | `add` | [Vector2f](../reference/d2/vector_2f.md) | [`add`](../../../target/doc/vmnl_graphics/d2/struct.Vector2f.html#method.add) |
 | `vmnl_graphics::d2::Vector2f` | `add_assign` | [Vector2f](../reference/d2/vector_2f.md) | [`add_assign`](../../../target/doc/vmnl_graphics/d2/struct.Vector2f.html#method.add_assign) |
 | `vmnl_graphics::d2::Vector2f` | `clone` | [Vector2f](../reference/d2/vector_2f.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/struct.Vector2f.html#method.clone) |

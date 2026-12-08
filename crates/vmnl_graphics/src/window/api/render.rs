@@ -88,6 +88,7 @@ impl<'w, 'g> FrameRenderer<'w, 'g> {
     /// Each item must implement [`Drawable2D`]. The pass is rendered in the
     /// same logical order as it was added when [`FrameRenderer::submit`] runs.
     /// Indexed textured shapes use their managed shaders and must belong to this window.
+    /// Color-only shapes with an explicit blend pipeline must also belong to this window.
     /// A pass can combine drawable types by using `&dyn Drawable2D` references.
     ///
     /// # Arguments

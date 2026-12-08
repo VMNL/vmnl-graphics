@@ -7,7 +7,9 @@ use std::path::PathBuf;
 
 use vmnl_gpu_tests::gpu_test_guard;
 use vmnl_graphics::{
-    common::Rgba, d2::Shape, Context, ShaderSource, VMNLError, VMNLErrorKind, VMNLResult, Window,
+    common::{ColorBlendConfig, Rgba},
+    d2::Shape,
+    Context, ShaderSource, VMNLError, VMNLErrorKind, VMNLResult, Window,
 };
 
 const INLINE_VERT: &str = include_str!("../fixtures/color2d.vert");
@@ -20,10 +22,12 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn submit_rectangle(window: &mut Window, context: &Context) -> VMNLResult<()> {
-    let rectangle = Shape::rect(180.0, 120.0)
+    let mut rectangle = Shape::rect(180.0, 120.0)
         .position(100.0, 120.0)
         .color(Rgba::rgba(255, 128, 64, 220))
         .build(context)?;
+    window.render().draw2d([&rectangle]).submit()?;
+    rectangle.set_color_blend(window, ColorBlendConfig::straight_alpha())?;
     window.render().draw2d([&rectangle]).submit()
 }
 

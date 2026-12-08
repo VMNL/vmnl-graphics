@@ -68,7 +68,11 @@ pub(crate) const TEXTURED_VERTEX_SHADER: &str = r"
     }
 ";
 
-pub(crate) const TEXTURED_FRAGMENT_SHADER: &str = r"
+// Keep each module's sampling instruction compatible with the bound sampler.
+macro_rules! textured_fragment_shader {
+    ($sample:literal) => {
+        concat!(
+            r"
     #version 460
 
     layout(push_constant) uniform TexturedDraw {
@@ -82,7 +86,9 @@ pub(crate) const TEXTURED_FRAGMENT_SHADER: &str = r"
     layout(location = 0) out vec4 color;
 
     void main() {
-        vec4 sample_color = texture(source_texture, uv);
+        vec4 sample_color = ",
+            $sample,
+            r";
         // 0 is straight, 1 is premultiplied, 2 is opaque.
         vec3 rgb = sample_color.rgb * modulation.rgb;
         if (draw.alpha_mode == 1) {
@@ -91,4 +97,12 @@ pub(crate) const TEXTURED_FRAGMENT_SHADER: &str = r"
         float source_alpha = draw.alpha_mode == 2 ? 1.0 : sample_color.a;
         color = vec4(rgb, source_alpha * modulation.a);
     }
-";
+"
+        )
+    };
+}
+
+pub(crate) const TEXTURED_FRAGMENT_SHADER: &str =
+    textured_fragment_shader!("texture(source_texture, uv)");
+pub(crate) const TEXTURED_TEXEL_FRAGMENT_SHADER: &str =
+    textured_fragment_shader!("textureLod(source_texture, uv, 0.0)");

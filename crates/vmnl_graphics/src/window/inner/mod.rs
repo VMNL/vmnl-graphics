@@ -108,7 +108,7 @@ impl VMNLWindow {
             &vmnl_instance.memory_allocator,
             options.render_target,
         )?;
-        let (pipeline_2d_opaque, pipeline_2d_alpha) =
+        let (pipeline_2d_opaque, pipeline_2d_alpha, pipeline_2d_template) =
             Self::create_2d_pipelines(&vmnl_instance.device, &render_pass, &options.shaders)?;
         let previous_frame_end: Option<Box<dyn GpuFuture + Send + Sync>> =
             Some(sync::now(vmnl_instance.device.clone()).boxed_send_sync());
@@ -132,6 +132,7 @@ impl VMNLWindow {
                 render_pass,
                 pipeline_2d_opaque,
                 pipeline_2d_alpha,
+                pipeline_2d_template,
                 previous_frame_end,
                 previous_frame_uploads: Vec::new(),
                 #[cfg(test)]
