@@ -97,6 +97,8 @@ of interpolated vertex color and tint, the shader emits:
 A `color_blend` override changes the blend state while keeping the selected shader
 output representation. A transparent sampler border requires an alpha-bearing
 interpretation like `Straight` or `Premultiplied`.
+For color-only draws, use [`Shape::set_color_blend`](shapes/shape.md#public-api) with
+the same `ColorBlendConfig` type.
 
 For destination RGB `D` and shader output `S`, the default straight blend computes
 `S.rgb × S.a + D.rgb × (1 − S.a)`. The premultiplied blend computes

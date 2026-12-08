@@ -203,6 +203,7 @@ impl IndexedShapeBuilder {
         Ok(Shape {
             kind,
             blend_mode: Shape::blend_mode_from_vertices(vertices),
+            blend_override: None,
             geometry: GpuGeometry {
                 vertex_count,
                 index_count,

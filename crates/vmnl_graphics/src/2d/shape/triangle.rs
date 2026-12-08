@@ -324,6 +324,7 @@ impl TriangleBuilder {
         Ok(Shape {
             kind: RawVertices,
             blend_mode: Shape::blend_mode_from_vertices(&vertices),
+            blend_override: None,
             geometry: GpuGeometry {
                 vertex_count: 3,
                 index_count: 0,

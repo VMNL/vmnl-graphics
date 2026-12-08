@@ -601,12 +601,15 @@ impl !core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::RenderItem2D
 pub struct vmnl_graphics::d2::Shape
 impl vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::circle(f32) -> vmnl_graphics::d2::shape::circle::CircleBuilder
+pub fn vmnl_graphics::d2::Shape::clear_color_blend(&mut self)
+pub fn vmnl_graphics::d2::Shape::color_blend_config(&self) -> vmnl_graphics::common::ColorBlendConfig
 pub fn vmnl_graphics::d2::Shape::indexed<V, I>(V, I) -> vmnl_graphics::d2::IndexedShapeBuilder where V: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vertex2D>>, I: core::convert::Into<alloc::vec::Vec<u32>>
 pub fn vmnl_graphics::d2::Shape::line(vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::d2::LineBuilder
 pub fn vmnl_graphics::d2::Shape::polygon<P>(P) -> vmnl_graphics::d2::PolygonBuilder where P: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vector2f>>
 pub fn vmnl_graphics::d2::Shape::polygon_from_vertices<V>(V) -> vmnl_graphics::d2::PolygonBuilder where V: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vertex2D>>
 pub fn vmnl_graphics::d2::Shape::polyline<P>(P) -> vmnl_graphics::d2::PolylineBuilder where P: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vector2f>>
 pub fn vmnl_graphics::d2::Shape::rect(f32, f32) -> vmnl_graphics::d2::RectBuilder
+pub fn vmnl_graphics::d2::Shape::set_color_blend(&mut self, &vmnl_graphics::Window, vmnl_graphics::common::ColorBlendConfig) -> vmnl_graphics::VMNLResult<()>
 pub fn vmnl_graphics::d2::Shape::triangle(vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::d2::TriangleBuilder
 pub fn vmnl_graphics::d2::Shape::triangle_from_vertices([vmnl_graphics::d2::Vertex2D; 3]) -> vmnl_graphics::d2::TriangleBuilder
 impl vmnl_graphics::d2::Shape

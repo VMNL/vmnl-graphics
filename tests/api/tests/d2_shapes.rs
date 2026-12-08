@@ -4,14 +4,14 @@
 //! Headless public API coverage for 2D shapes and UV mapping.
 
 use vmnl_graphics::{
-    common::{BufferMemoryPreference, Rgba},
+    common::{BufferMemoryPreference, ColorBlendConfig, Rgba},
     d2::{
         Anchor, CornerRadii, IndexedShapeBuilder, LineBuilder, LineCap, LineJoin, PolygonBuilder,
         PolylineBuilder, RectBuilder, Shape, TexturedShapeBuilder, TexturedVertex2D,
         TriangleBuilder, UvMapping, UvTransform, Vector2f, Vertex2D,
     },
     texture::{PixelRect, SamplerCoordinateMode, Texture2D, TextureView2D},
-    Context, VMNLErrorKind, VMNLResult,
+    Context, VMNLErrorKind, VMNLResult, Window,
 };
 
 fn point(x: f32, y: f32) -> Vector2f {
@@ -65,6 +65,15 @@ fn textured_shape_sources_expose_the_same_builder() {
         TexturedShapeBuilder::texture_region;
     let _: fn(TexturedShapeBuilder, UvTransform) -> TexturedShapeBuilder =
         TexturedShapeBuilder::uv_transform;
+}
+
+#[test]
+fn shape_color_blend_api_exposes_shared_configuration() {
+    let _: fn(&mut Shape, &Window, ColorBlendConfig) -> VMNLResult<()> = Shape::set_color_blend;
+    let _: fn(&Shape) -> ColorBlendConfig = Shape::color_blend_config;
+    let _: fn(&mut Shape) = Shape::clear_color_blend;
+    let _: fn(TexturedShapeBuilder, ColorBlendConfig) -> TexturedShapeBuilder =
+        TexturedShapeBuilder::color_blend;
 }
 
 #[test]

@@ -584,6 +584,8 @@
 | `vmnl_graphics::d2::RenderItem2D` | `clone` | [RenderItem2D](../reference/d2/render_item_2d.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/struct.RenderItem2D.html#method.clone) |
 | `vmnl_graphics::d2::Shape` | `as_ref` | [Shape](../reference/d2/shapes/shape.md) | [`as_ref`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.as_ref) |
 | `vmnl_graphics::d2::Shape` | `circle` | [Shape](../reference/d2/shapes/shape.md) | [`circle`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.circle) |
+| `vmnl_graphics::d2::Shape` | `clear_color_blend` | [Shape](../reference/d2/shapes/shape.md) | [`clear_color_blend`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.clear_color_blend) |
+| `vmnl_graphics::d2::Shape` | `color_blend_config` | [Shape](../reference/d2/shapes/shape.md) | [`color_blend_config`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.color_blend_config) |
 | `vmnl_graphics::d2::Shape` | `drop` | [Shape](../reference/d2/shapes/shape.md) | [`drop`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.drop) |
 | `vmnl_graphics::d2::Shape` | `indexed` | [Shape](../reference/d2/shapes/shape.md) | [`indexed`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.indexed) |
 | `vmnl_graphics::d2::Shape` | `indexed_textured` | [Shape](../reference/d2/shapes/shape.md) | [`indexed_textured`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.indexed_textured) |
@@ -594,6 +596,7 @@
 | `vmnl_graphics::d2::Shape` | `polyline` | [Shape](../reference/d2/shapes/shape.md) | [`polyline`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.polyline) |
 | `vmnl_graphics::d2::Shape` | `rect` | [Shape](../reference/d2/shapes/shape.md) | [`rect`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.rect) |
 | `vmnl_graphics::d2::Shape` | `render_item_2d` | [Shape](../reference/d2/shapes/shape.md) | [`render_item_2d`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.render_item_2d) |
+| `vmnl_graphics::d2::Shape` | `set_color_blend` | [Shape](../reference/d2/shapes/shape.md) | [`set_color_blend`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.set_color_blend) |
 | `vmnl_graphics::d2::Shape` | `triangle` | [Shape](../reference/d2/shapes/shape.md) | [`triangle`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.triangle) |
 | `vmnl_graphics::d2::Shape` | `triangle_from_vertices` | [Shape](../reference/d2/shapes/shape.md) | [`triangle_from_vertices`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.triangle_from_vertices) |
 | `vmnl_graphics::d2::TexturedShape` | `color_blend_config` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`color_blend_config`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.color_blend_config) |

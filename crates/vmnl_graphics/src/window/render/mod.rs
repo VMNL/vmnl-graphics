@@ -17,7 +17,8 @@ use crate::window::{inner::VMNLWindow, RenderMode};
 use crate::{VMNLError, VMNLErrorKind, VMNLResult};
 use std::sync::Arc;
 use vulkano::{
-    command_buffer::PrimaryAutoCommandBuffer, swapchain::SwapchainAcquireFuture, sync::GpuFuture,
+    command_buffer::PrimaryAutoCommandBuffer, pipeline::GraphicsPipeline,
+    swapchain::SwapchainAcquireFuture, sync::GpuFuture,
 };
 
 pub(crate) enum RenderPassCommand {
@@ -32,17 +33,30 @@ fn raw_draw_items(commands: &[RenderPassCommand]) -> impl Iterator<Item = &Rende
     })
 }
 
-fn textured_draw_items(commands: &[RenderPassCommand]) -> impl Iterator<Item = &TexturedDraw> {
+fn draw_2d_items(commands: &[RenderPassCommand]) -> impl Iterator<Item = &Draw2D> {
     commands
         .iter()
         .flat_map(|command| match command {
             RenderPassCommand::D2 { items } => items.as_slice(),
             RenderPassCommand::Raw { .. } => &[],
         })
-        .filter_map(|item| match &item.draw {
-            Draw2D::Textured(draw) => Some(draw.as_ref()),
-            Draw2D::Color(_) => None,
-        })
+        .map(|item| &item.draw)
+}
+
+fn textured_draw_items(commands: &[RenderPassCommand]) -> impl Iterator<Item = &TexturedDraw> {
+    draw_2d_items(commands).filter_map(|draw| match draw {
+        Draw2D::Textured(draw) => Some(draw.as_ref()),
+        Draw2D::Color(_) => None,
+    })
+}
+
+fn color_blend_pipelines(
+    commands: &[RenderPassCommand],
+) -> impl Iterator<Item = &Arc<GraphicsPipeline>> {
+    draw_2d_items(commands).filter_map(|draw| match draw {
+        Draw2D::Color(draw) => draw.blend_pipeline.as_ref(),
+        Draw2D::Textured(_) => None,
+    })
 }
 
 fn prepare_texture_uploads(
@@ -774,6 +788,100 @@ mod tests {
             return Ok(None);
         };
         Ok(Some((window, image)))
+    }
+
+    #[test]
+    #[ignore = "Requires Vulkan + GLFW display and a native sRGB target."]
+    fn managed_shapes_apply_explicit_color_blend_and_preserve_defaults() -> VMNLResult<()> {
+        use crate::d2::{Drawable2D, Shape};
+
+        let _guard = crate::test_support::gpu_test_guard();
+        let context = Context::new()?;
+        let Some((mut window, target)) = managed_color_readback_target(&context)? else {
+            return Ok(());
+        };
+        let pixels = [255, 255, 255, 128];
+        let source = PixelSource::new(1, 1, TextureFormat::Rgba8Srgb, &pixels)?
+            .with_alpha_mode(AlphaMode::Straight);
+        let texture = Texture2D::from_pixels(&context, source).build()?;
+        let color_default = Shape::rect(1.0, 1.0).color(pixels).build(&context)?;
+        let mut color_explicit = Shape::rect(1.0, 1.0)
+            .position(1.0, 0.0)
+            .color(pixels)
+            .build(&context)?;
+        let textured_default = Shape::rect(1.0, 1.0)
+            .position(0.0, 1.0)
+            .textured_from_texture(&texture)?
+            .build(&window)?;
+        let blend = ColorBlendConfig::straight_alpha()
+            .with_color_blend(
+                ColorBlendFactor::ConstantColor,
+                ColorBlendFactor::Zero,
+                ColorBlendOperation::Add,
+            )
+            .with_blend_constants([0.25; 4]);
+        color_explicit.set_color_blend(&window, blend)?;
+        let textured_explicit = Shape::rect(1.0, 1.0)
+            .position(1.0, 1.0)
+            .textured_from_texture(&texture)?
+            .color_blend(blend)
+            .build(&window)?;
+        assert_eq!(
+            color_default.color_blend_config(),
+            ColorBlendConfig::legacy_alpha()
+        );
+        assert_eq!(
+            textured_default.color_blend_config(),
+            ColorBlendConfig::straight_alpha()
+        );
+        assert_eq!(color_explicit.color_blend_config(), blend);
+        assert_eq!(textured_explicit.color_blend_config(), blend);
+
+        window
+            .render()
+            .draw2d::<dyn Drawable2D, 4>([
+                &color_default,
+                &color_explicit,
+                &textured_default,
+                &textured_explicit,
+            ])
+            .submit()?;
+        let row = usize::try_from(window.inner.handle.swapchain.image_extent()[0])
+            .expect("width should fit usize")
+            * 4;
+        let format = target.format();
+        let readback = readback_first_2x2(&mut window, target);
+        // On a transparent target, the legacy alpha is As². Source-over keeps As.
+        // The explicit blend writes quarter-intensity linear RGB (about 137 in sRGB).
+        for (offset, expected) in [
+            (0, [188, 188, 188, 64]),
+            (4, [137, 137, 137, 128]),
+            (row, [188, 188, 188, 128]),
+            (row + 4, [137, 137, 137, 128]),
+        ] {
+            let actual = &readback[offset..offset + 4];
+            assert!(
+                actual
+                    .iter()
+                    .zip(expected)
+                    .all(|(value, expected)| value.abs_diff(expected) <= 2),
+                "expected {expected:?} within two codes at byte {offset}, got {actual:?}",
+            );
+        }
+
+        let mut other_window = Window::builder().build(&context)?;
+        assert_invalid_state_contains(
+            other_window.render().draw2d([&color_explicit]).submit(),
+            "shape with explicit color blend must be drawn on its originating window",
+        );
+        color_explicit.clear_color_blend();
+        assert_eq!(
+            color_explicit.color_blend_config(),
+            ColorBlendConfig::legacy_alpha()
+        );
+        other_window.render().draw2d([&color_explicit]).submit()?;
+        log::info!("verified automatic and explicit 2D blends on {format:?}");
+        Ok(())
     }
 
     #[test]

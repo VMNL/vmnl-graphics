@@ -22,6 +22,8 @@ Notable user-facing changes are recorded here.
   Rectangles, circles, ellipses, sectors, triangles, polygons and strokes can use
   the same builder with UVs generated from their mesh bounds.
   Managed sampling supports normalized coordinates and texel coordinates at LOD zero.
+- Color-only shapes can set, inspect and clear an explicit blend configuration using the
+  same `ColorBlendConfig` as textured shapes.
 - Circle builder getters expose the selected fill mode and stored inner/outer offsets.
 - `vmnl_graphics::time::{Clock, Duration}`: an owned elapsed-time `Clock` for independent
   measurements such as frame deltas, with explicit `pause`/`resume`/`restart`, backed by

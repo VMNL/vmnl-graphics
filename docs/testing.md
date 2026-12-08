@@ -1064,6 +1064,13 @@ On a reported UNORM attachment with the same presentation space, it checks
 `UnsupportedManagedColorTarget` and submits the color-only and raw draws together. It prints the
 resolved pair for each submission and reports when the surface offers no compatible pair.
 
+The managed blend readback in `crates/vmnl_graphics/src/window/render/mod.rs` compares
+color-only and textured defaults on a transparent sRGB target. Source alpha 128 gives
+a stored alpha of 64 with the historical color-only blend and 128 with textured
+source-over. Both paths also sample the same expected output with explicit constant
+RGB blend factors. The test checks window ownership and restores automatic blending.
+The custom 2D shader tests submit with both automatic and explicit blending.
+
 The managed indexed texture readback in `crates/vmnl_graphics/src/window/render/mod.rs`
 draws the whole view and a transformed sub-region of the same texture in one frame.
 Normalized and texel sampling both read the magenta and cyan texels centered at

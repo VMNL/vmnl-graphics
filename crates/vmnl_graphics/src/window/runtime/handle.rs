@@ -15,7 +15,7 @@ use crate::{
 use std::sync::{Arc, Weak};
 use std::{cell::RefCell, rc::Rc};
 use vulkano::{
-    pipeline::GraphicsPipeline,
+    pipeline::{graphics::GraphicsPipelineCreateInfo, GraphicsPipeline},
     render_pass::{Framebuffer, RenderPass},
     swapchain::Swapchain,
     sync::{future::FenceSignalFuture, GpuFuture},
@@ -42,6 +42,8 @@ pub(crate) struct WindowHandle {
     pub(crate) pipeline_2d_opaque: Arc<GraphicsPipeline>,
     /// Preconfigured alpha-blended 2D Vulkan graphics pipeline used to render into the framebuffer.
     pub(crate) pipeline_2d_alpha: Arc<GraphicsPipeline>,
+    /// Compiled color pipeline description used to build explicit blend variants.
+    pub(crate) pipeline_2d_template: GraphicsPipelineCreateInfo,
     /// Synchronization primitive representing the completion of the previous frame.
     pub(crate) previous_frame_end: Option<Box<dyn GpuFuture + Send + Sync>>,
     /// Uploads of textures sampled by the last submitted frame, without extending their lifetime.
