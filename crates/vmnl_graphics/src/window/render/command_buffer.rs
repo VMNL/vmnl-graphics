@@ -30,11 +30,32 @@ use vulkano::{
     swapchain::Swapchain,
 };
 
+/// Managed textured push block (std430, 52 bytes as reflected by SPIR-V): affine `row_x`
+/// @0 and `row_y` @16 (`[a, b, t, 0]`), `viewport` @32 (`[w, h, 0, 0]`), `alpha_mode` @48.
+/// Shared by the textured vertex and fragment stages.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
-struct TexturedPushConstants {
-    window_size: [f32; 2],
+struct TexturedTransformPushConstants {
+    row_x: [f32; 4],
+    row_y: [f32; 4],
+    viewport: [f32; 4],
     alpha_mode: u32,
+}
+
+impl TexturedTransformPushConstants {
+    fn new(transform: crate::d2::Transform2D, extent: [f32; 2], alpha_mode: AlphaMode) -> Self {
+        let rows = transform.affine_rows();
+        Self {
+            row_x: [rows[0][0], rows[0][1], rows[0][2], 0.0],
+            row_y: [rows[1][0], rows[1][1], rows[1][2], 0.0],
+            viewport: [extent[0], extent[1], 0.0, 0.0],
+            alpha_mode: match alpha_mode {
+                AlphaMode::Straight => 0,
+                AlphaMode::Premultiplied => 1,
+                AlphaMode::Opaque => 2,
+            },
+        }
+    }
 }
 
 impl VMNLWindow {
@@ -112,16 +133,10 @@ impl VMNLWindow {
     fn record_textured_draw(
         builder: &mut AutoCommandBufferBuilder<PrimaryAutoCommandBuffer>,
         item: &TexturedDraw,
-        window_size: [f32; 2],
+        transform: crate::d2::Transform2D,
+        extent: [f32; 2],
     ) -> VMNLResult<()> {
-        let constants = TexturedPushConstants {
-            window_size,
-            alpha_mode: match item.alpha_mode {
-                AlphaMode::Straight => 0,
-                AlphaMode::Premultiplied => 1,
-                AlphaMode::Opaque => 2,
-            },
-        };
+        let constants = TexturedTransformPushConstants::new(transform, extent, item.alpha_mode);
         let layout = item.pipeline.layout();
         builder
             .bind_pipeline_graphics(item.pipeline.clone())
@@ -240,10 +255,16 @@ impl VMNLWindow {
                             )
                             .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanValidationFailed))?;
                         for item in items {
+                            let transform = item.transform;
                             let render_item = match &item.draw {
                                 Draw2DKind::Color(item) => item,
                                 Draw2DKind::Textured(item) => {
-                                    Self::record_textured_draw(&mut builder, item, extent_f32)?;
+                                    Self::record_textured_draw(
+                                        &mut builder,
+                                        item,
+                                        transform,
+                                        extent_f32,
+                                    )?;
                                     current_blend_mode = None;
                                     continue;
                                 }

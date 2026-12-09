@@ -110,11 +110,17 @@ pub(crate) const DEFAULT_FRAGMENT_SHADER: &str = r"
     }
 ";
 
-pub(crate) const TEXTURED_VERTEX_SHADER: &str = r"
+/// Managed textured vertex shader: 64-byte std430 push block shared with the fragment
+/// stage — `row_x` @0, `row_y` @16 (`[a, b, t, 0]`), `viewport` @32 (`[w, h, 0, 0]`),
+/// `alpha_mode` @48. Applies the per-draw affine rows in pixel coordinates relative to the
+/// active viewport origin, then maps to NDC using the viewport extent.
+pub(crate) const TEXTURED_TRANSFORM_VERTEX_SHADER: &str = r"
     #version 460
 
     layout(push_constant) uniform TexturedDraw {
-        vec2 window_size;
+        vec4 row_x;
+        vec4 row_y;
+        vec4 viewport;
         uint alpha_mode;
     } draw;
 
@@ -125,17 +131,29 @@ pub(crate) const TEXTURED_VERTEX_SHADER: &str = r"
     layout(location = 1) out vec2 out_uv;
 
     void main() {
-        gl_Position = vec4(2.0 * position / draw.window_size - 1.0, 0.0, 1.0);
+        vec2 pixel = vec2(
+            draw.row_x.x * position.x + draw.row_x.y * position.y + draw.row_x.z,
+            draw.row_y.x * position.x + draw.row_y.y * position.y + draw.row_y.z
+        );
+        vec2 ndc = vec2(
+            (2.0 * pixel.x / draw.viewport.x) - 1.0,
+            (2.0 * pixel.y / draw.viewport.y) - 1.0
+        );
+        gl_Position = vec4(ndc, 0.0, 1.0);
         out_modulation = modulation;
         out_uv = uv;
     }
 ";
 
-pub(crate) const TEXTURED_FRAGMENT_SHADER: &str = r"
+/// Managed textured fragment shader matching [`TEXTURED_TRANSFORM_VERTEX_SHADER`]'s push
+/// block; only `alpha_mode` is consumed here.
+pub(crate) const TEXTURED_TRANSFORM_FRAGMENT_SHADER: &str = r"
     #version 460
 
     layout(push_constant) uniform TexturedDraw {
-        vec2 window_size;
+        vec4 row_x;
+        vec4 row_y;
+        vec4 viewport;
         uint alpha_mode;
     } draw;
 

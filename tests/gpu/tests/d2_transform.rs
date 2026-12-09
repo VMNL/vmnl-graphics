@@ -8,7 +8,8 @@ use std::path::PathBuf;
 use vmnl_gpu_tests::gpu_test_guard;
 use vmnl_graphics::{
     common::Rgba,
-    d2::{Draw2D, Drawable2D, Shape, Transform2D, Vector2f},
+    d2::{Draw2D, Drawable2D, Shape, TexturedVertex2D, Transform2D, Vector2f},
+    texture::{PixelSource, Texture2D, TextureFormat},
     Context, ShaderSource, VMNLErrorKind, VMNLResult, VertexShaderInterface, Window,
 };
 
@@ -200,6 +201,85 @@ fn transform_animation_across_frames_reuses_geometry() -> VMNLResult<()> {
         )?);
         window.render().draw2d([&rect]).submit()?;
     }
+    Ok(())
+}
+
+fn textured_quad(
+    context: &Context,
+    window: &Window,
+) -> VMNLResult<vmnl_graphics::d2::TexturedShape> {
+    let pixels = [
+        255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
+    ];
+    let source = PixelSource::new(2, 2, TextureFormat::Rgba8Unorm, &pixels)?;
+    let texture = Texture2D::from_pixels(context, source).build()?;
+    let vertex = |x: f32, y: f32, uv: [f32; 2]| TexturedVertex2D {
+        position: point(x, y),
+        color: Rgba::WHITE,
+        uv,
+    };
+    // Local geometry (0,0)..(80,80); placement is runtime state.
+    Shape::indexed_textured(
+        [
+            vertex(0.0, 0.0, [0.0, 0.0]),
+            vertex(80.0, 0.0, [1.0, 0.0]),
+            vertex(0.0, 80.0, [0.0, 1.0]),
+            vertex(80.0, 80.0, [1.0, 1.0]),
+        ],
+        [0, 1, 2, 2, 1, 3],
+        &texture.view(),
+    )
+    .build(window)
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn textured_shape_drawn_twice_with_different_transforms_in_one_submission() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let mut window = Window::new(&context)?;
+
+    let mut quad = textured_quad(&context, &window)?;
+    assert!(quad.transform().is_identity());
+    quad.set_transform(Transform2D::from_trs(
+        point(120.0, 120.0),
+        15.0,
+        point(1.0, 1.0),
+        point(40.0, 40.0),
+    )?);
+    assert_eq!(quad.render_item_2d().transform(), quad.transform());
+
+    let scaled = Transform2D::from_trs(
+        point(500.0, 300.0),
+        -25.0,
+        point(0.5, 1.5),
+        point(40.0, 40.0),
+    )?;
+    window
+        .render()
+        .draw2d_items([
+            Draw2D::new(&quad),
+            Draw2D::new(&quad).with_transform(scaled),
+        ])
+        .submit()?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn textured_shape_transform_rejected_on_legacy_interface_window() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let mut window = Window::builder()
+        .vertex_shader(ShaderSource::Src(LEGACY_VERT.into()))
+        .fragment_shader(ShaderSource::Src(FRAG.into()))
+        .build(&context)?;
+
+    let mut quad = textured_quad(&context, &window)?;
+    quad.set_transform(Transform2D::from_translation(point(120.0, 120.0))?);
+
+    let err = window.render().draw2d([&quad]).submit().unwrap_err();
+    assert!(matches!(err.kind(), VMNLErrorKind::InvalidState(_)));
     Ok(())
 }
 

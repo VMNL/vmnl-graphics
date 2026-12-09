@@ -8,7 +8,7 @@ use crate::common::{BlendMode, ColorBlendConfig, ShaderSource};
 use crate::d2::{GpuTexturedVertex2D, GpuVertex2D};
 use crate::window::shaders::{
     VertexShaderInterface, WindowShaders, DEFAULT_FRAGMENT_SHADER, DEFAULT_TRANSFORM_VERTEX_SHADER,
-    DEFAULT_VERTEX_SHADER, TEXTURED_FRAGMENT_SHADER, TEXTURED_VERTEX_SHADER,
+    DEFAULT_VERTEX_SHADER, TEXTURED_TRANSFORM_FRAGMENT_SHADER, TEXTURED_TRANSFORM_VERTEX_SHADER,
 };
 use crate::{VMNLError, VMNLErrorKind, VMNLResult, Window};
 
@@ -269,9 +269,9 @@ impl Window {
             &self.device(),
             &self.render_pass(),
             &WindowShaders {
-                vertex: Some(ShaderSource::Src(TEXTURED_VERTEX_SHADER.into())),
-                fragment: Some(ShaderSource::Src(TEXTURED_FRAGMENT_SHADER.into())),
-                vertex_interface: VertexShaderInterface::Legacy,
+                vertex: Some(ShaderSource::Src(TEXTURED_TRANSFORM_VERTEX_SHADER.into())),
+                fragment: Some(ShaderSource::Src(TEXTURED_TRANSFORM_FRAGMENT_SHADER.into())),
+                vertex_interface: VertexShaderInterface::Managed,
             },
             crate::raw::color_blend_state(blend),
         )

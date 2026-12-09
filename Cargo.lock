@@ -223,6 +223,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "d2_textured_transforms"
+version = "0.1.0"
+dependencies = [
+ "vmnl_graphics",
+]
+
+[[package]]
 name = "d2_triangle"
 version = "0.1.0"
 dependencies = [
