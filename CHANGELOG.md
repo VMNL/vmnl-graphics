@@ -26,6 +26,14 @@ Notable user-facing changes are recorded here.
 - `vmnl_graphics::time::{Timer, TimerMode}`: one-shot (`Once`) and repeating timers advanced
   explicitly by a caller-supplied `Duration` via `advance`, which returns the exact number of
   period boundaries crossed. Timers read no clock and run without a `Context`, window, or GPU.
+- `vmnl_graphics::d2::{Transform2D, Draw2D}`: dynamic 2D affine transforms applied at draw
+  time without rebuilding geometry. `Shape::set_transform` stores a default transform;
+  `FrameRenderer::draw2d_items` draws one geometry at several placements via per-draw
+  overrides captured by value. The default managed vertex interface applies the transform
+  through a 48-byte push block; `WindowBuilder::vertex_shader_with_transform` opts a custom
+  vertex shader into it, while `vertex_shader` keeps the legacy `vec2 window_size` contract
+  and rejects non-identity transforms before submission. `VertexShaderInterface` and
+  `Window::{requested,effective}_vertex_shader_interface` expose the selection.
 
 ### Fixed
 

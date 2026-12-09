@@ -5,7 +5,7 @@
 
 use crate::common::Rgba;
 use crate::window::monitors::Monitors;
-use crate::window::Window;
+use crate::window::{VertexShaderInterface, Window};
 use crate::VMNLResult;
 
 impl Window {
@@ -26,6 +26,60 @@ impl Window {
     #[must_use]
     pub fn get_title(&self) -> &str {
         self.inner.get_title()
+    }
+
+    /// Returns the vertex shader interface requested through the window builder.
+    ///
+    /// The default is [`VertexShaderInterface::Managed`];
+    /// [`WindowBuilder::vertex_shader`](crate::WindowBuilder::vertex_shader) requests
+    /// [`VertexShaderInterface::Legacy`] and
+    /// [`WindowBuilder::vertex_shader_with_transform`](crate::WindowBuilder::vertex_shader_with_transform)
+    /// requests [`VertexShaderInterface::Managed`]. The last vertex shader setter wins.
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # use vmnl_graphics::{Context, VertexShaderInterface, Window};
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// # let context = Context::new()?;
+    /// let window = Window::builder().build(&context)?;
+    /// assert_eq!(
+    ///     window.requested_vertex_shader_interface(),
+    ///     VertexShaderInterface::Managed
+    /// );
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[inline]
+    #[must_use]
+    pub fn requested_vertex_shader_interface(&self) -> VertexShaderInterface {
+        self.inner.handle.requested_vertex_shader_interface
+    }
+
+    /// Returns the vertex shader interface effectively used by the window's 2D pipelines.
+    ///
+    /// This equals the requested interface: window creation validates the interface against
+    /// the device push-constant limits and fails otherwise, so a created window always runs
+    /// the interface that was requested.
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # use vmnl_graphics::{Context, VertexShaderInterface, Window};
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// # let context = Context::new()?;
+    /// let window = Window::builder().build(&context)?;
+    /// assert_eq!(
+    ///     window.effective_vertex_shader_interface(),
+    ///     VertexShaderInterface::Managed
+    /// );
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[inline]
+    #[must_use]
+    pub fn effective_vertex_shader_interface(&self) -> VertexShaderInterface {
+        self.inner.handle.vertex_shader_interface
     }
 
     /// Sets the window title by updating both the GLFW window and internal configuration.

@@ -4,7 +4,8 @@
 //! Triangle shape builder for creating triangle shapes from vertices or positions.
 
 use super::{
-    validation::validate_finite_positions, Shape, ShapeKind::RawVertices, Vector2f, Vertex2D,
+    validation::validate_finite_positions, Shape, ShapeKind::RawVertices, Transform2D, Vector2f,
+    Vertex2D,
 };
 use crate::{
     common::{BufferMemoryPreference, GpuGeometry, GraphicsResourceFactory, Rgba},
@@ -288,6 +289,7 @@ impl TriangleBuilder {
                 )?,
                 index_buffer: None,
             },
+            transform: Transform2D::IDENTITY,
         })
     }
 }

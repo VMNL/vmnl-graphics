@@ -3,18 +3,31 @@
 
 //! 2D render item descriptors.
 
-use super::{GpuVertex2D, TexturedDraw};
+use super::{GpuVertex2D, TexturedDraw, Transform2D};
 use crate::common::{BlendMode, IndexBuffer, MaterialKey, PipelineKey, VertexBuffer};
 use std::sync::Arc;
 
 /// Minimal backend draw description emitted by 2D renderable objects.
 #[derive(Clone)]
 pub struct RenderItem2D {
-    pub(crate) draw: Draw2D,
+    pub(crate) draw: Draw2DKind,
+    /// Effective transform captured by value when the item was queued.
+    pub(crate) transform: Transform2D,
+}
+
+impl RenderItem2D {
+    /// Returns the effective transform captured by value when this item was queued.
+    ///
+    /// The value is a snapshot taken at enqueue time; later mutations of the source
+    /// drawable do not affect it.
+    #[must_use]
+    pub fn transform(&self) -> Transform2D {
+        self.transform
+    }
 }
 
 #[derive(Clone)]
-pub(crate) enum Draw2D {
+pub(crate) enum Draw2DKind {
     Color(ColorDraw),
     Textured(Arc<TexturedDraw>),
 }
@@ -54,4 +67,14 @@ pub trait Drawable2D {
     /// # }
     /// ```
     fn render_item_2d(&self) -> RenderItem2D;
+
+    /// Returns the stored default transform of this drawable.
+    ///
+    /// The default implementation returns [`Transform2D::IDENTITY`], so existing
+    /// drawable types without a stored transform keep their previous behavior.
+    /// A [`Draw2D`](crate::d2::Draw2D) override replaces this value, including with an
+    /// explicit identity.
+    fn transform_2d(&self) -> Transform2D {
+        Transform2D::IDENTITY
+    }
 }

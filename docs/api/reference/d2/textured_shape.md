@@ -7,6 +7,11 @@ Import `TexturedVertex2D`, `TexturedShapeBuilder` and `TexturedShape` from
 builder. `build(&Window)` creates a shape for that window. Submit it through
 `FrameRenderer::draw2d` alongside other 2D or raw passes.
 
+Like `Shape`, a built `TexturedShape` carries a stored [`Transform2D`](transform2d.md)
+(`transform()` / `set_transform()`, identity by default) that the managed textured
+pipeline applies per draw through its push block, and `FrameRenderer::draw2d_items`
+per-draw overrides apply to it exactly as for color shapes.
+
 ## Geometry and defaults
 
 Positions are framebuffer pixels starting at the top left. UVs are finite normalized

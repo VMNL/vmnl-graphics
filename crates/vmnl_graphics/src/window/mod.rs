@@ -31,6 +31,7 @@ pub use input::{
 pub use monitors::{MonitorInfo, Monitors, VideoMode};
 pub use render_target::{DepthFormat, RenderTargetConfig};
 pub use render_target_info::{ColorFormat, RenderTargetInfo};
+pub use shaders::VertexShaderInterface;
 pub use surface_color::{
     SurfaceColorConfig, SurfaceColorFallback, SurfaceColorInfo, SurfaceColorPair,
     SurfaceColorSelection, SurfaceColorSpace,
@@ -44,6 +45,35 @@ use vulkano::{
 struct PushConstants {
     /// Current size of the window used for scaling and coordinate transformations in shaders.
     window_size: [f32; 2],
+}
+
+/// Managed 48-byte push block for the transform vertex interface (std430):
+/// `row_x` at offset 0 and `row_y` at offset 16 store `[a, b, t, 0]`, `viewport` at offset 32
+/// stores `[w, h, 0, 0]`.
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct TransformPushConstants {
+    /// Affine row `[a, b, tx, 0]` mapping local X and adding the pixel translation.
+    row_x: [f32; 4],
+    /// Affine row `[c, d, ty, 0]` mapping local Y and adding the pixel translation.
+    row_y: [f32; 4],
+    /// Active viewport extent `[w, h, 0, 0]` used to map pixels to NDC.
+    viewport: [f32; 4],
+}
+
+impl TransformPushConstants {
+    /// Builds the push block for an effective transform and a framebuffer extent.
+    ///
+    /// The pass mapping is the identity in framebuffer coordinates when no camera is active,
+    /// so the item transform rows are used directly.
+    fn new(transform: crate::d2::Transform2D, extent: [f32; 2]) -> Self {
+        let rows = transform.affine_rows();
+        Self {
+            row_x: [rows[0][0], rows[0][1], rows[0][2], 0.0],
+            row_y: [rows[1][0], rows[1][1], rows[1][2], 0.0],
+            viewport: [extent[0], extent[1], 0.0, 0.0],
+        }
+    }
 }
 
 /// The `Window` struct represents an application window in the VMNL library, providing methods for managing window properties, handling events, and coordinating rendering.

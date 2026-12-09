@@ -7,11 +7,11 @@
 //! into the current swapchain framebuffer.
 
 use crate::common::{BlendMode, MaterialKey, PipelineKey};
-use crate::d2::{Draw2D, TexturedDraw};
+use crate::d2::{Draw2DKind, TexturedDraw};
 use crate::raw::{pipeline_targets_window, resolve_viewport_scissor, PendingFrameUniformWrite};
 use crate::texture::AlphaMode;
 use crate::window::render::{raw_draw_items, textured_draw_items, RenderPassCommand};
-use crate::window::PushConstants;
+use crate::window::{PushConstants, TransformPushConstants, VertexShaderInterface};
 use crate::{window::inner::VMNLWindow, VMNLError, VMNLErrorKind, VMNLResult};
 use smallvec::smallvec;
 use std::sync::Arc;
@@ -30,11 +30,32 @@ use vulkano::{
     swapchain::Swapchain,
 };
 
+/// Managed textured push block (std430, 52 bytes as reflected by SPIR-V): affine `row_x`
+/// @0 and `row_y` @16 (`[a, b, t, 0]`), `viewport` @32 (`[w, h, 0, 0]`), `alpha_mode` @48.
+/// Shared by the textured vertex and fragment stages.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
-struct TexturedPushConstants {
-    window_size: [f32; 2],
+struct TexturedTransformPushConstants {
+    row_x: [f32; 4],
+    row_y: [f32; 4],
+    viewport: [f32; 4],
     alpha_mode: u32,
+}
+
+impl TexturedTransformPushConstants {
+    fn new(transform: crate::d2::Transform2D, extent: [f32; 2], alpha_mode: AlphaMode) -> Self {
+        let rows = transform.affine_rows();
+        Self {
+            row_x: [rows[0][0], rows[0][1], rows[0][2], 0.0],
+            row_y: [rows[1][0], rows[1][1], rows[1][2], 0.0],
+            viewport: [extent[0], extent[1], 0.0, 0.0],
+            alpha_mode: match alpha_mode {
+                AlphaMode::Straight => 0,
+                AlphaMode::Premultiplied => 1,
+                AlphaMode::Opaque => 2,
+            },
+        }
+    }
 }
 
 impl VMNLWindow {
@@ -112,16 +133,10 @@ impl VMNLWindow {
     fn record_textured_draw(
         builder: &mut AutoCommandBufferBuilder<PrimaryAutoCommandBuffer>,
         item: &TexturedDraw,
-        window_size: [f32; 2],
+        transform: crate::d2::Transform2D,
+        extent: [f32; 2],
     ) -> VMNLResult<()> {
-        let constants = TexturedPushConstants {
-            window_size,
-            alpha_mode: match item.alpha_mode {
-                AlphaMode::Straight => 0,
-                AlphaMode::Premultiplied => 1,
-                AlphaMode::Opaque => 2,
-            },
-        };
+        let constants = TexturedTransformPushConstants::new(transform, extent, item.alpha_mode);
         let layout = item.pipeline.layout();
         builder
             .bind_pipeline_graphics(item.pipeline.clone())
@@ -240,10 +255,16 @@ impl VMNLWindow {
                             )
                             .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanValidationFailed))?;
                         for item in items {
+                            let transform = item.transform;
                             let render_item = match &item.draw {
-                                Draw2D::Color(item) => item,
-                                Draw2D::Textured(item) => {
-                                    Self::record_textured_draw(&mut builder, item, extent_f32)?;
+                                Draw2DKind::Color(item) => item,
+                                Draw2DKind::Textured(item) => {
+                                    Self::record_textured_draw(
+                                        &mut builder,
+                                        item,
+                                        transform,
+                                        extent_f32,
+                                    )?;
                                     current_blend_mode = None;
                                     continue;
                                 }
@@ -262,12 +283,41 @@ impl VMNLWindow {
                                     })?;
                                 current_blend_mode = Some(render_item.blend_mode);
                             }
-                            let push_constants: PushConstants = PushConstants {
-                                window_size: extent_f32,
-                            };
+                            // Push the item's numeric values after binding the pipeline and
+                            // before its draw. The managed interface pushes the per-draw
+                            // affine rows plus viewport; the legacy interface keeps the 0.1.0
+                            // `vec2 window_size` block (non-identity transforms are rejected
+                            // during preflight, before acquisition).
+                            match self.handle.vertex_shader_interface {
+                                VertexShaderInterface::Managed => {
+                                    let push_constants =
+                                        TransformPushConstants::new(item.transform, extent_f32);
+                                    builder
+                                        .push_constants(
+                                            pipeline.layout().clone(),
+                                            0,
+                                            push_constants,
+                                        )
+                                        .map_err(|_| {
+                                            VMNLError::new(VMNLErrorKind::VulkanValidationFailed)
+                                        })?;
+                                }
+                                VertexShaderInterface::Legacy => {
+                                    let push_constants: PushConstants = PushConstants {
+                                        window_size: extent_f32,
+                                    };
+                                    builder
+                                        .push_constants(
+                                            pipeline.layout().clone(),
+                                            0,
+                                            push_constants,
+                                        )
+                                        .map_err(|_| {
+                                            VMNLError::new(VMNLErrorKind::VulkanValidationFailed)
+                                        })?;
+                                }
+                            }
                             builder
-                                .push_constants(pipeline.layout().clone(), 0, push_constants)
-                                .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanValidationFailed))?
                                 .bind_vertex_buffers(0, render_item.vertex_buffer.as_subbuffer())
                                 .map_err(|_| {
                                     VMNLError::new(VMNLErrorKind::VulkanVertexBufferCreationFailed)
