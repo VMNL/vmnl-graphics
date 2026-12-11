@@ -1050,6 +1050,7 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "glfw",
+ "libc",
  "log",
  "png",
  "shaderc",

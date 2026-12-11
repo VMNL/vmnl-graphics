@@ -3,8 +3,6 @@
 
 //! Circle, ellipse, ring, and sector geometry behind `Shape::circle`.
 
-use std::f32;
-
 use super::{
     validation::{validate_finite, validate_positive_finite},
     IndexedShapeBuilder, Shape, ShapeKind, Vector2f, Vertex2D,
@@ -52,6 +50,8 @@ struct CircleOptions {
     cap: Option<LineCap>,
     /// Number of segments composing the shape, defaults as 32.
     segment_count: u16,
+    /// Number of subdivisions per round sector endpoint cap.
+    round_cap_segments: u16,
     color: Rgba,
     buffer_memory_preference: BufferMemoryPreference,
 }
@@ -92,6 +92,7 @@ impl Default for CircleOptions {
             sector: Option::None,
             cap: Option::None,
             segment_count: 32,
+            round_cap_segments: 32,
             color: Rgba::new(255, 255, 255, 255),
             buffer_memory_preference: BufferMemoryPreference::default(),
         }
@@ -281,7 +282,8 @@ impl CircleBuilder {
     /// [`Self::build`] requires [`Self::sector`] and a cap to be configured together.
     /// Filled sectors still require the selection and use the filled boundary. For outlines,
     /// [`LineCap::Butt`] keeps endpoints unchanged, [`LineCap::Square`] extends them
-    /// tangentially by half the total width, and [`LineCap::Round`] adds two 32-segment semicircles.
+    /// tangentially by half the total width, and [`LineCap::Round`] adds two semicircles with
+    /// [`Self::round_cap_segments`] subdivisions each, defaulting to `32`.
     /// Caps also apply to explicit full sweeps when unfilled; omit both sector and cap
     /// to create a closed ring without endpoint geometry.
     ///
@@ -294,13 +296,54 @@ impl CircleBuilder {
         self
     }
 
+    /// Sets the requested subdivisions per round sector endpoint cap.
+    ///
+    /// Defaults to `32`. Consumes the builder and returns it with the stored
+    /// count replaced. Only changes CPU configuration, preserving body
+    /// segments, cap style, and fill settings.
+    ///
+    /// # Arguments
+    ///
+    /// - `segments` supplies subdivisions per round cap, from `1` through `u16::MAX`.
+    ///   [`Self::build`] rejects zero before geometry allocation for unfilled sectors
+    ///   with [`LineCap::Round`]. Filled shapes and inactive round caps ignore the count.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use vmnl_graphics::d2::{LineCap, Shape};
+    ///
+    /// let builder = Shape::circle(20.0)
+    ///     .sector(0.0, 90.0)
+    ///     .cap(LineCap::Round)
+    ///     .round_cap_segments(8)
+    ///     .segments(24);
+    /// ```
+    #[must_use]
+    pub fn round_cap_segments(mut self, segments: u16) -> Self {
+        self.options.round_cap_segments = segments;
+        self
+    }
+
+    /// Returns the configured number of body segments.
+    #[must_use]
+    pub const fn segment_count(&self) -> u16 {
+        self.options.segment_count
+    }
+
+    /// Returns the configured subdivisions per round endpoint cap.
+    #[must_use]
+    pub const fn round_cap_segment_count(&self) -> u16 {
+        self.options.round_cap_segments
+    }
+
     /// Sets the number of segments forming the shape.
     ///
     /// # Arguments
     ///
     /// - `segments`: Number of subdivisions over the complete circle or configured sweep,
     ///   in `1..=65535`. Defaults to `32`; there is no minimum-three or nondegeneracy check.
-    ///   Round-cap subdivision remains fixed at `32` independently of this setting.
+    ///   Round-cap subdivision is controlled independently by [`Self::round_cap_segments`].
     ///
     /// # Example
     ///
@@ -365,7 +408,8 @@ impl CircleBuilder {
     /// # Errors
     ///
     /// Returns [`VMNLErrorKind::InvalidState`] for non-finite centers, non-positive or
-    /// non-finite radii, invalid sector angles, an unmatched sector/cap pair, zero segments,
+    /// non-finite radii, invalid sector angles, an unmatched sector/cap pair, zero body
+    /// segments or zero subdivisions for active round caps,
     /// or invalid generated topology/counts. Unfilled shapes also reject non-positive or
     /// non-finite inner/outer offsets. Returns `VulkanVertexBufferCreationFailed` or
     /// `VulkanIndexBufferCreationFailed` if the corresponding buffer cannot be created.
@@ -395,7 +439,7 @@ impl CircleBuilder {
     /// ```
     pub fn build(self, context: &Context) -> VMNLResult<Shape> {
         Self::validate_parameters(&self.options)?;
-        let (vertices, indices) = Self::geometry(&self.options);
+        let (vertices, indices) = Self::geometry(&self.options)?;
         let shape = IndexedShapeBuilder::indexed_shape_with_kind(
             context,
             &vertices,
@@ -458,6 +502,17 @@ impl CircleBuilder {
                 "Cannot use Line Cap when Sector is none".to_string(),
             )));
         }
+
+        if !options.filled
+            && options.sector.is_some()
+            && options.cap == Some(LineCap::Round)
+            && options.round_cap_segments == 0
+        {
+            return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                "circle round cap segments must be strictly positive".to_string(),
+            )));
+        }
+
         validate_positive_finite(&[options.segment_count.into()], "circle segment count")
     }
 
@@ -466,30 +521,35 @@ impl CircleBuilder {
         filled: bool,
         line_cap: Option<LineCap>,
         cap_segments: u16,
-    ) -> (usize, usize) {
-        if filled {
-            return (segment_count + 2, segment_count * 3);
-        }
-
-        let base_vertices = (segment_count + 1) * 2;
-        let base_indices = segment_count * 6;
-
-        let (cap_vertices, cap_indices) = match line_cap {
-            None | Some(LineCap::Butt | LineCap::Square) => (0, 0),
-
-            Some(LineCap::Round) => {
-                let cap_segments = usize::from(cap_segments);
-
-                // Two caps, each with one center and cap_segments + 1
-                // arc vertices.
-                let vertices = 2 * (cap_segments + 2);
-                let indices = 2 * cap_segments * 3;
-
-                (vertices, indices)
+    ) -> VMNLResult<(usize, usize)> {
+        let counts = (|| {
+            if filled {
+                return Some((segment_count.checked_add(2)?, segment_count.checked_mul(3)?));
             }
-        };
-
-        (base_vertices + cap_vertices, base_indices + cap_indices)
+            let base_vertices = segment_count.checked_add(1)?.checked_mul(2)?;
+            let base_indices = segment_count.checked_mul(6)?;
+            let (cap_vertices, cap_indices) = if line_cap == Some(LineCap::Round) {
+                let caps = usize::from(cap_segments);
+                (caps.checked_add(2)?.checked_mul(2)?, caps.checked_mul(6)?)
+            } else {
+                (0, 0)
+            };
+            Some((
+                base_vertices.checked_add(cap_vertices)?,
+                base_indices.checked_add(cap_indices)?,
+            ))
+        })()
+        .ok_or_else(|| {
+            VMNLError::new(VMNLErrorKind::InvalidState(
+                "circle geometry count out of bounds".to_string(),
+            ))
+        })?;
+        if u32::try_from(counts.0).is_err() || u32::try_from(counts.1).is_err() {
+            return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                "circle geometry count out of bounds".to_string(),
+            )));
+        }
+        Ok(counts)
     }
 
     fn apply_square_caps(options: &CircleOptions, sector: Sector, vertices: &mut [Vertex2D]) {
@@ -501,7 +561,7 @@ impl CircleBuilder {
         let end_angle = (sector.start + sector.sweep - 90.0).to_radians();
 
         let sweep_direction = sector.sweep.signum();
-        let extension = (options.outline_width.outer + options.outline_width.inner) * 0.5;
+        let extension = f32::midpoint(options.outline_width.outer, options.outline_width.inner);
 
         // Start endpoint.
         let (sin, cos) = start_angle.sin_cos();
@@ -551,7 +611,7 @@ impl CircleBuilder {
 
         let sweep_direction = sector.sweep.signum();
 
-        let radius = (options.outline_width.outer + options.outline_width.inner) * 0.5;
+        let radius = f32::midpoint(options.outline_width.outer, options.outline_width.inner);
         let normal_offset = (options.outline_width.outer - options.outline_width.inner) * 0.5;
 
         if radius <= 0.0 {
@@ -639,16 +699,27 @@ impl CircleBuilder {
         }
     }
 
-    fn geometry(options: &CircleOptions) -> (Vec<Vertex2D>, Vec<u32>) {
+    fn geometry(options: &CircleOptions) -> VMNLResult<(Vec<Vertex2D>, Vec<u32>)> {
         let (vertex_count, index_count) = Self::get_segment_count(
             options.segment_count as usize,
             options.filled,
             options.cap,
-            32,
-        );
+            options.round_cap_segments,
+        )?;
 
-        let mut vertices: Vec<Vertex2D> = Vec::with_capacity(vertex_count);
-        let mut indices: Vec<u32> = Vec::with_capacity(index_count);
+        let allocation_error = |_| {
+            VMNLError::new(VMNLErrorKind::InvalidState(
+                "circle geometry exceeds available memory".to_string(),
+            ))
+        };
+        let mut vertices: Vec<Vertex2D> = Vec::new();
+        vertices
+            .try_reserve_exact(vertex_count)
+            .map_err(allocation_error)?;
+        let mut indices: Vec<u32> = Vec::new();
+        indices
+            .try_reserve_exact(index_count)
+            .map_err(allocation_error)?;
 
         if options.filled {
             vertices.push(Vertex2D {
@@ -678,8 +749,7 @@ impl CircleBuilder {
                     Self::build_round_caps(
                         options,
                         s,
-                        32, // cap segment (may be changed after to a variable containing
-                        // user-defined value)
+                        options.round_cap_segments,
                         &mut vertices,
                         &mut indices,
                     );
@@ -687,7 +757,7 @@ impl CircleBuilder {
             }
         }
 
-        (vertices, indices)
+        Ok((vertices, indices))
     }
 
     fn build_indices(filled: bool, segments: u16, indices: &mut Vec<u32>) {
@@ -760,6 +830,12 @@ impl CircleBuilder {
 mod tests {
     use super::*;
 
+    fn geometry(options: &CircleOptions) -> (Vec<Vertex2D>, Vec<u32>) {
+        let result = CircleBuilder::geometry(options);
+        assert!(result.is_ok(), "valid circle geometry: {result:?}");
+        result.unwrap_or_default()
+    }
+
     fn options(radius: f32) -> CircleOptions {
         CircleBuilder::new(radius).options
     }
@@ -810,7 +886,7 @@ mod tests {
     ) {
         assert!(CircleBuilder::validate_parameters(options).is_ok());
 
-        let (vertices, indices) = CircleBuilder::geometry(options);
+        let (vertices, indices) = geometry(options);
         assert!(vertices
             .iter()
             .any(|vertex| { !vertex.position.x.is_finite() || !vertex.position.y.is_finite() }));
@@ -912,10 +988,10 @@ mod tests {
                     let width_first = setter(base_second).filled(filled);
                     assert!(CircleBuilder::validate_parameters(&fill_first.options).is_ok());
                     assert!(CircleBuilder::validate_parameters(&width_first.options).is_ok());
-                    let (vertices, indices) = CircleBuilder::geometry(&fill_first.options);
+                    let (vertices, indices) = geometry(&fill_first.options);
                     assert_eq!(
                         (vertices.clone(), indices.clone()),
-                        CircleBuilder::geometry(&width_first.options)
+                        geometry(&width_first.options)
                     );
                     let (expected_vertices, expected_indices, outer_index) =
                         if filled { (10, 24, 1) } else { (18, 48, 0) };
@@ -940,7 +1016,7 @@ mod tests {
     #[test]
     fn outlined_circle_generates_expected_geometry() {
         let options = options(10.0);
-        let (vertices, indices) = CircleBuilder::geometry(&options);
+        let (vertices, indices) = geometry(&options);
 
         // 32 segments produce 33 samples.
         // Each sample has an outer and inner vertex.
@@ -957,7 +1033,7 @@ mod tests {
         let mut options = options(10.0);
         options.filled = true;
 
-        let (vertices, indices) = CircleBuilder::geometry(&options);
+        let (vertices, indices) = geometry(&options);
 
         // One center vertex plus 33 boundary vertices.
         assert_eq!(vertices.len(), 34);
@@ -977,7 +1053,7 @@ mod tests {
         let mut options = options(10.0);
         options.position = Vector2f { x: 20.0, y: 30.0 };
 
-        let (vertices, indices) = CircleBuilder::geometry(&options);
+        let (vertices, indices) = geometry(&options);
 
         // The first boundary sample is at the top of the circle.
         assert_close(vertices[0].position.x, 20.0);
@@ -996,7 +1072,7 @@ mod tests {
         options.radii.y = 5.0;
         options.segment_count = 4;
 
-        let (vertices, indices) = CircleBuilder::geometry(&options);
+        let (vertices, indices) = geometry(&options);
 
         // Four segments produce five samples, with two vertices per sample.
         assert_eq!(vertices.len(), 10);
@@ -1018,7 +1094,7 @@ mod tests {
         let mut options = options(10.0);
         options.segment_count = 8;
 
-        let (vertices, indices) = CircleBuilder::geometry(&options);
+        let (vertices, indices) = geometry(&options);
 
         assert_eq!(vertices.len(), 18);
         assert_eq!(indices.len(), 48);
@@ -1037,7 +1113,7 @@ mod tests {
         options.outline_width.inner = 2.0;
         options.outline_width.outer = 3.0;
 
-        let (vertices, indices) = CircleBuilder::geometry(&options);
+        let (vertices, indices) = geometry(&options);
 
         // At the top of the circle, the outer edge extends upward.
         assert_close(vertices[0].position.y, -13.0);
@@ -1069,7 +1145,7 @@ mod tests {
     fn butt_caps_do_not_add_extra_geometry() {
         let options = sector_options(LineCap::Butt);
 
-        let (vertices, indices) = CircleBuilder::geometry(&options);
+        let (vertices, indices) = geometry(&options);
 
         assert_eq!(vertices.len(), 18);
         assert_eq!(indices.len(), 48);
@@ -1081,7 +1157,7 @@ mod tests {
     fn square_caps_extend_sector_endpoints() {
         let options = sector_options(LineCap::Square);
 
-        let (vertices, indices) = CircleBuilder::geometry(&options);
+        let (vertices, indices) = geometry(&options);
 
         // Square caps reuse the existing outline vertices.
         assert_eq!(vertices.len(), 18);
@@ -1099,10 +1175,27 @@ mod tests {
     }
 
     #[test]
+    fn large_finite_offsets_generate_finite_square_and_round_caps() -> VMNLResult<()> {
+        // Each offset and their mathematical average fit f32, but their sum does not.
+        let half_width = f32::MAX * 0.75;
+        for cap in [LineCap::Square, LineCap::Round] {
+            let mut options = sector_options(cap);
+            options.outline_width = Outline {
+                inner: half_width,
+                outer: half_width,
+            };
+            CircleBuilder::validate_parameters(&options)?;
+            let (vertices, indices) = CircleBuilder::geometry(&options)?;
+            assert_valid_mesh(&vertices, &indices);
+        }
+        Ok(())
+    }
+
+    #[test]
     fn round_caps_generate_additional_geometry() {
         let options = sector_options(LineCap::Round);
 
-        let (vertices, indices) = CircleBuilder::geometry(&options);
+        let (vertices, indices) = geometry(&options);
 
         // Base outline: 18 vertices.
         // Two caps: 2 * (32 + 2) = 68 vertices.
@@ -1113,6 +1206,55 @@ mod tests {
         assert_eq!(indices.len(), 240);
 
         assert_valid_mesh(&vertices, &indices);
+    }
+
+    #[test]
+    fn body_and_round_cap_subdivisions_generate_independent_geometry() {
+        // Literal counts describe the outline strip plus two endpoint triangle fans.
+        for radius_y in [10.0, 6.0] {
+            for sweep in [90.0, -90.0] {
+                for (body, caps, vertex_count, index_count) in [
+                    (4, 1, 16, 30),
+                    (4, 8, 30, 72),
+                    (8, 4, 30, 72),
+                    (4, 24, 62, 168),
+                ] {
+                    let builder = CircleBuilder::new(10.0)
+                        .ellipse(radius_y)
+                        .sector(0.0, sweep)
+                        .cap(LineCap::Round)
+                        .segments(body)
+                        .round_cap_segments(caps);
+                    assert!(CircleBuilder::validate_parameters(&builder.options).is_ok());
+                    let (vertices, indices) = geometry(&builder.options);
+                    assert_eq!(vertices.len(), vertex_count);
+                    assert_eq!(indices.len(), index_count);
+                    assert_valid_mesh(&vertices, &indices);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn round_cap_subdivision_setters_preserve_body_and_style_settings() {
+        let builder = CircleBuilder::new(10.0);
+        assert_eq!(builder.options.round_cap_segments, 32);
+
+        let builder = builder
+            .segments(8)
+            .cap(LineCap::Square)
+            .filled(true)
+            .color(Rgba::BLUE)
+            .round_cap_segments(24);
+        assert_eq!(builder.options.segment_count, 8);
+        assert_eq!(builder.options.round_cap_segments, 24);
+        assert_eq!(builder.options.cap, Some(LineCap::Square));
+        assert!(builder.options.filled);
+        assert_eq!(builder.options.color, Rgba::BLUE);
+
+        let builder = builder.segments(4);
+        assert_eq!(builder.options.segment_count, 4);
+        assert_eq!(builder.options.round_cap_segments, 24);
     }
 
     #[test]
@@ -1159,6 +1301,57 @@ mod tests {
     fn valid_default_circle_parameters_are_accepted() {
         let options = options(10.0);
 
+        assert!(CircleBuilder::validate_parameters(&options).is_ok());
+    }
+
+    #[test]
+    fn checked_geometry_counts_reject_overflow_before_allocation() {
+        for filled in [false, true] {
+            assert!(CircleBuilder::get_segment_count(
+                usize::MAX,
+                filled,
+                Some(LineCap::Round),
+                u16::MAX
+            )
+            .is_err());
+            assert!(CircleBuilder::get_segment_count(
+                u32::MAX as usize,
+                filled,
+                Some(LineCap::Round),
+                u16::MAX
+            )
+            .is_err());
+        }
+        assert_eq!(
+            CircleBuilder::get_segment_count(4, false, Some(LineCap::Round), 8).unwrap_or_default(),
+            (30, 72)
+        );
+    }
+
+    #[test]
+    fn zero_round_cap_segments_are_rejected_only_for_active_caps() {
+        let mut options = sector_options(LineCap::Round);
+        options.round_cap_segments = 0;
+        assert!(matches!(
+            CircleBuilder::validate_parameters(&options),
+            Err(error) if matches!(
+                error.kind(),
+                VMNLErrorKind::InvalidState(message)
+                    if message == "circle round cap segments must be strictly positive"
+            )
+        ));
+
+        options.filled = true;
+        assert!(CircleBuilder::validate_parameters(&options).is_ok());
+
+        options.filled = false;
+        for cap in [LineCap::Butt, LineCap::Square] {
+            options.cap = Some(cap);
+            assert!(CircleBuilder::validate_parameters(&options).is_ok());
+        }
+
+        options.sector = None;
+        options.cap = None;
         assert!(CircleBuilder::validate_parameters(&options).is_ok());
     }
 

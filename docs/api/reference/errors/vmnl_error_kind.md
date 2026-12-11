@@ -75,3 +75,5 @@ assert!(retryable(&VMNLErrorKind::VulkanOutOfDate));
 ```
 
 Related: [`VMNLError`](vmnl_error.md) and the [errors matrix](../../appendices/errors_matrix.md).
+
+`MiterFallbackRequired { point_index }` identifies the first original input point whose miter required bevel fallback under strict rejection. It occurs during CPU tessellation before GPU buffer creation; see [miter fallback policy](../d2/shapes/miter_fallback_policy.md).

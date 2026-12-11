@@ -10,7 +10,7 @@ Generates indexed thick-line geometry with butt, square, or approximated round c
 
 ## Public API
 
-`width(width)`, `cap(LineCap)`, `color(color)`, `buffer_memory_preference(preference)`, and `build(&Context)`.
+`width(width)`, `cap(LineCap)`, `round_cap_segments(count)`, `round_cap_segment_count()`, `color(color)`, `buffer_memory_preference(preference)`, and `build(&Context)`.
 
 ## Construction, defaults, and validation
 
@@ -18,7 +18,7 @@ Endpoints are required. Defaults: width `1.0`, `LineCap::Butt`, opaque white, an
 
 ## Units, coordinates, and valid ranges
 
-Endpoints and width use 2D pixel-like units. Round caps use 12 fixed internal segments; this is current behavior, not a tessellation-quality guarantee.
+Endpoints and width use 2D pixel-like units. Round caps default to 12 subdivisions per endpoint. `round_cap_segments` selects an exact count in `1..=65535`; `round_cap_segment_count` reads the stored request without native initialization. Zero is rejected before geometry allocation when round caps are selected; other cap styles ignore the setting. Explicit quality is never silently reduced.
 
 ## Ownership, lifecycle, and threading
 

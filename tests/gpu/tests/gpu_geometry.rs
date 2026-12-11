@@ -6,7 +6,7 @@
 use vmnl_gpu_tests::gpu_test_guard;
 use vmnl_graphics::{
     common::{BufferMemoryPreference, Rgba},
-    d2::{Anchor, CornerRadii, LineCap, LineJoin, Shape, Vector2f, Vertex2D},
+    d2::{Anchor, CornerRadii, LineCap, LineJoin, MiterFallbackPolicy, Shape, Vector2f, Vertex2D},
     raw, Context, PresentMode, RenderMode, VMNLError, VMNLErrorKind, VMNLResult, Window,
 };
 
@@ -78,6 +78,45 @@ fn assert_invalid_state<T>(result: VMNLResult<T>, expected: &str) -> VMNLResult<
             "expected invalid state: {expected}"
         )))),
     }
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn polyline_build_preserves_quality_and_fallback_snapshot() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let mut points = vec![v2(0.0, 0.0), v2(4.0, 0.0), v2(4.0, 4.0)];
+    let shape = Shape::polyline(points.clone())
+        .cap(LineCap::Round)
+        .round_cap_segments(4)
+        .round_join_segments(8)
+        .join(LineJoin::Miter)
+        .miter_limit(1.0)
+        .miter_fallback_policy(MiterFallbackPolicy::Bevel)
+        .build(&context)?;
+    points.clear();
+    let info = shape.polyline_info().ok_or_else(|| {
+        VMNLError::new(VMNLErrorKind::InvalidState(
+            "missing polyline build report".to_string(),
+        ))
+    })?;
+    assert_eq!(info.cap(), LineCap::Round);
+    assert_eq!(info.join(), LineJoin::Miter);
+    assert_eq!(info.round_cap_segment_count(), 4);
+    assert_eq!(info.round_join_segment_count(), 8);
+    assert_eq!(info.miter_limit(), 1.0);
+    assert_eq!(info.miter_fallback_policy(), MiterFallbackPolicy::Bevel);
+    assert!(!info.is_closed());
+    assert_eq!(info.bevel_fallback_joins(), &[1]);
+    let rect = Shape::rect(1.0, 1.0).build(&context)?;
+    assert!(rect.polyline_info().is_none());
+    assert!(matches!(
+        Shape::polyline([v2(0.0, 0.0), v2(4.0, 0.0), v2(4.0, 4.0)])
+            .join(LineJoin::Miter).miter_limit(1.0)
+            .miter_fallback_policy(MiterFallbackPolicy::Reject).build(&context),
+        Err(error) if matches!(error.kind(), VMNLErrorKind::MiterFallbackRequired { point_index: 1 })
+    ));
+    Ok(())
 }
 
 #[test]

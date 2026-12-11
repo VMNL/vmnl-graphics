@@ -67,8 +67,10 @@
 | struct | `vmnl_graphics::d2::LineBuilder` | [LineBuilder](../reference/d2/shapes/line_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.LineBuilder.html) |
 | enum | `vmnl_graphics::d2::LineCap` | [LineCap](../reference/d2/shapes/line_cap.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/enum.LineCap.html) |
 | enum | `vmnl_graphics::d2::LineJoin` | [LineJoin](../reference/d2/shapes/line_join.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/enum.LineJoin.html) |
+| enum | `vmnl_graphics::d2::MiterFallbackPolicy` | [MiterFallbackPolicy](../reference/d2/shapes/miter_fallback_policy.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/enum.MiterFallbackPolicy.html) |
 | struct | `vmnl_graphics::d2::PolygonBuilder` | [PolygonBuilder](../reference/d2/shapes/polygon_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.PolygonBuilder.html) |
 | struct | `vmnl_graphics::d2::PolylineBuilder` | [PolylineBuilder](../reference/d2/shapes/polyline_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.PolylineBuilder.html) |
+| struct | `vmnl_graphics::d2::PolylineInfo` | [PolylineInfo](../reference/d2/shapes/polyline_info.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.PolylineInfo.html) |
 | struct | `vmnl_graphics::d2::RectBuilder` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html) |
 | struct | `vmnl_graphics::d2::RenderItem2D` | [RenderItem2D](../reference/d2/render_item_2d.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.RenderItem2D.html) |
 | struct | `vmnl_graphics::d2::Shape` | [Shape](../reference/d2/shapes/shape.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Shape.html) |

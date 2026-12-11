@@ -1051,6 +1051,33 @@ Run them explicitly:
 just test-gpu
 ```
 
+The runner discovers the current test executables through Cargo's JSON output and runs each
+eligible ignored test in a fresh process, sequentially. This separates native GLFW/GTK/libdecor
+initialization between independent cases; a mutex alone does not reset process-global GUI state.
+It does not change rendering or backend selection, and initialization/reinitialization within a
+single case remains part of that case's responsibility. Tests from both `vmnl_graphics` and
+`vmnl-gpu-tests` remain included. The dedicated native keyboard/mouse, focus-preparation, virtual
+joystick, and physical joystick scenarios remain excluded and use their explicit workflows.
+
+Each test and discovery process has a 120-second timeout. Set `VMNL_GPU_TEST_TIMEOUT` to positive
+finite seconds to override it, for example `VMNL_GPU_TEST_TIMEOUT=300 just test-gpu`, or invoke
+`python3 tools/gpu_test.py --timeout 300`. A crash, timeout, failed assertion, empty overall
+selection, or selected case reporting zero executions fails the command. The runner continues after
+individual case failures and reports each case once in the normal summary. On timeout or interruption it terminates the owned
+process group on POSIX, or the owned process tree through `taskkill` on Windows. Temporary case
+output is printed and removed automatically. Compilation remains `just test-gpu-compile` and does
+not initialize a native backend.
+
+`raw_pipeline_face_culling_modes_submit` also covers shutdown after unpolled presentations,
+including dropping the `Context` before its final `Window`. On Linux/Wayland, GLFW 3.4.0 can unload
+libdecor before `wl_display_disconnect` releases queued messages that reference its metadata
+([upstream defect](https://github.com/glfw/glfw/issues/2744)). The private GLFW runtime retains an
+already-loaded `libdecor-0.so.0` reference until GLFW termination completes, then releases it.
+`RTLD_NOLOAD` keeps libdecor optional and preserves GLFW's library/backend selection. This requires
+neither final event polling nor a leaked library reference. Linux uses the existing `libc`
+dependency version for the loader calls; other platforms do not use this guard. This addresses
+module lifetime during shutdown, separately from repeated GTK initialization across test cases.
+
 `tests/gpu/tests/texture.rs` exercises upload-ticket reuse, shared view storage, exact transfer
 usage rejection, and default sampler creation through the public API. Private ignored GPU tests in
 `crates/vmnl_graphics/src/texture/gpu.rs` read back exact texels for padded top-left and

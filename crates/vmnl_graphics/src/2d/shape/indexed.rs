@@ -201,6 +201,7 @@ impl IndexedShapeBuilder {
         )?;
 
         Ok(Shape {
+            polyline_info: None,
             kind,
             blend_mode: Shape::blend_mode_from_vertices(vertices),
             geometry: GpuGeometry {

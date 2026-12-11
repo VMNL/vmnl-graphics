@@ -457,6 +457,29 @@ impl core::marker::Unpin for vmnl_graphics::d2::LineJoin
 impl core::marker::UnsafeUnpin for vmnl_graphics::d2::LineJoin
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::LineJoin
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::LineJoin
+pub enum vmnl_graphics::d2::MiterFallbackPolicy
+pub vmnl_graphics::d2::MiterFallbackPolicy::Bevel
+pub vmnl_graphics::d2::MiterFallbackPolicy::Reject
+impl core::clone::Clone for vmnl_graphics::d2::MiterFallbackPolicy
+pub fn vmnl_graphics::d2::MiterFallbackPolicy::clone(&self) -> vmnl_graphics::d2::MiterFallbackPolicy
+impl core::cmp::Eq for vmnl_graphics::d2::MiterFallbackPolicy
+impl core::cmp::PartialEq for vmnl_graphics::d2::MiterFallbackPolicy
+pub fn vmnl_graphics::d2::MiterFallbackPolicy::eq(&self, &vmnl_graphics::d2::MiterFallbackPolicy) -> bool
+impl core::default::Default for vmnl_graphics::d2::MiterFallbackPolicy
+pub fn vmnl_graphics::d2::MiterFallbackPolicy::default() -> vmnl_graphics::d2::MiterFallbackPolicy
+impl core::fmt::Debug for vmnl_graphics::d2::MiterFallbackPolicy
+pub fn vmnl_graphics::d2::MiterFallbackPolicy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for vmnl_graphics::d2::MiterFallbackPolicy
+pub fn vmnl_graphics::d2::MiterFallbackPolicy::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for vmnl_graphics::d2::MiterFallbackPolicy
+impl core::marker::StructuralPartialEq for vmnl_graphics::d2::MiterFallbackPolicy
+impl core::marker::Freeze for vmnl_graphics::d2::MiterFallbackPolicy
+impl core::marker::Send for vmnl_graphics::d2::MiterFallbackPolicy
+impl core::marker::Sync for vmnl_graphics::d2::MiterFallbackPolicy
+impl core::marker::Unpin for vmnl_graphics::d2::MiterFallbackPolicy
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::MiterFallbackPolicy
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::MiterFallbackPolicy
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::MiterFallbackPolicy
 pub struct vmnl_graphics::d2::CornerRadii
 pub vmnl_graphics::d2::CornerRadii::bottom_left: f32
 pub vmnl_graphics::d2::CornerRadii::bottom_right: f32
@@ -499,6 +522,8 @@ pub fn vmnl_graphics::d2::LineBuilder::buffer_memory_preference(self, vmnl_graph
 pub fn vmnl_graphics::d2::LineBuilder::build(self, &vmnl_graphics::Context) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::Shape>
 pub fn vmnl_graphics::d2::LineBuilder::cap(self, vmnl_graphics::d2::LineCap) -> Self
 pub fn vmnl_graphics::d2::LineBuilder::color<C>(self, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
+pub const fn vmnl_graphics::d2::LineBuilder::round_cap_segment_count(&self) -> u16
+pub fn vmnl_graphics::d2::LineBuilder::round_cap_segments(self, u16) -> Self
 pub fn vmnl_graphics::d2::LineBuilder::width(self, f32) -> Self
 impl core::marker::Freeze for vmnl_graphics::d2::LineBuilder
 impl core::marker::Send for vmnl_graphics::d2::LineBuilder
@@ -528,9 +553,15 @@ pub fn vmnl_graphics::d2::PolylineBuilder::cap(self, vmnl_graphics::d2::LineCap)
 pub fn vmnl_graphics::d2::PolylineBuilder::closed(self) -> Self
 pub fn vmnl_graphics::d2::PolylineBuilder::color<C>(self, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
 pub fn vmnl_graphics::d2::PolylineBuilder::join(self, vmnl_graphics::d2::LineJoin) -> Self
+pub fn vmnl_graphics::d2::PolylineBuilder::miter_fallback_policy(self, vmnl_graphics::d2::MiterFallbackPolicy) -> Self
 pub fn vmnl_graphics::d2::PolylineBuilder::miter_limit(self, f32) -> Self
 pub fn vmnl_graphics::d2::PolylineBuilder::point_colors<C>(self, C) -> Self where C: core::convert::Into<alloc::vec::Vec<vmnl_graphics::common::Rgba>>
+pub const fn vmnl_graphics::d2::PolylineBuilder::round_cap_segment_count(&self) -> u16
+pub fn vmnl_graphics::d2::PolylineBuilder::round_cap_segments(self, u16) -> Self
+pub const fn vmnl_graphics::d2::PolylineBuilder::round_join_segment_count(&self) -> u16
+pub fn vmnl_graphics::d2::PolylineBuilder::round_join_segments(self, u16) -> Self
 pub fn vmnl_graphics::d2::PolylineBuilder::segment_colors<C>(self, C) -> Self where C: core::convert::Into<alloc::vec::Vec<vmnl_graphics::common::Rgba>>
+pub const fn vmnl_graphics::d2::PolylineBuilder::selected_miter_fallback_policy(&self) -> vmnl_graphics::d2::MiterFallbackPolicy
 pub fn vmnl_graphics::d2::PolylineBuilder::width(self, f32) -> Self
 impl core::marker::Freeze for vmnl_graphics::d2::PolylineBuilder
 impl core::marker::Send for vmnl_graphics::d2::PolylineBuilder
@@ -539,6 +570,30 @@ impl core::marker::Unpin for vmnl_graphics::d2::PolylineBuilder
 impl core::marker::UnsafeUnpin for vmnl_graphics::d2::PolylineBuilder
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::PolylineBuilder
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::PolylineBuilder
+pub struct vmnl_graphics::d2::PolylineInfo
+impl vmnl_graphics::d2::PolylineInfo
+pub fn vmnl_graphics::d2::PolylineInfo::bevel_fallback_joins(&self) -> &[usize]
+pub const fn vmnl_graphics::d2::PolylineInfo::cap(&self) -> vmnl_graphics::d2::LineCap
+pub const fn vmnl_graphics::d2::PolylineInfo::is_closed(&self) -> bool
+pub const fn vmnl_graphics::d2::PolylineInfo::join(&self) -> vmnl_graphics::d2::LineJoin
+pub const fn vmnl_graphics::d2::PolylineInfo::miter_fallback_policy(&self) -> vmnl_graphics::d2::MiterFallbackPolicy
+pub const fn vmnl_graphics::d2::PolylineInfo::miter_limit(&self) -> f32
+pub const fn vmnl_graphics::d2::PolylineInfo::round_cap_segment_count(&self) -> u16
+pub const fn vmnl_graphics::d2::PolylineInfo::round_join_segment_count(&self) -> u16
+impl core::clone::Clone for vmnl_graphics::d2::PolylineInfo
+pub fn vmnl_graphics::d2::PolylineInfo::clone(&self) -> vmnl_graphics::d2::PolylineInfo
+impl core::cmp::PartialEq for vmnl_graphics::d2::PolylineInfo
+pub fn vmnl_graphics::d2::PolylineInfo::eq(&self, &vmnl_graphics::d2::PolylineInfo) -> bool
+impl core::fmt::Debug for vmnl_graphics::d2::PolylineInfo
+pub fn vmnl_graphics::d2::PolylineInfo::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for vmnl_graphics::d2::PolylineInfo
+impl core::marker::Freeze for vmnl_graphics::d2::PolylineInfo
+impl core::marker::Send for vmnl_graphics::d2::PolylineInfo
+impl core::marker::Sync for vmnl_graphics::d2::PolylineInfo
+impl core::marker::Unpin for vmnl_graphics::d2::PolylineInfo
+impl core::marker::UnsafeUnpin for vmnl_graphics::d2::PolylineInfo
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::d2::PolylineInfo
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::d2::PolylineInfo
 pub struct vmnl_graphics::d2::RectBuilder
 impl vmnl_graphics::d2::RectBuilder
 pub fn vmnl_graphics::d2::RectBuilder::anchor(self, vmnl_graphics::d2::Anchor) -> Self
@@ -576,6 +631,7 @@ pub fn vmnl_graphics::d2::Shape::line(vmnl_graphics::d2::Vector2f, vmnl_graphics
 pub fn vmnl_graphics::d2::Shape::polygon<P>(P) -> vmnl_graphics::d2::PolygonBuilder where P: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vector2f>>
 pub fn vmnl_graphics::d2::Shape::polygon_from_vertices<V>(V) -> vmnl_graphics::d2::PolygonBuilder where V: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vertex2D>>
 pub fn vmnl_graphics::d2::Shape::polyline<P>(P) -> vmnl_graphics::d2::PolylineBuilder where P: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vector2f>>
+pub const fn vmnl_graphics::d2::Shape::polyline_info(&self) -> core::option::Option<&vmnl_graphics::d2::PolylineInfo>
 pub fn vmnl_graphics::d2::Shape::rect(f32, f32) -> vmnl_graphics::d2::RectBuilder
 pub fn vmnl_graphics::d2::Shape::triangle(vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::d2::TriangleBuilder
 pub fn vmnl_graphics::d2::Shape::triangle_from_vertices([vmnl_graphics::d2::Vertex2D; 3]) -> vmnl_graphics::d2::TriangleBuilder
@@ -2373,6 +2429,8 @@ pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth::min: f32
 pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth::value: f32
 pub vmnl_graphics::VMNLErrorKind::InvalidState(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::InvalidWindowSize
+pub vmnl_graphics::VMNLErrorKind::MiterFallbackRequired
+pub vmnl_graphics::VMNLErrorKind::MiterFallbackRequired::point_index: usize
 pub vmnl_graphics::VMNLErrorKind::TextureCpuAllocationFailed(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::TextureDecodeFailed(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::TextureSourceReadFailed(alloc::string::String)

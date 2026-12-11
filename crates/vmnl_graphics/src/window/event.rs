@@ -759,7 +759,7 @@ mod tests {
 
         let events = EventQueue::process_batch(&delivery, &mut input, []);
 
-        assert!(events.is_empty());
+        assert_eq!(events, [] as [Event; 0]);
         assert!(!input.mouse().is_pressed(VMNLMouseButton::Left));
         assert!(!input.mouse().is_released(VMNLMouseButton::Left));
     }
@@ -789,7 +789,7 @@ mod tests {
 
         let events = EventQueue::process_batch(&delivery, &mut input, []);
 
-        assert!(events.is_empty());
+        assert_eq!(events, [] as [Event; 0]);
         assert!(!input.keyboard().is_pressed(VMNLKey::A));
         assert!(!input.keyboard().is_released(VMNLKey::A));
     }
@@ -833,7 +833,7 @@ mod tests {
 
         let events = EventQueue::process_batch(&delivery, &mut input, []);
 
-        assert!(events.is_empty());
+        assert_eq!(events, [] as [Event; 0]);
         for &key in keys {
             assert!(!input.keyboard().is_down(key), "down state for {key:?}");
             assert!(
@@ -893,7 +893,7 @@ mod tests {
 
         let events = EventQueue::process_batch(&delivery, &mut input, []);
 
-        assert!(events.is_empty());
+        assert_eq!(events, [] as [Event; 0]);
         for button in buttons {
             assert!(!input.mouse().is_down(button), "down state for {button:?}");
             assert!(

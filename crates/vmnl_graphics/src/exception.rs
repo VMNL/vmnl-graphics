@@ -206,6 +206,11 @@ pub enum VMNLErrorKind {
     InvalidWindowSize,
     /// Invalid state error with message.
     InvalidState(String),
+    /// Strict miter handling rejected a corner that required bevel fallback.
+    MiterFallbackRequired {
+        /// Zero-based index of the rejected corner in the original input point order.
+        point_index: usize,
+    },
     /// A PNG source could not be decoded.
     TextureDecodeFailed(String),
     /// CPU-side pixel preparation or image decoding allocation failed.
@@ -431,6 +436,9 @@ impl fmt::Display for VMNLError {
             VMNLErrorKind::InvalidWindowSize => f.write_str("invalid window size specified"),
             VMNLErrorKind::InvalidState(msg) => {
                 write!(f, "invalid state: {msg}")
+            }
+            VMNLErrorKind::MiterFallbackRequired { point_index } => {
+                write!(f, "miter requires bevel fallback at input point {point_index}")
             }
             VMNLErrorKind::TextureDecodeFailed(message) => {
                 write!(f, "texture PNG decoding failed: {message}")

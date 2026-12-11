@@ -6,9 +6,9 @@
 
 use super::{
     polyline::LineJoin,
-    stroke::{tessellate_stroke, StrokeColors},
+    stroke::{tessellate_stroke, StrokeColors, StrokeStyle},
     validation::{validate_finite, validate_positive_finite},
-    Shape, ShapeKind, Vector2f,
+    MiterFallbackPolicy, Shape, ShapeKind, Vector2f,
 };
 use crate::{
     common::{BufferMemoryPreference, Rgba},
@@ -23,7 +23,9 @@ const ROUND_CAP_SEGMENTS: u16 = 12;
 ///
 /// Also used by circle/ellipse sectors returned by [`Shape::circle`]. Every sector
 /// requires an explicit cap, including filled or full-turn sectors. Caps affect geometry
-/// only when unfilled; circle-family round caps use 32 subdivisions per endpoint.
+/// only when unfilled; circle-family round caps default to 32 subdivisions per endpoint,
+/// while line and polyline caps default to 12. Each builder exposes `round_cap_segments`
+/// to override its count independently of body or join quality.
 #[derive(Debug, Clone, Copy, PartialEq, Hash, Eq, Default)]
 pub enum LineCap {
     /// No additional geometry is added at the line endpoints; the line simply ends at the specified points.
@@ -169,6 +171,12 @@ impl LineBuilder {
         self
     }
 
+    /// Returns the configured subdivisions per round endpoint cap.
+    #[must_use]
+    pub const fn round_cap_segment_count(&self) -> u16 {
+        self.options.round_cap_segments
+    }
+
     /// Sets the color of the line.
     ///
     /// # Arguments
@@ -259,16 +267,7 @@ impl LineBuilder {
     /// # }
     /// ```
     pub fn build(self, context: &Context) -> VMNLResult<Shape> {
-        Self::line(
-            context,
-            self.options.from,
-            self.options.to,
-            self.options.width,
-            self.options.cap,
-            self.options.round_cap_segments,
-            self.options.color,
-            self.options.buffer_memory_preference,
-        )
+        Self::line(context, &self.options)
     }
 
     fn validate_parameters(from: Vector2f, to: Vector2f, width: f32) -> VMNLResult<()> {
@@ -294,34 +293,36 @@ impl LineBuilder {
         tessellate_stroke(
             &[from, to],
             width,
-            cap,
-            round_cap_segments,
-            LineJoin::Bevel,
-            4.0,
-            false,
+            StrokeStyle {
+                cap,
+                round_cap_segments,
+                join: LineJoin::Bevel,
+                round_join_segments: 12,
+                miter_limit: 4.0,
+                closed: false,
+                miter_fallback_policy: MiterFallbackPolicy::Bevel,
+            },
             StrokeColors::Uniform(color),
         )
+        .map(|mesh| (mesh.vertices, mesh.indices))
     }
 
     // Validate the endpoints and width before generating the shared stroke mesh.
-    fn line(
-        context: &Context,
-        from: Vector2f,
-        to: Vector2f,
-        width: f32,
-        cap: LineCap,
-        round_cap_segments: u16,
-        color: Rgba,
-        buffer_memory_preference: BufferMemoryPreference,
-    ) -> VMNLResult<Shape> {
-        Self::validate_parameters(from, to, width)?;
-        let (vertices, indices): (Vec<Vertex2D>, Vec<u32>) =
-            Self::geometry(from, to, width, cap, round_cap_segments, color)?;
+    fn line(context: &Context, options: &LineOptions) -> VMNLResult<Shape> {
+        Self::validate_parameters(options.from, options.to, options.width)?;
+        let (vertices, indices) = Self::geometry(
+            options.from,
+            options.to,
+            options.width,
+            options.cap,
+            options.round_cap_segments,
+            options.color,
+        )?;
         IndexedShapeBuilder::indexed_shape_with_kind(
             context,
             &vertices,
             &indices,
-            buffer_memory_preference,
+            options.buffer_memory_preference,
             ShapeKind::Line,
             "line",
         )

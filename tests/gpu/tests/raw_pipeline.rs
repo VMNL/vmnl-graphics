@@ -675,6 +675,10 @@ fn raw_pipeline_face_culling_modes_submit() -> VMNLResult<()> {
         }
     }
 
+    // Keep these presentations unpolled: queued libdecor messages exposed a GLFW 3.4 Wayland
+    // shutdown crash. The fresh-process runner must also observe successful final-owner drop.
+    drop(context);
+    drop(window);
     Ok(())
 }
 

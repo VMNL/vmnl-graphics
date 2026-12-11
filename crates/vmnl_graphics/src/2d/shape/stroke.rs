@@ -3,10 +3,15 @@
 
 //! Shared CPU tessellation for thick line and polyline strokes.
 
-use super::{line::LineCap, polyline::LineJoin, Vector2f, Vertex2D};
+use super::{
+    line::LineCap,
+    polyline::{LineJoin, MiterFallbackPolicy},
+    Vector2f, Vertex2D,
+};
 use crate::{common::Rgba, VMNLError, VMNLErrorKind, VMNLResult};
 use std::ops::Range;
 
+#[cfg(test)]
 const ROUND_SEGMENTS: u16 = 12;
 const STRAIGHT_TURN_EPSILON: f64 = 1.0e-10;
 
@@ -155,9 +160,43 @@ struct StrokeConfig<'a> {
     cap: LineCap,
     round_cap_segments: u16,
     join: LineJoin,
+    round_join_segments: u16,
     miter_limit: f64,
     closed: bool,
     colors: StrokeColors<'a>,
+}
+
+/// Requested stroke policies shared by line and polyline CPU tessellation.
+#[derive(Clone, Copy)]
+pub(super) struct StrokeStyle {
+    pub cap: LineCap,
+    pub round_cap_segments: u16,
+    pub join: LineJoin,
+    pub round_join_segments: u16,
+    pub miter_limit: f32,
+    pub miter_fallback_policy: MiterFallbackPolicy,
+    pub closed: bool,
+}
+
+impl Default for StrokeStyle {
+    fn default() -> Self {
+        Self {
+            cap: LineCap::Butt,
+            round_cap_segments: 12,
+            join: LineJoin::Bevel,
+            round_join_segments: 12,
+            miter_limit: 4.0,
+            miter_fallback_policy: MiterFallbackPolicy::Bevel,
+            closed: false,
+        }
+    }
+}
+
+/// CPU geometry and owned input-point indices of actual miter-to-bevel fallbacks.
+pub(super) struct StrokeMesh {
+    pub vertices: Vec<Vertex2D>,
+    pub indices: Vec<u32>,
+    pub bevel_fallback_joins: Vec<usize>,
 }
 
 /// Produces indexed stroke geometry for the supplied centerline.
@@ -167,21 +206,18 @@ struct StrokeConfig<'a> {
 pub(super) fn tessellate_stroke(
     points: &[Vector2f],
     width: f32,
-    cap: LineCap,
-    round_cap_segments: u16,
-    join: LineJoin,
-    miter_limit: f32,
-    closed: bool,
+    style: StrokeStyle,
     colors: StrokeColors<'_>,
-) -> VMNLResult<(Vec<Vertex2D>, Vec<u32>)> {
+) -> VMNLResult<StrokeMesh> {
     let config: StrokeConfig<'_> = StrokeConfig {
         points,
         half_width: f64::from(width) / 2.0,
-        cap,
-        round_cap_segments,
-        join,
-        miter_limit: f64::from(miter_limit),
-        closed,
+        cap: style.cap,
+        round_cap_segments: style.round_cap_segments,
+        join: style.join,
+        round_join_segments: style.round_join_segments,
+        miter_limit: f64::from(style.miter_limit),
+        closed: style.closed,
         colors,
     };
     let segment_count: usize = if config.closed {
@@ -205,15 +241,23 @@ pub(super) fn tessellate_stroke(
         ));
     }
 
+    if joint_count > 0 && config.join == LineJoin::Round && config.round_join_segments == 0 {
+        return Err(invalid_state(
+            "round join segments must be strictly positive",
+        ));
+    }
+
     let (vertex_capacity, index_capacity) = geometry_capacity(
         segment_count,
         joint_count,
         round_cap_count,
         config.join,
         config.round_cap_segments,
+        config.round_join_segments,
     )?;
     let segments: Vec<Segment> = build_segments(&config, segment_count)?;
     let joints: Vec<Joint> = build_joints(&config, &segments)?;
+    let bevel_fallback_joins = resolve_miter_fallback(&joints, style)?;
 
     let mut vertices: Vec<Vertex2D> = Vec::new();
     vertices
@@ -265,7 +309,38 @@ pub(super) fn tessellate_stroke(
         )?;
     }
 
-    Ok((vertices, indices))
+    Ok(StrokeMesh {
+        vertices,
+        indices,
+        bevel_fallback_joins,
+    })
+}
+
+/// Resolves the named fallback policy against actual joint geometry before GPU allocation.
+///
+/// # Errors
+///
+/// Returns a structured first-corner rejection for strict miters or `InvalidState` if
+/// allocating the owned fallback-index report fails.
+fn resolve_miter_fallback(joints: &[Joint], style: StrokeStyle) -> VMNLResult<Vec<usize>> {
+    let mut bevel_fallback_joins = Vec::new();
+    if style.join == LineJoin::Miter {
+        for (point_index, joint) in joints.iter().enumerate() {
+            if matches!(joint.fill, JoinFill::Bevel { .. }) {
+                if style.miter_fallback_policy == MiterFallbackPolicy::Reject {
+                    return Err(VMNLError::new(VMNLErrorKind::MiterFallbackRequired {
+                        point_index,
+                    }));
+                }
+                bevel_fallback_joins.try_reserve(1).map_err(|_| {
+                    invalid_state("stroke fallback report exceeds available memory")
+                })?;
+                bevel_fallback_joins.push(point_index);
+            }
+        }
+    }
+
+    Ok(bevel_fallback_joins)
 }
 
 fn build_segments(config: &StrokeConfig<'_>, segment_count: usize) -> VMNLResult<Vec<Segment>> {
@@ -443,6 +518,7 @@ fn append_joins(
             joint.fill,
             incoming_color,
             outgoing_color,
+            config.round_join_segments,
         )?;
         ranges.push(Some(first_index..indices.len()));
     }
@@ -461,22 +537,20 @@ fn append_round_caps(
         indices,
         Point::from_vector(config.points[0]),
         segments[0],
-        config.half_width,
         config.colors.at_segment_start(0, 0),
         true,
-        config.round_cap_segments,
+        config,
     )?;
     append_round_cap(
         vertices,
         indices,
         Point::from_vector(config.points[config.points.len() - 1]),
         segments[last_segment],
-        config.half_width,
         config
             .colors
             .at_segment_end(config.points.len() - 1, last_segment),
         false,
-        config.round_cap_segments,
+        config,
     )
 }
 
@@ -486,10 +560,11 @@ fn geometry_capacity(
     round_cap_count: usize,
     join: LineJoin,
     round_cap_segments: u16,
+    round_join_segments: u16,
 ) -> VMNLResult<(usize, usize)> {
     let join_vertices: usize = match join {
         LineJoin::Bevel | LineJoin::Miter => 6,
-        LineJoin::Round => usize::from(ROUND_SEGMENTS) * 3,
+        LineJoin::Round => usize::from(round_join_segments) * 3,
     };
     let cap_vertices: usize = usize::from(round_cap_segments) + 2;
     let vertices: usize = segment_count
@@ -606,7 +681,9 @@ fn read_triangles(
     range: Range<usize>,
 ) -> Vec<MeshTriangle> {
     indices[range]
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .map(|triangle| {
             [triangle[0], triangle[1], triangle[2]].map(|index| {
                 let vertex: Vertex2D = vertices[index as usize];
@@ -1002,6 +1079,7 @@ fn append_join(
     fill: JoinFill,
     incoming_color: Rgba,
     outgoing_color: Rgba,
+    round_join_segments: u16,
 ) -> VMNLResult<()> {
     match fill {
         JoinFill::None => {}
@@ -1053,17 +1131,31 @@ fn append_join(
         } => {
             let start_angle: f64 = (outer_before.y - center.y).atan2(outer_before.x - center.x);
             let radius: f64 = outer_before.subtract(center).length();
-            let middle: u16 = ROUND_SEGMENTS / 2;
-            for segment in 0..ROUND_SEGMENTS {
+            let middle: u16 = round_join_segments / 2;
+            for segment in 0..round_join_segments {
                 let first: Point = if segment == 0 {
                     outer_before
                 } else {
-                    arc_point(center, radius, start_angle, turn, segment)
+                    arc_point(
+                        center,
+                        radius,
+                        start_angle,
+                        turn,
+                        segment,
+                        round_join_segments,
+                    )
                 };
-                let second: Point = if segment + 1 == ROUND_SEGMENTS {
+                let second: Point = if segment + 1 == round_join_segments {
                     outer_after
                 } else {
-                    arc_point(center, radius, start_angle, turn, segment + 1)
+                    arc_point(
+                        center,
+                        radius,
+                        start_angle,
+                        turn,
+                        segment + 1,
+                        round_join_segments,
+                    )
                 };
                 let color: Rgba = if segment < middle {
                     incoming_color
@@ -1077,8 +1169,15 @@ fn append_join(
     Ok(())
 }
 
-fn arc_point(center: Point, radius: f64, start_angle: f64, turn: f64, segment: u16) -> Point {
-    let t: f64 = f64::from(segment) / f64::from(ROUND_SEGMENTS);
+fn arc_point(
+    center: Point,
+    radius: f64,
+    start_angle: f64,
+    turn: f64,
+    segment: u16,
+    round_join_segments: u16,
+) -> Point {
+    let t: f64 = f64::from(segment) / f64::from(round_join_segments);
     let angle: f64 = start_angle + turn * t;
     center.add(Point {
         x: angle.cos() * radius,
@@ -1091,11 +1190,12 @@ fn append_round_cap(
     indices: &mut Vec<u32>,
     center: Point,
     segment: Segment,
-    radius: f64,
     color: Rgba,
     at_start: bool,
-    round_cap_segments: u16,
+    config: &StrokeConfig<'_>,
 ) -> VMNLResult<()> {
+    let radius = config.half_width;
+    let round_cap_segments = config.round_cap_segments;
     let first_index: u32 = u32::try_from(vertices.len())
         .map_err(|_| invalid_state("stroke vertex count out of bounds"))?;
     vertices.push(vertex(center, color)?);
@@ -1170,20 +1270,27 @@ mod tests {
         let result: VMNLResult<(Vec<Vertex2D>, Vec<u32>)> = tessellate_stroke(
             points,
             2.0,
-            cap,
-            12,
-            join,
-            miter_limit,
-            closed,
+            StrokeStyle {
+                cap,
+                round_cap_segments: 12,
+                join,
+                round_join_segments: 12,
+                miter_limit,
+                closed,
+                miter_fallback_policy: MiterFallbackPolicy::Bevel,
+            },
             StrokeColors::Uniform(Rgba::WHITE),
-        );
+        )
+        .map(|mesh| (mesh.vertices, mesh.indices));
         assert!(result.is_ok(), "finite test geometry: {result:?}");
         result.unwrap_or_default()
     }
 
     fn triangle_area(vertices: &[Vertex2D], indices: &[u32]) -> f64 {
         indices
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|triangle| {
                 let a: Vector2f = vertices[triangle[0] as usize].position;
                 let b: Vector2f = vertices[triangle[1] as usize].position;
@@ -1197,9 +1304,200 @@ mod tests {
     }
 
     #[test]
+    fn miter_boundary_retains_equality_and_falls_back_below_the_limit() {
+        let incoming = Segment {
+            direction: point64(1.0, 0.0),
+            normal: point64(0.0, 1.0),
+        };
+        let outgoing = Segment {
+            direction: point64(0.0, 1.0),
+            normal: point64(-1.0, 0.0),
+        };
+        let threshold = std::f64::consts::SQRT_2;
+        let retained = make_joint(
+            point64(0.0, 0.0),
+            incoming,
+            outgoing,
+            1.0,
+            LineJoin::Miter,
+            threshold,
+        );
+        assert!(matches!(retained.fill, JoinFill::Miter { .. }));
+        let below = f64::from_bits(threshold.to_bits() - 1);
+        let fallback = make_joint(
+            point64(0.0, 0.0),
+            incoming,
+            outgoing,
+            1.0,
+            LineJoin::Miter,
+            below,
+        );
+        assert!(matches!(fallback.fill, JoinFill::Bevel { .. }));
+    }
+
+    #[test]
+    fn miter_policy_reports_only_changed_input_corners_and_strictly_rejects() -> VMNLResult<()> {
+        let points = [
+            point(0.0, 0.0),
+            point(4.0, 0.0),
+            point(4.0, 4.0),
+            point(8.0, 4.0),
+            point(12.0, 4.0),
+        ];
+        let style = StrokeStyle {
+            join: LineJoin::Miter,
+            miter_limit: 1.0,
+            ..Default::default()
+        };
+        let mesh = tessellate_stroke(&points, 2.0, style, StrokeColors::Uniform(Rgba::WHITE))?;
+        assert_eq!(mesh.bevel_fallback_joins, [1, 2]);
+        let bevel = tessellate_stroke(
+            &points,
+            2.0,
+            StrokeStyle {
+                join: LineJoin::Bevel,
+                ..style
+            },
+            StrokeColors::Uniform(Rgba::WHITE),
+        )?;
+        assert_eq!(mesh.vertices, bevel.vertices);
+        assert_eq!(mesh.indices, bevel.indices);
+        assert_eq!(bevel.bevel_fallback_joins, [] as [usize; 0]);
+        let retained = tessellate_stroke(
+            &points,
+            2.0,
+            StrokeStyle {
+                miter_limit: 2.0,
+                miter_fallback_policy: MiterFallbackPolicy::Reject,
+                ..style
+            },
+            StrokeColors::Uniform(Rgba::WHITE),
+        )?;
+        assert_eq!(retained.bevel_fallback_joins, [] as [usize; 0]);
+        assert!(matches!(
+            tessellate_stroke(&points, 2.0, StrokeStyle { miter_fallback_policy: MiterFallbackPolicy::Reject, ..style }, StrokeColors::Uniform(Rgba::WHITE)),
+            Err(error) if matches!(error.kind(), VMNLErrorKind::MiterFallbackRequired { point_index: 1 })
+        ));
+        Ok(())
+    }
+
+    #[test]
+    fn closed_miter_reports_include_point_zero_and_own_their_indices() -> VMNLResult<()> {
+        let mut points = vec![point(0.0, 0.0), point(8.0, 0.0), point(4.0, 8.0)];
+        let style = StrokeStyle {
+            join: LineJoin::Miter,
+            miter_limit: 1.0,
+            closed: true,
+            ..Default::default()
+        };
+        let mesh = tessellate_stroke(&points, 2.0, style, StrokeColors::Uniform(Rgba::WHITE))?;
+        assert_eq!(mesh.bevel_fallback_joins, [0, 1, 2]);
+        assert!(matches!(
+            tessellate_stroke(&points, 2.0, StrokeStyle { miter_fallback_policy: MiterFallbackPolicy::Reject, ..style }, StrokeColors::Uniform(Rgba::WHITE)),
+            Err(error) if matches!(error.kind(), VMNLErrorKind::MiterFallbackRequired { point_index: 0 })
+        ));
+        points.clear();
+        assert_eq!(mesh.bevel_fallback_joins, [0, 1, 2]);
+        Ok(())
+    }
+
+    fn point64(x: f64, y: f64) -> Point {
+        Point { x, y }
+    }
+
+    #[test]
+    fn cap_and_join_subdivisions_generate_independent_geometry() -> VMNLResult<()> {
+        let points = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
+        // Two quads, one join fan with three vertices per triangle, and two endpoint fans.
+        for (caps, joins, vertex_count, index_count) in [
+            (4, 1, 23, 39),
+            (4, 3, 29, 45),
+            (24, 3, 69, 165),
+            (4, 8, 44, 60),
+            (24, 8, 84, 180),
+            (4, 24, 92, 108),
+        ] {
+            let (vertices, indices) = tessellate_stroke(
+                &points,
+                2.0,
+                StrokeStyle {
+                    cap: LineCap::Round,
+                    round_cap_segments: caps,
+                    join: LineJoin::Round,
+                    round_join_segments: joins,
+                    miter_limit: 4.0,
+                    closed: false,
+                    miter_fallback_policy: MiterFallbackPolicy::Bevel,
+                },
+                StrokeColors::Uniform(Rgba::WHITE),
+            )
+            .map(|mesh| (mesh.vertices, mesh.indices))?;
+            assert_eq!(vertices.len(), vertex_count);
+            assert_eq!(indices.len(), index_count);
+            assert!(vertices
+                .iter()
+                .all(|vertex| { vertex.position.x.is_finite() && vertex.position.y.is_finite() }));
+            assert!(indices
+                .iter()
+                .all(|index| (*index as usize) < vertices.len()));
+            if joins == 3 {
+                // The first interior sample is 30 degrees into this quarter-circle:
+                // center (4, 0), radius 1, angle -60 degrees.
+                let sample = vertices[10].position;
+                assert!((sample.x - 4.5).abs() < 1.0e-6);
+                assert!((sample.y + 3.0_f32.sqrt() / 2.0).abs() < 1.0e-6);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn zero_join_subdivisions_are_rejected_only_for_active_round_joins() -> VMNLResult<()> {
+        let points = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
+        for (point_count, join, closed, is_active) in [
+            (3, LineJoin::Round, false, true),
+            (3, LineJoin::Round, true, true),
+            (3, LineJoin::Bevel, false, false),
+            (3, LineJoin::Miter, false, false),
+            (2, LineJoin::Round, false, false),
+        ] {
+            let mesh = |subdivisions| {
+                tessellate_stroke(
+                    &points[..point_count],
+                    2.0,
+                    StrokeStyle {
+                        cap: LineCap::Butt,
+                        round_cap_segments: 12,
+                        join,
+                        round_join_segments: subdivisions,
+                        miter_limit: 4.0,
+                        closed,
+                        miter_fallback_policy: MiterFallbackPolicy::Bevel,
+                    },
+                    StrokeColors::Uniform(Rgba::WHITE),
+                )
+                .map(|mesh| (mesh.vertices, mesh.indices))
+            };
+            if is_active {
+                assert!(matches!(
+                    mesh(0),
+                    Err(error) if matches!(
+                        error.kind(),
+                        VMNLErrorKind::InvalidState(message)
+                            if message == "round join segments must be strictly positive"
+                    )
+                ));
+            } else {
+                assert_eq!(mesh(0)?, mesh(24)?);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn geometry_capacity_checks_arithmetic_and_backend_counts() {
-        assert!(geometry_capacity(usize::MAX, 0, 0, LineJoin::Bevel, 12).is_err());
-        assert!(geometry_capacity(u32::MAX as usize, 0, 0, LineJoin::Bevel, 12).is_err());
+        assert!(geometry_capacity(usize::MAX, 0, 0, LineJoin::Bevel, 12, 12).is_err());
+        assert!(geometry_capacity(u32::MAX as usize, 0, 0, LineJoin::Bevel, 12, 12).is_err());
     }
 
     #[test]
@@ -1301,13 +1599,18 @@ mod tests {
         let (vertices, indices): (Vec<Vertex2D>, Vec<u32>) = tessellate_stroke(
             &points,
             2.0,
-            LineCap::Butt,
-            12,
-            LineJoin::Bevel,
-            4.0,
-            false,
+            StrokeStyle {
+                cap: LineCap::Butt,
+                round_cap_segments: 12,
+                join: LineJoin::Bevel,
+                round_join_segments: 12,
+                miter_limit: 4.0,
+                closed: false,
+                miter_fallback_policy: MiterFallbackPolicy::Bevel,
+            },
             StrokeColors::Segment(&colors),
         )
+        .map(|mesh| (mesh.vertices, mesh.indices))
         .unwrap_or_default();
 
         let area: f64 = triangle_area(&vertices, &indices);
@@ -1395,13 +1698,18 @@ mod tests {
         let result: VMNLResult<(Vec<Vertex2D>, Vec<u32>)> = tessellate_stroke(
             &[point(f32::MAX / 2.0, 0.0), point(f32::MAX, 0.0)],
             f32::MAX,
-            LineCap::Square,
-            12,
-            LineJoin::Bevel,
-            4.0,
-            false,
+            StrokeStyle {
+                cap: LineCap::Square,
+                round_cap_segments: 12,
+                join: LineJoin::Bevel,
+                round_join_segments: 12,
+                miter_limit: 4.0,
+                closed: false,
+                miter_fallback_policy: MiterFallbackPolicy::Bevel,
+            },
             StrokeColors::Uniform(Rgba::WHITE),
-        );
+        )
+        .map(|mesh| (mesh.vertices, mesh.indices));
         assert!(matches!(
             result,
             Err(error)

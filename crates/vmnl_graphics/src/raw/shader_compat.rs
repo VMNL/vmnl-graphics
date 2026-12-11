@@ -854,7 +854,7 @@ mod tests {
         let contract = reflect_fragment(&fragment_shader(&format!("level{DEPTH}(uv)"), &helpers));
 
         assert!(contract.descriptors.is_empty());
-        assert!(contract.sampler_uses.is_empty());
+        assert_eq!(contract.sampler_uses, [] as [SamplerUse; 0]);
         assert_eq!(contract.function_visits, DEPTH + 2); // main plus level0 through level12
     }
 
