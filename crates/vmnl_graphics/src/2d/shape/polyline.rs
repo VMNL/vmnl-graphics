@@ -4,13 +4,13 @@
 //! Builder and configuration types for connected 2D strokes.
 
 use super::{
-    stroke::{tessellate_stroke, StrokeColors},
+    stroke::{tessellate_stroke, StrokeColors, StrokeStyle},
     validation::validate_positive_finite,
     Shape, ShapeKind, Vector2f,
 };
 use crate::{
     common::{BufferMemoryPreference, Rgba},
-    d2::{IndexedShapeBuilder, Vertex2D},
+    d2::IndexedShapeBuilder,
     Context, VMNLError, VMNLErrorKind, VMNLResult,
 };
 
@@ -20,10 +20,95 @@ pub enum LineJoin {
     /// Clip the outer corner between the adjacent segment edges.
     #[default]
     Bevel,
-    /// Extend the outer edges to their intersection, subject to the miter limit.
+    /// Extend the outer edges to their intersection, subject to the miter limit and
+    /// [`MiterFallbackPolicy`].
     Miter,
     /// Approximate a circular arc around the outer corner.
     Round,
+}
+
+/// Selects what happens when a requested miter requires bevel fallback.
+///
+/// Used only with [`LineJoin::Miter`]. The default preserves the existing limited-miter
+/// geometry; strict rejection happens on the CPU before any GPU buffer is created.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum MiterFallbackPolicy {
+    /// Uses a bevel when the requested miter cannot be retained.
+    #[default]
+    Bevel,
+    /// Rejects the shape when the requested miter cannot be retained.
+    Reject,
+}
+
+/// Owns the requested stroke settings and actual bevel-fallback indices of a built polyline.
+///
+/// Obtained through [`Shape::polyline_info`]. Indices refer to the original input point
+/// order, including point zero for closed paths, and are sorted and unique. Open endpoints
+/// are never reported. Straight or reversing joins with no corner geometry are not bevel
+/// fallbacks. The report owns its indices independently of the input points and remains
+/// unchanged for the lifetime of its shape. Reading it allocates nothing and requires no
+/// native initialization; building it may allocate CPU storage proportional to fallback count.
+/// Requested subdivision counts remain visible even when their cap or join style is inactive.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PolylineInfo {
+    pub(super) cap: super::LineCap,
+    pub(super) round_cap_segments: u16,
+    pub(super) join: LineJoin,
+    pub(super) round_join_segments: u16,
+    pub(super) miter_limit: f32,
+    pub(super) miter_fallback_policy: MiterFallbackPolicy,
+    pub(super) closed: bool,
+    pub(super) bevel_fallback_joins: Vec<usize>,
+}
+
+impl PolylineInfo {
+    /// Returns the requested endpoint cap style, ignored when the path is closed.
+    #[must_use]
+    pub const fn cap(&self) -> super::LineCap {
+        self.cap
+    }
+
+    /// Returns the requested subdivisions per round endpoint cap.
+    #[must_use]
+    pub const fn round_cap_segment_count(&self) -> u16 {
+        self.round_cap_segments
+    }
+
+    /// Returns the requested corner style.
+    #[must_use]
+    pub const fn join(&self) -> LineJoin {
+        self.join
+    }
+
+    /// Returns the requested subdivisions per round corner.
+    #[must_use]
+    pub const fn round_join_segment_count(&self) -> u16 {
+        self.round_join_segments
+    }
+
+    /// Returns the requested miter length limit in multiples of half the stroke width.
+    #[must_use]
+    pub const fn miter_limit(&self) -> f32 {
+        self.miter_limit
+    }
+
+    /// Returns the requested policy for miter-to-bevel fallback.
+    #[must_use]
+    pub const fn miter_fallback_policy(&self) -> MiterFallbackPolicy {
+        self.miter_fallback_policy
+    }
+
+    /// Returns whether the input path was closed.
+    #[must_use]
+    pub const fn is_closed(&self) -> bool {
+        self.closed
+    }
+
+    /// Returns the original input-point indices whose miter corners used bevel fallback.
+    #[must_use]
+    pub fn bevel_fallback_joins(&self) -> &[usize] {
+        &self.bevel_fallback_joins
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -37,8 +122,11 @@ struct PolylineOptions {
     points: Vec<Vector2f>,
     width: f32,
     cap: super::LineCap,
+    round_cap_segments: u16,
     join: LineJoin,
+    round_join_segments: u16,
     miter_limit: f32,
+    miter_fallback_policy: MiterFallbackPolicy,
     color_mode: PolylineColorMode,
     closed: bool,
     buffer_memory_preference: BufferMemoryPreference,
@@ -50,8 +138,11 @@ impl PolylineOptions {
             points,
             width: 1.0,
             cap: super::LineCap::Butt,
+            round_cap_segments: 12,
             join: LineJoin::Bevel,
+            round_join_segments: 12,
             miter_limit: 4.0,
+            miter_fallback_policy: MiterFallbackPolicy::default(),
             color_mode: PolylineColorMode::Uniform(Rgba::WHITE),
             closed: false,
             buffer_memory_preference: BufferMemoryPreference::default(),
@@ -62,8 +153,10 @@ impl PolylineOptions {
 /// Builder for one indexed thick stroke through an ordered list of points.
 ///
 /// Points and width use pixel-like 2D coordinates. Defaults are width `1.0`,
-/// butt caps, bevel joins, miter limit `4.0`, opaque white, open path, and
-/// `BufferMemoryPreference::Device`. Open paths need at least two points;
+/// butt caps, 12 subdivisions per round endpoint cap and per round join, bevel joins,
+/// miter limit `4.0`,
+/// opaque white, open path, and `BufferMemoryPreference::Device`.
+/// Open paths need at least two points;
 /// closed paths need at least three. Adjacent duplicate points, non-finite
 /// coordinates, invalid widths or miter limits, and color-count mismatches
 /// return `InvalidState` before GPU buffer allocation.
@@ -91,6 +184,7 @@ impl PolylineOptions {
 ///     .join(LineJoin::Miter)
 ///     .miter_limit(3.0)
 ///     .cap(LineCap::Round)
+///     .round_cap_segments(24)
 ///     .point_colors([Rgba::RED, Rgba::GREEN, Rgba::BLUE])
 ///     .buffer_memory_preference(BufferMemoryPreference::Host)
 ///     .build(&context)?;
@@ -147,10 +241,42 @@ impl PolylineBuilder {
         self
     }
 
+    /// Sets the number of subdivisions per round endpoint cap.
+    ///
+    /// Defaults to `12`. Applies only to open paths with [`LineCap::Round`](super::LineCap::Round);
+    /// closed paths have no endpoint caps. Changing this count preserves the cap and join
+    /// styles and does not change round-join subdivision.
+    ///
+    /// Consumes the builder and returns it with the stored count replaced. The setter only
+    /// changes CPU configuration. Higher counts generate more cap vertices and triangles
+    /// during [`Self::build`], increasing CPU geometry and GPU buffer storage.
+    ///
+    /// # Arguments
+    ///
+    /// - `segments` supplies subdivisions per cap, from `1` through `u16::MAX` when round
+    ///   endpoint caps are active. [`Self::build`] rejects zero for active round caps before
+    ///   geometry allocation; the count is ignored when endpoint caps are inactive.
+    ///
+    /// # Example
+    ///
+    /// See [`round_cap_segments` in the shared example](Self#example).
+    #[must_use]
+    pub fn round_cap_segments(mut self, segments: u16) -> Self {
+        self.options.round_cap_segments = segments;
+        self
+    }
+
+    /// Returns the configured subdivisions per round endpoint cap.
+    #[must_use]
+    pub const fn round_cap_segment_count(&self) -> u16 {
+        self.options.round_cap_segments
+    }
+
     /// Sets the join style at each intermediate point, or every point when closed.
     ///
     /// Defaults to `LineJoin::Bevel`. Miter joins longer than `miter_limit`
-    /// times half the stroke width fall back to bevel joins.
+    /// times half the stroke width use [`Self::miter_fallback_policy`]: bevel by
+    /// default, or strict rejection. [`Shape::polyline_info`] reports actual fallback.
     ///
     /// # Arguments
     ///
@@ -163,6 +289,79 @@ impl PolylineBuilder {
     pub fn join(mut self, join: LineJoin) -> Self {
         self.options.join = join;
         self
+    }
+
+    /// Sets the requested number of subdivisions per round join.
+    ///
+    /// Defaults to `12`. Consumes the builder and returns it with the stored count
+    /// replaced. Only changes CPU configuration, preserving cap subdivisions, join
+    /// style, and path closure.
+    /// Higher counts generate more join vertices and triangles during [`Self::build`],
+    /// increasing CPU geometry and GPU buffer storage.
+    ///
+    /// # Arguments
+    ///
+    /// - `segments` supplies subdivisions per round join, from `1` through `u16::MAX`.
+    ///   [`Self::build`] rejects zero before geometry allocation when [`LineJoin::Round`]
+    ///   is selected and the path has join positions. Other join styles and two-point
+    ///   open paths ignore the count. Closed paths retain their joins.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use vmnl_graphics::d2::{LineJoin, Shape, Vector2f};
+    ///
+    /// let builder = Shape::polyline([
+    ///     Vector2f { x: 0.0, y: 0.0 },
+    ///     Vector2f { x: 4.0, y: 0.0 },
+    ///     Vector2f { x: 4.0, y: 4.0 },
+    /// ])
+    /// .join(LineJoin::Round)
+    /// .round_join_segments(8);
+    /// ```
+    #[must_use]
+    pub fn round_join_segments(mut self, segments: u16) -> Self {
+        self.options.round_join_segments = segments;
+        self
+    }
+
+    /// Returns the configured subdivisions per round join.
+    #[must_use]
+    pub const fn round_join_segment_count(&self) -> u16 {
+        self.options.round_join_segments
+    }
+
+    /// Selects whether a miter requiring bevel fallback is rendered or rejected.
+    ///
+    /// Defaults to [`MiterFallbackPolicy::Bevel`]. Only affects [`LineJoin::Miter`];
+    /// it preserves the requested join style, quality, miter limit, and path closure.
+    /// [`Self::build`] checks strict requests before creating GPU buffers and reports
+    /// the first rejected input point as [`VMNLErrorKind::MiterFallbackRequired`].
+    ///
+    /// # Arguments
+    ///
+    /// - `policy` selects compatibility bevel fallback or strict rejection.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use vmnl_graphics::d2::{Shape, Vector2f, LineJoin, MiterFallbackPolicy};
+    /// let builder = Shape::polyline([
+    ///     Vector2f { x: 0.0, y: 0.0 }, Vector2f { x: 4.0, y: 0.0 },
+    ///     Vector2f { x: 4.0, y: 4.0 },
+    /// ]).join(LineJoin::Miter).miter_fallback_policy(MiterFallbackPolicy::Reject);
+    /// assert_eq!(builder.selected_miter_fallback_policy(), MiterFallbackPolicy::Reject);
+    /// ```
+    #[must_use]
+    pub fn miter_fallback_policy(mut self, policy: MiterFallbackPolicy) -> Self {
+        self.options.miter_fallback_policy = policy;
+        self
+    }
+
+    /// Returns the requested miter fallback policy, including when the join style is inactive.
+    #[must_use]
+    pub const fn selected_miter_fallback_policy(&self) -> MiterFallbackPolicy {
+        self.options.miter_fallback_policy
     }
 
     /// Sets the maximum miter length as a multiple of half the stroke width.
@@ -297,8 +496,14 @@ impl PolylineBuilder {
     ///
     /// # Errors
     ///
-    /// Returns `InvalidState` for invalid stroke input, unrepresentable geometry, or
-    /// failed temporary storage reservation. Returns `VulkanVertexBufferCreationFailed`
+    /// Returns `InvalidState` for invalid stroke input, zero subdivisions for active round
+    /// endpoint caps or active round joins, unrepresentable geometry, or failed temporary
+    /// storage reservation.
+    /// Returns [`VMNLErrorKind::MiterFallbackRequired`] with the first input corner index
+    /// when strict miter handling would require bevel fallback. No GPU buffer is created
+    /// on this rejection. Successful shapes expose immutable settings and fallback indices
+    /// through [`Shape::polyline_info`].
+    /// Returns `VulkanVertexBufferCreationFailed`
     /// or `VulkanIndexBufferCreationFailed` if the corresponding GPU buffer cannot be created.
     ///
     /// # Example
@@ -311,23 +516,39 @@ impl PolylineBuilder {
             PolylineColorMode::Point(colors) => StrokeColors::Point(colors),
             PolylineColorMode::Segment(colors) => StrokeColors::Segment(colors),
         };
-        let (vertices, indices): (Vec<Vertex2D>, Vec<u32>) = tessellate_stroke(
+        let mesh = tessellate_stroke(
             &self.options.points,
             self.options.width,
-            self.options.cap,
-            self.options.join,
-            self.options.miter_limit,
-            self.options.closed,
+            StrokeStyle {
+                cap: self.options.cap,
+                round_cap_segments: self.options.round_cap_segments,
+                join: self.options.join,
+                round_join_segments: self.options.round_join_segments,
+                miter_limit: self.options.miter_limit,
+                closed: self.options.closed,
+                miter_fallback_policy: self.options.miter_fallback_policy,
+            },
             colors,
         )?;
-        IndexedShapeBuilder::indexed_shape_with_kind(
+        let mut shape = IndexedShapeBuilder::indexed_shape_with_kind(
             context,
-            &vertices,
-            &indices,
+            &mesh.vertices,
+            &mesh.indices,
             self.options.buffer_memory_preference,
             ShapeKind::Polyline,
             "polyline",
-        )
+        )?;
+        shape.polyline_info = Some(PolylineInfo {
+            cap: self.options.cap,
+            round_cap_segments: self.options.round_cap_segments,
+            join: self.options.join,
+            round_join_segments: self.options.round_join_segments,
+            miter_limit: self.options.miter_limit,
+            miter_fallback_policy: self.options.miter_fallback_policy,
+            closed: self.options.closed,
+            bevel_fallback_joins: mesh.bevel_fallback_joins,
+        });
+        Ok(shape)
     }
 }
 
@@ -407,6 +628,7 @@ fn invalid_state(message: &str) -> VMNLError {
 mod tests {
     use super::*;
     use crate::common::BufferMemoryPreference;
+    use crate::d2::Vertex2D;
 
     fn point(x: f32, y: f32) -> Vector2f {
         Vector2f { x, y }
@@ -457,6 +679,111 @@ mod tests {
             replaced.options.color_mode,
             PolylineColorMode::Uniform(Rgba::CYAN)
         );
+    }
+
+    #[test]
+    fn round_cap_segments_defaults_and_override_preserve_other_settings() {
+        let builder = PolylineBuilder::new(vec![point(0.0, 0.0), point(4.0, 0.0)]);
+        assert_eq!(builder.options.round_cap_segments, 12);
+        assert_eq!(builder.options.round_join_segments, 12);
+
+        let builder = builder
+            .width(3.0)
+            .cap(super::super::LineCap::Round)
+            .join(LineJoin::Miter)
+            .miter_limit(2.0)
+            .color(Rgba::BLUE)
+            .round_cap_segments(24)
+            .round_join_segments(8);
+
+        assert_eq!(builder.round_cap_segment_count(), 24);
+        assert_eq!(builder.round_join_segment_count(), 8);
+
+        assert_eq!(builder.options.round_cap_segments, 24);
+        assert_eq!(builder.options.round_join_segments, 8);
+        assert_eq!(builder.options.width.to_bits(), 3.0_f32.to_bits());
+        assert_eq!(builder.options.cap, super::super::LineCap::Round);
+        assert_eq!(builder.options.join, LineJoin::Miter);
+        assert_eq!(builder.options.miter_limit.to_bits(), 2.0_f32.to_bits());
+        assert_eq!(
+            builder.options.color_mode,
+            PolylineColorMode::Uniform(Rgba::BLUE)
+        );
+        assert!(!builder.options.closed);
+
+        let builder = builder.closed().round_cap_segments(4);
+        assert!(builder.options.closed);
+        assert_eq!(builder.options.round_cap_segments, 4);
+        assert_eq!(builder.options.round_join_segments, 8);
+    }
+
+    #[test]
+    fn explicit_cap_quality_preserves_round_join_geometry() -> VMNLResult<()> {
+        let points = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
+        // Two quads and one 12-triangle round join contribute 44 vertices and 48 indices.
+        // Two caps add 2 * (n + 2) vertices and 6 * n indices independently of the join.
+        for (segments, expected_vertices, expected_indices) in [(4, 56, 72), (24, 96, 192)] {
+            let (vertices, indices) = tessellate_stroke(
+                &points,
+                2.0,
+                StrokeStyle {
+                    cap: super::super::LineCap::Round,
+                    round_cap_segments: segments,
+                    join: LineJoin::Round,
+                    round_join_segments: 12,
+                    miter_limit: 4.0,
+                    closed: false,
+                    miter_fallback_policy: MiterFallbackPolicy::Bevel,
+                },
+                StrokeColors::Uniform(Rgba::WHITE),
+            )
+            .map(|mesh| (mesh.vertices, mesh.indices))?;
+            assert_eq!(vertices.len(), expected_vertices);
+            assert_eq!(indices.len(), expected_indices);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn zero_cap_quality_is_rejected_only_when_polyline_caps_are_active() -> VMNLResult<()> {
+        let points = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
+        for (cap, closed) in [
+            (super::super::LineCap::Round, false),
+            (super::super::LineCap::Butt, false),
+            (super::super::LineCap::Round, true),
+        ] {
+            let mesh = |segments| {
+                tessellate_stroke(
+                    &points,
+                    2.0,
+                    StrokeStyle {
+                        cap,
+                        round_cap_segments: segments,
+                        join: LineJoin::Round,
+                        round_join_segments: 12,
+                        miter_limit: 4.0,
+                        closed,
+                        miter_fallback_policy: MiterFallbackPolicy::Bevel,
+                    },
+                    StrokeColors::Uniform(Rgba::WHITE),
+                )
+                .map(|mesh| (mesh.vertices, mesh.indices))
+            };
+            if cap == super::super::LineCap::Round && !closed {
+                assert!(matches!(
+                    mesh(0),
+                    Err(error) if matches!(
+                        error.kind(),
+                        VMNLErrorKind::InvalidState(message)
+                            if message == "round cap segments must be strictly positive"
+                    )
+                ));
+            } else {
+                // Inactive cap settings, including zero, must leave the complete mesh unchanged.
+                assert_eq!(mesh(0)?, mesh(24)?);
+            }
+        }
+        Ok(())
     }
 
     #[test]
@@ -573,15 +900,23 @@ mod tests {
     fn point_colors_interpolate_along_segments_and_color_join_vertices() {
         let points: [Vector2f; 3] = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
         let colors: [Rgba; 3] = [Rgba::RED, Rgba::GREEN, Rgba::BLUE];
-        let (vertices, _indices): (Vec<Vertex2D>, Vec<u32>) = valid_mesh(tessellate_stroke(
-            &points,
-            2.0,
-            super::super::LineCap::Butt,
-            LineJoin::Bevel,
-            4.0,
-            false,
-            StrokeColors::Point(&colors),
-        ));
+        let (vertices, _indices): (Vec<Vertex2D>, Vec<u32>) = valid_mesh(
+            tessellate_stroke(
+                &points,
+                2.0,
+                StrokeStyle {
+                    cap: super::super::LineCap::Butt,
+                    round_cap_segments: 12,
+                    join: LineJoin::Bevel,
+                    round_join_segments: 12,
+                    miter_limit: 4.0,
+                    closed: false,
+                    miter_fallback_policy: MiterFallbackPolicy::Bevel,
+                },
+                StrokeColors::Point(&colors),
+            )
+            .map(|mesh| (mesh.vertices, mesh.indices)),
+        );
 
         assert_eq!(vertices[0].color, Rgba::RED);
         assert_eq!(vertices[1].color, Rgba::GREEN);
@@ -600,15 +935,23 @@ mod tests {
     fn segment_colors_partition_the_join_at_a_shared_edge() {
         let points: [Vector2f; 3] = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
         let colors: [Rgba; 2] = [Rgba::rgba(255, 0, 0, 128), Rgba::rgba(0, 255, 0, 128)];
-        let (vertices, _indices): (Vec<Vertex2D>, Vec<u32>) = valid_mesh(tessellate_stroke(
-            &points,
-            2.0,
-            super::super::LineCap::Butt,
-            LineJoin::Bevel,
-            4.0,
-            false,
-            StrokeColors::Segment(&colors),
-        ));
+        let (vertices, _indices): (Vec<Vertex2D>, Vec<u32>) = valid_mesh(
+            tessellate_stroke(
+                &points,
+                2.0,
+                StrokeStyle {
+                    cap: super::super::LineCap::Butt,
+                    round_cap_segments: 12,
+                    join: LineJoin::Bevel,
+                    round_join_segments: 12,
+                    miter_limit: 4.0,
+                    closed: false,
+                    miter_fallback_policy: MiterFallbackPolicy::Bevel,
+                },
+                StrokeColors::Segment(&colors),
+            )
+            .map(|mesh| (mesh.vertices, mesh.indices)),
+        );
 
         assert!(vertices[..4].iter().all(|vertex| vertex.color == colors[0]));
         assert!(vertices[4..8]

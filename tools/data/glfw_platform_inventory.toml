@@ -20,6 +20,16 @@ backends = [{ name = "all", status = "conditional", conditions = "The selected b
 proofs = ["test:native_window::null_backend_creates_a_no_api_window_without_abort"]
 
 [[function]]
+c_symbol = "glfwTerminate"
+rust_wrappers = ["Glfw::drop"]
+category = "initialization"
+introduced = "1.0"
+vmnl_usage = ["GlfwRuntime final-owner destruction"]
+public_api = []
+backends = [{ name = "wayland", status = "conditional", conditions = "GLFW 3.4.0 can unload libdecor while queued Wayland closures still reference its message metadata. On Linux, VMNL retains the already-loaded libdecor module until after the final GLFW token disconnects the display.", behavior = "Destroys GLFW resources and disconnects the native display; no additional event polling is required from the caller before final-owner destruction.", errors = ["No callback error for the native libdecor metadata lifetime defect"], sentinel = "None", source = "https://github.com/glfw/glfw/issues/2744" }, { name = "x11-win32-cocoa-null", status = "conditional", conditions = "Called on the owning platform thread, after the last VMNL window and cursor owner drops.", behavior = "Terminates GLFW at final-owner destruction.", errors = ["GLFW_PLATFORM_ERROR"], sentinel = "None", source = "https://www.glfw.org/docs/3.4/group__init.html" }]
+proofs = ["test:raw_pipeline::raw_pipeline_face_culling_modes_submit", "test:glfw_runtime::tests::input_runtime_shares_configuration_and_drops_glfw_at_last_owner", "justification:The raw-pipeline subprocess renders without event polling and explicitly drops the Context before the final Window; successful process exit covers native shutdown. Native Windows/macOS behavior remains subject to platform qualification."]
+
+[[function]]
 c_symbol = "glfwInitHint"
 rust_wrappers = ["glfw::init_hint", "glfw::ffi::glfwInitHint"]
 category = "initialization"

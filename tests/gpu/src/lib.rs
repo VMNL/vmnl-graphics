@@ -8,6 +8,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 static GPU_TEST_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
 /// Serializes tests because GLFW and the windowing backend share process-global state.
+/// Use `just test-gpu` for fresh-process isolation of native initialization between cases.
 pub fn gpu_test_guard() -> MutexGuard<'static, ()> {
     GPU_TEST_LOCK
         .get_or_init(|| Mutex::new(()))

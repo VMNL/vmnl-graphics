@@ -456,6 +456,9 @@ pub(crate) struct GlfwRuntime {
     // Fields drop in declaration order. The lifecycle guard must stay after this token so the
     // active-thread marker remains set until the last GLFW token has terminated GLFW.
     glfw: glfw::Glfw,
+    // Drop after the final GLFW token disconnects Wayland, before clearing the owner marker.
+    #[cfg(target_os = "linux")]
+    _libdecor: Option<crate::glfw_backend::LibdecorGuard>,
     pub(crate) configuration: InputRuntimeConfig,
     callbacks: RefCell<GlfwCallbacks>,
     joystick_events: RefCell<JoystickEventDispatcher>,
@@ -544,6 +547,8 @@ impl GlfwRuntime {
         *state = RuntimeState::Active(current_thread);
         drop(state);
 
+        #[cfg(target_os = "linux")]
+        let libdecor = crate::glfw_backend::LibdecorGuard::retain(&glfw);
         let runtime = Rc::new_cyclic(|weak_runtime: &Weak<GlfwRuntime>| {
             let mut glfw = glfw;
             let weak_runtime = weak_runtime.clone();
@@ -556,6 +561,8 @@ impl GlfwRuntime {
             });
             Self {
                 glfw,
+                #[cfg(target_os = "linux")]
+                _libdecor: libdecor,
                 configuration,
                 callbacks: RefCell::new(GlfwCallbacks::default()),
                 joystick_events: RefCell::new(JoystickEventDispatcher::default()),
@@ -1188,7 +1195,7 @@ mod tests {
             }
         );
         for _ in 0..3 {
-            assert!(subscriber.poll_events().is_empty());
+            assert_eq!(subscriber.poll_events(), [] as [crate::Event; 0]);
         }
         subscriber.unset_joystick_callback();
         drop(other);

@@ -619,7 +619,7 @@ mod tests {
                 assert_eq!(indices, [0, 1, 2, 4, 0, 2, 2, 3, 4]);
             }
             let mut area = 0.0;
-            for triangle in indices.chunks_exact(3) {
+            for triangle in indices.as_chunks::<3>().0 {
                 let positions: Vec<_> = triangle
                     .iter()
                     .map(|&index| {
@@ -686,7 +686,7 @@ mod tests {
             assert_triangulation_has_no_crossings_or_overlap(&vertices, &indices);
             assert_eq!(builder.vertices, vertices);
             let mut area = 0.0;
-            for triangle in indices.chunks_exact(3) {
+            for triangle in indices.as_chunks::<3>().0 {
                 assert!(triangle
                     .iter()
                     .all(|&index| (index as usize) < vertices.len()));
@@ -766,7 +766,9 @@ mod tests {
 
     fn assert_triangulation_has_no_crossings_or_overlap(vertices: &[Vertex2D], indices: &[u32]) {
         let triangles: Vec<[Vector2f; 3]> = indices
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|triangle| std::array::from_fn(|i| vertices[triangle[i] as usize].position))
             .collect();
         for (index, triangle) in triangles.iter().enumerate() {
