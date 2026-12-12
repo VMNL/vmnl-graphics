@@ -701,10 +701,10 @@ mod tests {
 
         assert_eq!(builder.options.round_cap_segments, 24);
         assert_eq!(builder.options.round_join_segments, 8);
-        assert_eq!(builder.options.width, 3.0);
+        assert_eq!(builder.options.width.to_bits(), 3.0_f32.to_bits());
         assert_eq!(builder.options.cap, super::super::LineCap::Round);
         assert_eq!(builder.options.join, LineJoin::Miter);
-        assert_eq!(builder.options.miter_limit, 2.0);
+        assert_eq!(builder.options.miter_limit.to_bits(), 2.0_f32.to_bits());
         assert_eq!(
             builder.options.color_mode,
             PolylineColorMode::Uniform(Rgba::BLUE)
