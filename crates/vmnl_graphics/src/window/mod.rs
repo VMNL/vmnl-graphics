@@ -12,14 +12,13 @@ mod render_target;
 mod render_target_info;
 mod runtime;
 mod shaders;
+mod surface_color;
 use std::sync::Arc;
 
 use crate::window::inner::VMNLWindow;
 use crate::{Context, VMNLResult};
 pub use api::{FrameRenderer, RenderMode};
-pub(crate) use builder::{
-    validate_size_limits, validate_window_size, PresentModeSelection, WindowOptions,
-};
+pub(crate) use builder::{validate_size_limits, validate_window_size, WindowOptions};
 pub use builder::{PresentMode, WindowBuilder};
 pub use event::{Event, EventKind};
 pub(crate) use input::CursorImage;
@@ -32,6 +31,10 @@ pub use input::{
 pub use monitors::{MonitorInfo, Monitors, VideoMode};
 pub use render_target::{DepthFormat, RenderTargetConfig};
 pub use render_target_info::{ColorFormat, RenderTargetInfo};
+pub use surface_color::{
+    SurfaceColorConfig, SurfaceColorFallback, SurfaceColorInfo, SurfaceColorPair,
+    SurfaceColorSelection, SurfaceColorSpace,
+};
 use vulkano::{
     device::Device, memory::allocator::StandardMemoryAllocator, render_pass::RenderPass,
 };
@@ -172,6 +175,91 @@ impl Window {
         self.inner.config.render_target_info
     }
 
+    /// Borrows the surface color request and resolved pair captured at window creation.
+    ///
+    /// Normal swapchain recreation preserves this pair. This borrows the snapshot without
+    /// allocating, querying the surface or synchronizing with the GPU.
+    ///
+    /// <a id="example-window-surface-color"></a>
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// use vmnl_graphics::{ColorFormat, Context, SurfaceColorConfig, SurfaceColorSelection,
+    ///     SurfaceColorSpace, Window};
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// let context = Context::new()?;
+    /// let window = Window::builder()
+    ///     .surface_color(SurfaceColorConfig::exact(
+    ///         ColorFormat::B8G8R8A8_SRGB, SurfaceColorSpace::SRGB_NON_LINEAR,
+    ///     ))
+    ///     .build(&context)?;
+    /// let info = window.surface_color_info();
+    /// assert_eq!(info.pair().format(), ColorFormat::B8G8R8A8_SRGB);
+    /// assert_eq!(info.requested().exact_pair(), Some(info.pair()));
+    /// assert_eq!(info.selection(), SurfaceColorSelection::Exact);
+    /// assert!(!info.used_fallback());
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[must_use]
+    pub const fn surface_color_info(&self) -> &SurfaceColorInfo {
+        &self.inner.config.surface_color_info
+    }
+
+    /// Queries the current format and color-space pairs on this window's surface.
+    ///
+    /// Call on the window thread. This performs a native query and allocates a vector, preserving
+    /// every pair in report order, including pairs that VMNL cannot select. Use
+    /// [`Self::is_surface_color_pair_selectable`] to check a candidate.
+    ///
+    /// # Errors
+    ///
+    /// Returns `VulkanSurfaceColorQueryFailed` if the format query fails, or `VulkanSurfaceLost`
+    /// or `VulkanOutOfMemory` when reported by Vulkan.
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # fn inspect(window: &vmnl_graphics::Window) -> vmnl_graphics::VMNLResult<()> {
+    /// for pair in window.surface_color_pairs()? {
+    ///     println!("{} / {}", pair.format(), pair.color_space());
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn surface_color_pairs(&self) -> VMNLResult<Vec<SurfaceColorPair>> {
+        self.inner.surface_color_pairs()
+    }
+
+    /// Checks whether a reported pair meets this window's surface color selection requirements.
+    ///
+    /// Call on the window thread. This can query and allocate a fresh surface inventory and
+    /// query format properties. A selectable pair must be known to the backend, use an enabled
+    /// color space and support the window's alpha-blended 2D pipeline. A new window revalidates
+    /// the pair on its own surface. Resource creation can still fail and this check does not
+    /// qualify a color conversion or HDR workflow.
+    ///
+    /// # Errors
+    ///
+    /// Propagates [`Self::surface_color_pairs`] errors and returns `VulkanValidationFailed`
+    /// if the backend rejects the format properties query.
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # fn inspect(window: &vmnl_graphics::Window) -> vmnl_graphics::VMNLResult<()> {
+    /// # use vmnl_graphics::{ColorFormat, SurfaceColorPair, SurfaceColorSpace};
+    /// let pair = SurfaceColorPair::new(ColorFormat::B8G8R8A8_UNORM, SurfaceColorSpace::SRGB_NON_LINEAR);
+    /// let selectable = window.is_surface_color_pair_selectable(pair)?;
+    /// println!("{selectable}");
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn is_surface_color_pair_selectable(&self, pair: SurfaceColorPair) -> VMNLResult<bool> {
+        self.inner.is_surface_color_pair_selectable(pair)
+    }
+
     pub(crate) fn device(&self) -> Arc<Device> {
         self.inner.handle.vmnl_instance.device.clone()
     }
@@ -182,6 +270,13 @@ impl Window {
 
     pub(crate) fn memory_allocator(&self) -> Arc<StandardMemoryAllocator> {
         self.inner.handle.vmnl_instance.memory_allocator.clone()
+    }
+
+    /// Clones the context for constructing resources bound to this window.
+    pub(crate) fn resource_context(&self) -> Context {
+        Context {
+            inner: self.inner.handle.vmnl_instance.clone(),
+        }
     }
 
     pub(crate) fn render_pass(&self) -> Arc<RenderPass> {

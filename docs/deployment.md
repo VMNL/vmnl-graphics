@@ -45,10 +45,11 @@ Release review must cover its public API, defaults, tests, examples, and documen
 the [stable contract requirements](architecture.md#stable-contract-requirements). The version
 number alone does not satisfy these release requirements.
 
-`0.2.0` adds textures and the owned elapsed-time clock API (`vmnl_graphics::time::{Clock, Duration}`,
-backed by `std::time::Instant` with no window/GPU/backend dependency) without breaking the
-published `0.1.0` contracts. Text and batching development may proceed in parallel after that
-baseline.
+`0.2.0` adds textures and the `time` API — the owned elapsed-time clock
+(`vmnl_graphics::time::{Clock, Duration}`, backed by `std::time::Instant`) and the
+caller-advanced one-shot/repeating timers (`Timer`, `TimerMode`, pure duration arithmetic) —
+with no window/GPU/backend dependency, without breaking the published `0.1.0` contracts. Text and
+batching development may proceed in parallel after that baseline.
 
 `1.0.0` requires:
 
@@ -93,10 +94,11 @@ The workspace now uses crates.io `glfw 0.63.0`, which includes the upstream fix 
 conversion. Platform qualification must be assessed for this dependency source and version;
 historical fork results do not qualify it.
 
-The graphics crate uses [`vmnl_vulkano 0.35.2-vmnl.1`](https://crates.io/crates/vmnl_vulkano/0.35.2-vmnl.1),
-a registry release of the Vulkano 0.35.2 device-loss backport. Cargo resolves it as a transitive
-dependency of `vmnl_graphics`. VMNL provides its own derives. Clients using unstable
-backend-specific traits must use the same backend package as VMNL.
+The graphics crate uses [`vmnl_vulkano 0.35.2-vmnl.3`](https://crates.io/crates/vmnl_vulkano/0.35.2-vmnl.3),
+a registry release of Vulkano 0.35.2 with backports for device loss and swapchain cleanup on
+image enumeration failure. Cargo resolves it as a transitive dependency of `vmnl_graphics`.
+VMNL provides its own derives. Clients using unstable backend-specific traits must use the
+same backend package as VMNL.
 
 The graphics crate depends on the internal `vmnl_macros` package. Clients depend only on
 `vmnl_graphics`; Cargo resolves the macros package as a dependency. The graphics manifest pins the

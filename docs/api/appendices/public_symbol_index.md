@@ -46,6 +46,12 @@
 | enum | `vmnl_graphics::StickAngleConvention` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.StickAngleConvention.html) |
 | struct | `vmnl_graphics::StickConfig` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.StickConfig.html) |
 | struct | `vmnl_graphics::StickState` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.StickState.html) |
+| struct | `vmnl_graphics::SurfaceColorConfig` | [Surface color](../reference/window/surface_color.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html) |
+| enum | `vmnl_graphics::SurfaceColorFallback` | [Surface color](../reference/window/surface_color.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.SurfaceColorFallback.html) |
+| struct | `vmnl_graphics::SurfaceColorInfo` | [Surface color](../reference/window/surface_color.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.SurfaceColorInfo.html) |
+| struct | `vmnl_graphics::SurfaceColorPair` | [Surface color](../reference/window/surface_color.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.SurfaceColorPair.html) |
+| enum | `vmnl_graphics::SurfaceColorSelection` | [Surface color](../reference/window/surface_color.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.SurfaceColorSelection.html) |
+| struct | `vmnl_graphics::SurfaceColorSpace` | [Surface color](../reference/window/surface_color.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.SurfaceColorSpace.html) |
 | struct | `vmnl_graphics::VMNLError` | [VMNLError](../reference/errors/vmnl_error.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.VMNLError.html) |
 | enum | `vmnl_graphics::VMNLErrorKind` | [VMNLErrorKind](../reference/errors/vmnl_error_kind.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.VMNLErrorKind.html) |
 | struct | `vmnl_graphics::VMNLErrorLocation` | [VMNLErrorLocation](../reference/errors/vmnl_error_location.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.VMNLErrorLocation.html) |
@@ -74,6 +80,9 @@
 | struct | `vmnl_graphics::d2::RectBuilder` | [RectBuilder](../reference/d2/shapes/rect_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.RectBuilder.html) |
 | struct | `vmnl_graphics::d2::RenderItem2D` | [RenderItem2D](../reference/d2/render_item_2d.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.RenderItem2D.html) |
 | struct | `vmnl_graphics::d2::Shape` | [Shape](../reference/d2/shapes/shape.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Shape.html) |
+| struct | `vmnl_graphics::d2::TexturedShape` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html) |
+| struct | `vmnl_graphics::d2::TexturedShapeBuilder` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html) |
+| struct | `vmnl_graphics::d2::TexturedVertex2D` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TexturedVertex2D.html) |
 | struct | `vmnl_graphics::d2::TriangleBuilder` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html) |
 | struct | `vmnl_graphics::d2::Vector2f` | [Vector2f](../reference/d2/vector_2f.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Vector2f.html) |
 | struct | `vmnl_graphics::d2::Vertex2D` | [Vertex2D](../reference/d2/vertex_2d.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Vertex2D.html) |
@@ -137,3 +146,5 @@
 | struct | `vmnl_graphics::texture::UploadTicket` | [UploadTicket](../reference/texture/gpu_resources.md#uploadticket-and-uploadwaitoutcome) | [Rustdoc](../../../target/doc/vmnl_graphics/texture/struct.UploadTicket.html) |
 | enum | `vmnl_graphics::texture::UploadWaitOutcome` | [UploadWaitOutcome](../reference/texture/gpu_resources.md#uploadticket-and-uploadwaitoutcome) | [Rustdoc](../../../target/doc/vmnl_graphics/texture/enum.UploadWaitOutcome.html) |
 | struct | `vmnl_graphics::time::Clock` | [Clock](../reference/time/clock.md) | [Rustdoc](../../../target/doc/vmnl_graphics/time/struct.Clock.html) |
+| struct | `vmnl_graphics::time::Timer` | [Timer](../reference/time/timer.md) | [Rustdoc](../../../target/doc/vmnl_graphics/time/struct.Timer.html) |
+| enum | `vmnl_graphics::time::TimerMode` | [TimerMode](../reference/time/timer_mode.md) | [Rustdoc](../../../target/doc/vmnl_graphics/time/enum.TimerMode.html) |

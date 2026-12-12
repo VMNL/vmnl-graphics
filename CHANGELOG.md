@@ -11,14 +11,27 @@ Notable user-facing changes are recorded here.
 
 ### Added
 
+- Windows can request and inspect exact or ordered swapchain format and color-space pairs.
+  Ordered preferences skip formats without blending support. Resize preserves the resolved pair.
+  Automatic selection prefers nonlinear sRGB and reports which fallback it used.
+  The inventory preserves all reported pairs, with a separate selectability check and optional
+  Vulkan support for extended presentation color spaces.
+- Indexed 2D shapes can sample a texture on native sRGB window targets with explicit
+  color modulation and straight, premultiplied, or opaque alpha handling.
 - Circle builder getters expose the selected fill mode and stored inner/outer offsets.
 - `vmnl_graphics::time::{Clock, Duration}`: an owned elapsed-time `Clock` for independent
   measurements such as frame deltas, with explicit `pause`/`resume`/`restart`, backed by
   `std::time::Instant` and re-exporting the standard `Duration` unchanged. It runs without
   a `Context`, window, GLFW initialization, or GPU.
+- `vmnl_graphics::time::{Timer, TimerMode}`: one-shot (`Once`) and repeating timers advanced
+  explicitly by a caller-supplied `Duration` via `advance`, which returns the exact number of
+  period boundaries crossed. Timers read no clock and run without a `Context`, window, or GPU.
 
 ### Fixed
 
+- Swapchain recreation refreshes automatic surface parameters when window capabilities change.
+  It retains the requested minimum image count while it remains valid, avoiding unnecessary raw
+  frame-uniform invalidation.
 - Frame submission returns `VulkanOutOfDate` for an out-of-date presentation instead of
   logging the condition and reporting success.
 - Frame submission returns `VulkanDeviceLost` when presentation or its follow-up fence

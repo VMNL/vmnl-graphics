@@ -10,10 +10,13 @@ mod vertex;
 
 pub use render_item::{Drawable2D, RenderItem2D};
 pub use shape::{
-    Anchor, CornerRadii, IndexedShapeBuilder, LineBuilder, LineCap, LineJoin, MiterFallbackPolicy,
-    PolygonBuilder, PolylineBuilder, PolylineInfo, RectBuilder, Shape, TriangleBuilder,
+    Anchor, CornerRadii, IndexedShapeBuilder, LineBuilder, LineCap, LineJoin, MiterFallbackPolicy, PolygonBuilder,
+    PolylineBuilder,PolylineInfo, RectBuilder, Shape, TexturedShape, TexturedShapeBuilder, TexturedVertex2D,
+    TriangleBuilder,
 };
 pub use vector::Vector2f;
 pub use vertex::Vertex2D;
 
+pub(crate) use render_item::Draw2D;
+pub(crate) use shape::{GpuTexturedVertex2D, TexturedDraw};
 pub(crate) use vertex::GpuVertex2D;

@@ -275,6 +275,41 @@
 | `vmnl_graphics::StickState` | `magnitude` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [`magnitude`](../../../target/doc/vmnl_graphics/struct.StickState.html#method.magnitude) |
 | `vmnl_graphics::StickState` | `x` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [`x`](../../../target/doc/vmnl_graphics/struct.StickState.html#method.x) |
 | `vmnl_graphics::StickState` | `y` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [`y`](../../../target/doc/vmnl_graphics/struct.StickState.html#method.y) |
+| `vmnl_graphics::SurfaceColorConfig` | `clone` | [Surface color](../reference/window/surface_color.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.clone) |
+| `vmnl_graphics::SurfaceColorConfig` | `default` | [Surface color](../reference/window/surface_color.md) | [`default`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.default) |
+| `vmnl_graphics::SurfaceColorConfig` | `eq` | [Surface color](../reference/window/surface_color.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.eq) |
+| `vmnl_graphics::SurfaceColorConfig` | `exact` | [Surface color](../reference/window/surface_color.md) | [`exact`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.exact) |
+| `vmnl_graphics::SurfaceColorConfig` | `exact_pair` | [Surface color](../reference/window/surface_color.md) | [`exact_pair`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.exact_pair) |
+| `vmnl_graphics::SurfaceColorConfig` | `fallback` | [Surface color](../reference/window/surface_color.md) | [`fallback`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.fallback) |
+| `vmnl_graphics::SurfaceColorConfig` | `fmt` | [Surface color](../reference/window/surface_color.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.fmt) |
+| `vmnl_graphics::SurfaceColorConfig` | `is_legacy_auto` | [Surface color](../reference/window/surface_color.md) | [`is_legacy_auto`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.is_legacy_auto) |
+| `vmnl_graphics::SurfaceColorConfig` | `legacy_auto` | [Surface color](../reference/window/surface_color.md) | [`legacy_auto`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.legacy_auto) |
+| `vmnl_graphics::SurfaceColorConfig` | `prefer` | [Surface color](../reference/window/surface_color.md) | [`prefer`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.prefer) |
+| `vmnl_graphics::SurfaceColorConfig` | `prefer_with_fallback` | [Surface color](../reference/window/surface_color.md) | [`prefer_with_fallback`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.prefer_with_fallback) |
+| `vmnl_graphics::SurfaceColorConfig` | `preferences` | [Surface color](../reference/window/surface_color.md) | [`preferences`](../../../target/doc/vmnl_graphics/struct.SurfaceColorConfig.html#method.preferences) |
+| `vmnl_graphics::SurfaceColorFallback` | `clone` | [Surface color](../reference/window/surface_color.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.SurfaceColorFallback.html#method.clone) |
+| `vmnl_graphics::SurfaceColorFallback` | `default` | [Surface color](../reference/window/surface_color.md) | [`default`](../../../target/doc/vmnl_graphics/enum.SurfaceColorFallback.html#method.default) |
+| `vmnl_graphics::SurfaceColorFallback` | `eq` | [Surface color](../reference/window/surface_color.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.SurfaceColorFallback.html#method.eq) |
+| `vmnl_graphics::SurfaceColorFallback` | `fmt` | [Surface color](../reference/window/surface_color.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.SurfaceColorFallback.html#method.fmt) |
+| `vmnl_graphics::SurfaceColorInfo` | `clone` | [Surface color](../reference/window/surface_color.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.SurfaceColorInfo.html#method.clone) |
+| `vmnl_graphics::SurfaceColorInfo` | `eq` | [Surface color](../reference/window/surface_color.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.SurfaceColorInfo.html#method.eq) |
+| `vmnl_graphics::SurfaceColorInfo` | `fmt` | [Surface color](../reference/window/surface_color.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.SurfaceColorInfo.html#method.fmt) |
+| `vmnl_graphics::SurfaceColorInfo` | `pair` | [Surface color](../reference/window/surface_color.md) | [`pair`](../../../target/doc/vmnl_graphics/struct.SurfaceColorInfo.html#method.pair) |
+| `vmnl_graphics::SurfaceColorInfo` | `requested` | [Surface color](../reference/window/surface_color.md) | [`requested`](../../../target/doc/vmnl_graphics/struct.SurfaceColorInfo.html#method.requested) |
+| `vmnl_graphics::SurfaceColorInfo` | `selection` | [Surface color](../reference/window/surface_color.md) | [`selection`](../../../target/doc/vmnl_graphics/struct.SurfaceColorInfo.html#method.selection) |
+| `vmnl_graphics::SurfaceColorInfo` | `used_fallback` | [Surface color](../reference/window/surface_color.md) | [`used_fallback`](../../../target/doc/vmnl_graphics/struct.SurfaceColorInfo.html#method.used_fallback) |
+| `vmnl_graphics::SurfaceColorPair` | `clone` | [Surface color](../reference/window/surface_color.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.SurfaceColorPair.html#method.clone) |
+| `vmnl_graphics::SurfaceColorPair` | `color_space` | [Surface color](../reference/window/surface_color.md) | [`color_space`](../../../target/doc/vmnl_graphics/struct.SurfaceColorPair.html#method.color_space) |
+| `vmnl_graphics::SurfaceColorPair` | `eq` | [Surface color](../reference/window/surface_color.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.SurfaceColorPair.html#method.eq) |
+| `vmnl_graphics::SurfaceColorPair` | `fmt` | [Surface color](../reference/window/surface_color.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.SurfaceColorPair.html#method.fmt) |
+| `vmnl_graphics::SurfaceColorPair` | `format` | [Surface color](../reference/window/surface_color.md) | [`format`](../../../target/doc/vmnl_graphics/struct.SurfaceColorPair.html#method.format) |
+| `vmnl_graphics::SurfaceColorPair` | `new` | [Surface color](../reference/window/surface_color.md) | [`new`](../../../target/doc/vmnl_graphics/struct.SurfaceColorPair.html#method.new) |
+| `vmnl_graphics::SurfaceColorSelection` | `clone` | [Surface color](../reference/window/surface_color.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.SurfaceColorSelection.html#method.clone) |
+| `vmnl_graphics::SurfaceColorSelection` | `eq` | [Surface color](../reference/window/surface_color.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.SurfaceColorSelection.html#method.eq) |
+| `vmnl_graphics::SurfaceColorSelection` | `fmt` | [Surface color](../reference/window/surface_color.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.SurfaceColorSelection.html#method.fmt) |
+| `vmnl_graphics::SurfaceColorSpace` | `clone` | [Surface color](../reference/window/surface_color.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.SurfaceColorSpace.html#method.clone) |
+| `vmnl_graphics::SurfaceColorSpace` | `eq` | [Surface color](../reference/window/surface_color.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.SurfaceColorSpace.html#method.eq) |
+| `vmnl_graphics::SurfaceColorSpace` | `fmt` | [Surface color](../reference/window/surface_color.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.SurfaceColorSpace.html#method.fmt) |
 | `vmnl_graphics::VMNLError` | `fmt` | [VMNLError](../reference/errors/vmnl_error.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.VMNLError.html#method.fmt) |
 | `vmnl_graphics::VMNLError` | `kind` | [VMNLError](../reference/errors/vmnl_error.md) | [`kind`](../../../target/doc/vmnl_graphics/struct.VMNLError.html#method.kind) |
 | `vmnl_graphics::VMNLError` | `location` | [VMNLError](../reference/errors/vmnl_error.md) | [`location`](../../../target/doc/vmnl_graphics/struct.VMNLError.html#method.location) |
@@ -338,6 +373,7 @@
 | `vmnl_graphics::Window` | `is_scroll_polling_enabled` | [Window polling](../reference/window/polling.md) | [`is_scroll_polling_enabled`](../../../target/doc/vmnl_graphics/struct.Window.html#method.is_scroll_polling_enabled) |
 | `vmnl_graphics::Window` | `is_sticky_keys_enabled` | [Input modes](../reference/window/input/modes.md) | [`is_sticky_keys_enabled`](../../../target/doc/vmnl_graphics/struct.Window.html#method.is_sticky_keys_enabled) |
 | `vmnl_graphics::Window` | `is_sticky_mouse_buttons_enabled` | [Input modes](../reference/window/input/modes.md) | [`is_sticky_mouse_buttons_enabled`](../../../target/doc/vmnl_graphics/struct.Window.html#method.is_sticky_mouse_buttons_enabled) |
+| `vmnl_graphics::Window` | `is_surface_color_pair_selectable` | [Window](../reference/window/window.md) | [`is_surface_color_pair_selectable`](../../../target/doc/vmnl_graphics/struct.Window.html#method.is_surface_color_pair_selectable) |
 | `vmnl_graphics::Window` | `is_visible` | [Window lifecycle](../reference/window/lifecycle.md) | [`is_visible`](../../../target/doc/vmnl_graphics/struct.Window.html#method.is_visible) |
 | `vmnl_graphics::Window` | `maximize` | [Window lifecycle](../reference/window/lifecycle.md) | [`maximize`](../../../target/doc/vmnl_graphics/struct.Window.html#method.maximize) |
 | `vmnl_graphics::Window` | `monitor` | [Window configuration](../reference/window/configuration.md) | [`monitor`](../../../target/doc/vmnl_graphics/struct.Window.html#method.monitor) |
@@ -386,6 +422,8 @@
 | `vmnl_graphics::Window` | `set_time` | [Events and timers](../reference/window/events/event_processing_and_timers.md) | [`set_time`](../../../target/doc/vmnl_graphics/struct.Window.html#method.set_time) |
 | `vmnl_graphics::Window` | `set_title` | [Window configuration](../reference/window/configuration.md) | [`set_title`](../../../target/doc/vmnl_graphics/struct.Window.html#method.set_title) |
 | `vmnl_graphics::Window` | `show` | [Window lifecycle](../reference/window/lifecycle.md) | [`show`](../../../target/doc/vmnl_graphics/struct.Window.html#method.show) |
+| `vmnl_graphics::Window` | `surface_color_info` | [Window](../reference/window/window.md) | [`surface_color_info`](../../../target/doc/vmnl_graphics/struct.Window.html#method.surface_color_info) |
+| `vmnl_graphics::Window` | `surface_color_pairs` | [Window](../reference/window/window.md) | [`surface_color_pairs`](../../../target/doc/vmnl_graphics/struct.Window.html#method.surface_color_pairs) |
 | `vmnl_graphics::Window` | `unconfigure_window_polling` | [Window polling](../reference/window/polling.md) | [`unconfigure_window_polling`](../../../target/doc/vmnl_graphics/struct.Window.html#method.unconfigure_window_polling) |
 | `vmnl_graphics::Window` | `unset_error_callback` | [Events and timers](../reference/window/events/event_processing_and_timers.md) | [`unset_error_callback`](../../../target/doc/vmnl_graphics/struct.Window.html#method.unset_error_callback) |
 | `vmnl_graphics::Window` | `wait_events` | [Events and timers](../reference/window/events/event_processing_and_timers.md) | [`wait_events`](../../../target/doc/vmnl_graphics/struct.Window.html#method.wait_events) |
@@ -405,6 +443,8 @@
 | `vmnl_graphics::WindowBuilder` | `set_clear_color` | [WindowBuilder](../reference/window/window_builder.md) | [`set_clear_color`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.set_clear_color) |
 | `vmnl_graphics::WindowBuilder` | `size` | [WindowBuilder](../reference/window/window_builder.md) | [`size`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.size) |
 | `vmnl_graphics::WindowBuilder` | `size_limit` | [WindowBuilder](../reference/window/window_builder.md) | [`size_limit`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.size_limit) |
+| `vmnl_graphics::WindowBuilder` | `surface_color` | [WindowBuilder](../reference/window/window_builder.md) | [`surface_color`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.surface_color) |
+| `vmnl_graphics::WindowBuilder` | `surface_color_value` | [WindowBuilder](../reference/window/window_builder.md) | [`surface_color_value`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.surface_color_value) |
 | `vmnl_graphics::WindowBuilder` | `title` | [WindowBuilder](../reference/window/window_builder.md) | [`title`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.title) |
 | `vmnl_graphics::WindowBuilder` | `unset_configure_window_polling` | [WindowBuilder](../reference/window/window_builder.md) | [`unset_configure_window_polling`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.unset_configure_window_polling) |
 | `vmnl_graphics::WindowBuilder` | `vertex_shader` | [WindowBuilder](../reference/window/window_builder.md) | [`vertex_shader`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.vertex_shader) |
@@ -562,6 +602,7 @@
 | `vmnl_graphics::d2::Shape` | `circle` | [Shape](../reference/d2/shapes/shape.md) | [`circle`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.circle) |
 | `vmnl_graphics::d2::Shape` | `drop` | [Shape](../reference/d2/shapes/shape.md) | [`drop`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.drop) |
 | `vmnl_graphics::d2::Shape` | `indexed` | [Shape](../reference/d2/shapes/shape.md) | [`indexed`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.indexed) |
+| `vmnl_graphics::d2::Shape` | `indexed_textured` | [Shape](../reference/d2/shapes/shape.md) | [`indexed_textured`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.indexed_textured) |
 | `vmnl_graphics::d2::Shape` | `line` | [Shape](../reference/d2/shapes/shape.md) | [`line`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.line) |
 | `vmnl_graphics::d2::Shape` | `polygon` | [Shape](../reference/d2/shapes/shape.md) | [`polygon`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.polygon) |
 | `vmnl_graphics::d2::Shape` | `polygon_from_vertices` | [Shape](../reference/d2/shapes/shape.md) | [`polygon_from_vertices`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.polygon_from_vertices) |
@@ -571,6 +612,21 @@
 | `vmnl_graphics::d2::Shape` | `render_item_2d` | [Shape](../reference/d2/shapes/shape.md) | [`render_item_2d`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.render_item_2d) |
 | `vmnl_graphics::d2::Shape` | `triangle` | [Shape](../reference/d2/shapes/shape.md) | [`triangle`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.triangle) |
 | `vmnl_graphics::d2::Shape` | `triangle_from_vertices` | [Shape](../reference/d2/shapes/shape.md) | [`triangle_from_vertices`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.triangle_from_vertices) |
+| `vmnl_graphics::d2::TexturedShape` | `color_blend_config` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`color_blend_config`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.color_blend_config) |
+| `vmnl_graphics::d2::TexturedShape` | `modulation_encoding` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`modulation_encoding`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.modulation_encoding) |
+| `vmnl_graphics::d2::TexturedShape` | `render_item_2d` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`render_item_2d`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.render_item_2d) |
+| `vmnl_graphics::d2::TexturedShape` | `sampler_config` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`sampler_config`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.sampler_config) |
+| `vmnl_graphics::d2::TexturedShape` | `tint` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`tint`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.tint) |
+| `vmnl_graphics::d2::TexturedShape` | `view` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`view`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.view) |
+| `vmnl_graphics::d2::TexturedShapeBuilder` | `buffer_memory_preference` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`buffer_memory_preference`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.buffer_memory_preference) |
+| `vmnl_graphics::d2::TexturedShapeBuilder` | `build` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`build`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.build) |
+| `vmnl_graphics::d2::TexturedShapeBuilder` | `color_blend` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`color_blend`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.color_blend) |
+| `vmnl_graphics::d2::TexturedShapeBuilder` | `modulation_encoding` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`modulation_encoding`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.modulation_encoding) |
+| `vmnl_graphics::d2::TexturedShapeBuilder` | `sampler` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`sampler`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.sampler) |
+| `vmnl_graphics::d2::TexturedShapeBuilder` | `tint` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`tint`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html#method.tint) |
+| `vmnl_graphics::d2::TexturedVertex2D` | `clone` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`clone`](../../../target/doc/vmnl_graphics/d2/struct.TexturedVertex2D.html#method.clone) |
+| `vmnl_graphics::d2::TexturedVertex2D` | `eq` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`eq`](../../../target/doc/vmnl_graphics/d2/struct.TexturedVertex2D.html#method.eq) |
+| `vmnl_graphics::d2::TexturedVertex2D` | `fmt` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`fmt`](../../../target/doc/vmnl_graphics/d2/struct.TexturedVertex2D.html#method.fmt) |
 | `vmnl_graphics::d2::TriangleBuilder` | `buffer_memory_preference` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`buffer_memory_preference`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.buffer_memory_preference) |
 | `vmnl_graphics::d2::TriangleBuilder` | `build` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`build`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.build) |
 | `vmnl_graphics::d2::TriangleBuilder` | `color` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [`color`](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html#method.color) |
@@ -910,3 +966,17 @@
 | `vmnl_graphics::time::Clock` | `pause` | [Clock](../reference/time/clock.md) | [`pause`](../../../target/doc/vmnl_graphics/time/struct.Clock.html#method.pause) |
 | `vmnl_graphics::time::Clock` | `restart` | [Clock](../reference/time/clock.md) | [`restart`](../../../target/doc/vmnl_graphics/time/struct.Clock.html#method.restart) |
 | `vmnl_graphics::time::Clock` | `resume` | [Clock](../reference/time/clock.md) | [`resume`](../../../target/doc/vmnl_graphics/time/struct.Clock.html#method.resume) |
+| `vmnl_graphics::time::Timer` | `advance` | [Timer](../reference/time/timer.md) | [`advance`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.advance) |
+| `vmnl_graphics::time::Timer` | `duration` | [Timer](../reference/time/timer.md) | [`duration`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.duration) |
+| `vmnl_graphics::time::Timer` | `elapsed` | [Timer](../reference/time/timer.md) | [`elapsed`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.elapsed) |
+| `vmnl_graphics::time::Timer` | `is_finished` | [Timer](../reference/time/timer.md) | [`is_finished`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.is_finished) |
+| `vmnl_graphics::time::Timer` | `is_paused` | [Timer](../reference/time/timer.md) | [`is_paused`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.is_paused) |
+| `vmnl_graphics::time::Timer` | `mode` | [Timer](../reference/time/timer.md) | [`mode`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.mode) |
+| `vmnl_graphics::time::Timer` | `new` | [Timer](../reference/time/timer.md) | [`new`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.new) |
+| `vmnl_graphics::time::Timer` | `pause` | [Timer](../reference/time/timer.md) | [`pause`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.pause) |
+| `vmnl_graphics::time::Timer` | `remaining` | [Timer](../reference/time/timer.md) | [`remaining`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.remaining) |
+| `vmnl_graphics::time::Timer` | `restart` | [Timer](../reference/time/timer.md) | [`restart`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.restart) |
+| `vmnl_graphics::time::Timer` | `resume` | [Timer](../reference/time/timer.md) | [`resume`](../../../target/doc/vmnl_graphics/time/struct.Timer.html#method.resume) |
+| `vmnl_graphics::time::TimerMode` | `clone` | [TimerMode](../reference/time/timer_mode.md) | [`clone`](../../../target/doc/vmnl_graphics/time/enum.TimerMode.html#method.clone) |
+| `vmnl_graphics::time::TimerMode` | `eq` | [TimerMode](../reference/time/timer_mode.md) | [`eq`](../../../target/doc/vmnl_graphics/time/enum.TimerMode.html#method.eq) |
+| `vmnl_graphics::time::TimerMode` | `fmt` | [TimerMode](../reference/time/timer_mode.md) | [`fmt`](../../../target/doc/vmnl_graphics/time/enum.TimerMode.html#method.fmt) |

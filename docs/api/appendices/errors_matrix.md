@@ -7,6 +7,8 @@
 | `Context::new` | Vulkan initialization/device/queue/allocator categories | Abort graphics initialization or retry after environment change |
 | `ContextBuilder::build` | initialization categories; `DeviceRequirementsNotMet` with the complete feature list for an unsatisfied nonempty request | Require a compatible GPU or explicitly change the requested configuration; requirements are never silently dropped |
 | `WindowBuilder::build` | invalid size; GLFW/surface/swapchain/shader/render-target failures; unsupported strict present mode | Fix configuration or environment; choose preferred/portable present mode |
+| Surface color policy or recreation | `InvalidState` for invalid preferences; `SurfaceColorUnavailable` for no matching pair; `VulkanSurfaceColorQueryFailed` for enumeration failure; `SurfaceColorPairLost` if the selected pair disappears; `SwapchainRecreationRequiresNewWindow` after failed native replacement that retired the old swapchain | Correct or inspect the requested pairs; retry if the required pair returns; rebuild the window after unrecoverable retirement |
+| Managed textured 2D output | `UnsupportedManagedColorTarget` for a target outside the managed sRGB route | Select a BGRA8 or RGBA8 sRGB attachment with `SRGB_NON_LINEAR` to build the textured shape |
 | `Pipeline::validate_target` | `InvalidState` for a different device or render-pass object, including another window with equal properties | Build a separate pipeline for that window; successful preflight does not validate geometry/resources or framebuffer readiness |
 | Raw depth pipeline build | `InvalidState` before shader I/O for any enabled depth test without a depth attachment | Build the window with `RenderTargetConfig::depth`, or explicitly choose `DepthState::Disabled` |
 | Render-target configuration/build/recreation | `InvalidState` for invalid clear depth/actual extent; `VulkanFormatNotSupported` for unsupported requested depth/sample configuration; device-query/image/view/framebuffer failures | Choose a finite clear value in `[0,1]` and a format supported by the selected device; no format or GPU fallback |
@@ -27,5 +29,6 @@
 | Frame submit | device/render-pass/resource mismatch; `VulkanOutOfDate` during acquisition, presentation, or zero-size recreation; record/submit/present/device errors | Keep processing events and retry with the same window after its framebuffer is renderable; rebuild/terminate on hard device failure |
 | GLFW callbacks/infallible setters | No typed result; routed through callback/default backend handling | Log/classify callback and reconcile observed state |
 | `time::Clock` reads and transitions | Infallible; interval and accumulation arithmetic saturates at zero/`Duration::MAX` instead of wrapping or panicking | None |
+| `time::Timer::new` | `InvalidState` with message `timer duration must be strictly positive` for a zero duration in either mode | Supply a strictly positive `Duration` |
 
 `VMNLErrorKind` is non-exhaustive. This table groups public behavior; exact per-item variants remain in Rustdoc/reference pages.

@@ -12,6 +12,8 @@ fn main() -> VMNLResult<()> {
         .size(800, 540)
         .set_clear_color(Rgba::rgb(12, 16, 24))
         .build(&context)?;
+    let pair = window.surface_color_info().pair();
+    println!("Target {} / {}", pair.format(), pair.color_space());
 
     let rectangle = Shape::rect(280.0, 180.0)
         .position(260.0, 180.0)
