@@ -1,5 +1,30 @@
 # Testing
 
+## Suite overview
+
+Run commands from the repository root. The complete contribution check order is defined in
+[Contributing](../CONTRIBUTING.md#before-submission); the
+[quality guide](quality.md) describes which checks run in CI.
+
+| Suite | Contract and environment | Command |
+| --- | --- | --- |
+| Unit | Private/library behavior; ignored native fixtures do not run by default | `just test-unit` |
+| API | Public graphics values and validation without a display or GPU | `just test-api` |
+| Smoke | Executable startup without opening a window | `just test-smoke` |
+| Consumer | External and renamed graphics dependencies, resolved offline from the reviewed graph | `just test-consumer` |
+| Platform | Portable GLFW conversion and isolated Null backend; no Vulkan | `just test-platform` |
+| Native platform | Selected X11/Wayland backend with caller-provided display prerequisites | `just test-platform-x11` / `just test-platform-wayland` |
+| GPU | Vulkan/display-dependent behavior, explicit sequential subprocess runner | `just test-gpu` |
+| Rustdoc | Public documentation examples | `just doctest` |
+
+`just test` combines unit, API and smoke suites. `just test-platform-compile` and
+`just test-gpu-compile` compile executables without running native cases. Input and joystick
+workflows below have separate prerequisites and reports. A missing prerequisite or ignored
+case is not evidence that its behavior passed. Human graphical and physical-device evidence
+remain distinct from automatic tests.
+
+The isolation rationale is recorded in [decision 0006](decisions/0006-test-isolation.md).
+
 ## Virtual joystick/gamepad scenarios (issue #94)
 
 These tests preserve the existing unit/API/Null suites and reuse #91's bounded, continuously
@@ -995,8 +1020,10 @@ tool version before use.
 CI sets `CARGO_INCREMENTAL=0` because GitHub-hosted jobs use fresh workspaces. This avoids
 producing incremental artifacts that cannot be reused by later jobs.
 
-GPU/display tests remain excluded from hosted CI because they require a compatible GPU, driver,
-and display server.
+The general GPU/display suite remains excluded from hosted CI because it requires a compatible
+GPU, driver and display server. The selected Linux joystick window scenarios above are a
+separate hosted route with explicitly selected software Vulkan and virtual displays; they do
+not qualify the general rendering suite or hardware drivers.
 
 ## Invariants
 

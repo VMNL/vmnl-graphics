@@ -186,6 +186,10 @@ Technical documentation starts at [docs/README.md](https://github.com/VMNL/vmnl-
 - [Coding Instructions](https://github.com/VMNL/vmnl-graphics/blob/main/docs/INSTRUCTIONS.md)
 - [Build and platform support](https://github.com/VMNL/vmnl-graphics/blob/main/docs/build.md)
 - [Testing](https://github.com/VMNL/vmnl-graphics/blob/main/docs/testing.md)
+- [Quality](docs/quality.md)
+- [Architecture decisions](docs/decisions/README.md)
+- [Conventions](docs/conventions.md)
+- [Technical references](docs/references.md)
 
 ---
 

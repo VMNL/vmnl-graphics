@@ -1,5 +1,10 @@
 # Build
 
+VMNL Graphics is a Cargo workspace. It has no project-level CMake options or presets; CMake is
+used while compiling native dependencies such as bundled GLFW and, when needed, shaderc.
+Run the commands below from the repository root. For failures, start with the
+[diagnostic table](#build-and-runtime-failures) and the detailed [Troubleshooting](troubleshooting.md) guide.
+
 ## Requirements
 
 - Rust stable matching `workspace.package.rust-version`.
@@ -49,6 +54,7 @@ just test-platform-null    isolated GLFW Null-backend probe
 just test-platform-wayland Wayland contract; caller supplies nested Weston + X11 parent
 just test-platform-x11     X11 contract; caller supplies X server/window manager
 just input-test <backend>  native input contract; requires an explicit backend and active desktop
+just input-test-vmnl <backend> public VMNL/Vulkan input scenario on its supported backend
 just joystick-test <backend> <mode> opt-in Linux virtual joystick; runtime or window mode
 just joystick-physical-test <backend> <profile> <mode> guided native physical-controller protocol
 just test-gpu-compile      compile GPU tests without running them
@@ -56,6 +62,8 @@ just test-gpu              GPU/display tests
 just doctest               Rustdoc examples
 just test-comment          Rustdoc comment structure with Python 3
 just check                 formatting and strict Clippy checks
+just check-fmt             formatting check only
+just check-clippy          strict workspace Clippy check only
 just lint                  mutating format/fix pass
 just docs                  Rustdoc build with warnings denied
 just docs-api-check        non-mutating API book, inventory, snippet, and link checks
@@ -86,6 +94,45 @@ for qualification scope, reports and the initialization profiles.
 expectation profile and an interactive operator on the matching native host, without uinput or
 host permission changes. Windows/macOS execution and physical hardware remain unqualified.
 See the [physical protocol](testing.md#physical-joystick-operator-protocol).
+
+## Cargo build options
+
+The root [`Cargo.toml`](../Cargo.toml), member manifests and [`Justfile`](../Justfile) define
+the build configuration. Neither core crate currently declares a `[features]` table; there is
+no graphics feature switch corresponding to the networking repository's CMake options.
+
+| Option | Use | Example |
+| --- | --- | --- |
+| `-p <package>` | Select a crate or example; plain Cargo defaults to `vmnl_graphics` | `cargo build -p vmnl_graphics` |
+| `--workspace --all-targets` | Compile all workspace targets, including tests and examples | `cargo build --workspace --all-targets` |
+| `--release` | Use the release profile | `cargo build -p vmnl_graphics --release` |
+| `--locked` | Refuse dependency resolution that would change the lockfile; used in CI | `cargo build -p vmnl_graphics --locked` |
+| `--offline` | Resolve from locally available dependencies without network access; fails when missing | `cargo build -p vmnl_graphics --locked --offline` |
+| `--target <triple>` | Select a Rust target; native dependencies still require a suitable cross toolchain | `cargo build -p vmnl_graphics --target x86_64-unknown-linux-gnu` |
+| `--no-run` with `cargo test` | Compile test executables without starting native tests | `cargo test -p vmnl-gpu-tests --no-run` |
+
+The development profile sets `opt-level = 3`. Release uses thin LTO and one codegen unit.
+Optimization does not turn a development build into a release profile. Cargo normally writes
+artifacts under `target/`; `CARGO_TARGET_DIR` can select a different directory. Custom targets
+and profiles are configuration possibilities, not claims of platform qualification.
+
+### Environment controls
+
+| Variable | Effect and scope |
+| --- | --- |
+| `CARGO_TARGET_DIR` | Cargo artifact directory |
+| `CARGO_BUILD_JOBS` | Limit parallel build jobs when native/Rust compilation exceeds available memory |
+| `RUSTDOCFLAGS` | Rustdoc flags; `just docs` sets `-D warnings` |
+| `PKG_CONFIG_PATH` | Additional native package metadata locations for `pkg-config` |
+| `SHADERC_LIB_DIR` | Explicit shaderc library search directory; see [shaderc documentation](https://docs.rs/shaderc/0.10.1/shaderc/) |
+| `DISPLAY` | X11 display used by native platform/window runs |
+| `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR` | Wayland display socket and runtime directory |
+| `VK_DRIVER_FILES` | Explicit Vulkan driver manifest selection; Linux joystick CI selects lavapipe this way |
+| `VMNL_GPU_TEST_TIMEOUT` | Positive finite timeout in seconds for GPU discovery/cases; default 120 |
+| `NO_COLOR` | Disable colored test summaries, for example `NO_COLOR=1 just test-api` |
+
+These are build/runtime environment settings, not public VMNL API policies. Dedicated input
+report variables and native setup are described in [Testing](testing.md).
 
 ## Test Summaries
 
@@ -178,3 +225,25 @@ implementation.
 When adding or changing a GLFW call, follow the
 [GLFW portability protocol](api/maintenance/glfw_portability_protocol.md) before running
 `docs-api-update` and `docs-api-check`.
+
+## Build and runtime failures
+
+Keep the failing command, toolchain version, host/backend and first error. Retry the smallest
+command for the affected layer; a successful compile does not establish native rendering.
+
+| Symptom | First check or action | Detailed procedure |
+| --- | --- | --- |
+| `rustc` is too old | Compare `rustc --version` with `workspace.package.rust-version` | [Requirements](#requirements) |
+| Native GLFW CMake/header error | Check C/C++ compiler, CMake and X11/Wayland development prerequisites | [GLFW prerequisites](#glfw-platform-prerequisites) |
+| shaderc discovery or linker failure | Run the three `pkg-config` checks before changing compiler settings | [shaderc discovery](#shaderc-discovery) |
+| shaderc compiler-cache mismatch | Verify discovery, then inspect the dependency-specific cache recovery procedure | [Cache mismatch](troubleshooting.md#shaderc-cmake-compiler-cache-mismatch) |
+| Compilation is killed under memory pressure | Retry the same build with `CARGO_BUILD_JOBS=1`; retain the original diagnostic | [Cargo options](#cargo-build-options) |
+| Loader or device initialization error | Run `vulkaninfo` in the same environment | [Vulkan diagnostics](troubleshooting.md#vulkan-loader-or-driver-failure) |
+| GLFW initialization/window failure | Separate `just test`, `just test-gpu-compile` and native execution | [Display diagnostics](troubleshooting.md#glfw-or-display-failure) |
+| X11 surface creation failure after initialization | Compare instance extensions with the native surface handle | [Surface mismatch](troubleshooting.md#x11-vulkan-surface-extension-mismatch) |
+| Missing or wrong API documentation tool | Check pinned versions and installer behavior before installing tools | [Documentation tooling](#api-documentation-tooling) |
+
+`just bootstrap` changes installed system packages; `just lint` changes source files;
+`docs-api-update` rewrites generated documentation. None is a general-purpose response to an
+unidentified build failure. Avoid deleting the entire `target/` directory to diagnose a single
+native dependency cache.
