@@ -1,5 +1,8 @@
 # Architecture
 
+The [architecture decision records](decisions/README.md) explain individual choices and their
+tradeoffs. This document remains authoritative for project direction and current boundaries.
+
 ## Project Direction
 
 VMNL Graphics is an independent Rust library for Vulkan rendering, windowing, input, and GPU

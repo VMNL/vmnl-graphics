@@ -12,6 +12,9 @@ Local `README.md` files are only navigation aids for their directory. Public API
 - [Build](build.md): toolchain, system dependencies, shaderc/Vulkan discovery, Justfile usage.
 - [Coding Instructions](INSTRUCTIONS.md): project coding and documentation standards.
 - [Contributing](../CONTRIBUTING.md): contribution workflow and commit convention.
+- [Conventions](conventions.md): entry point for Rust, documentation, API and commit rules.
+- [Decisions](decisions/README.md): numbered architecture records with context, alternatives,
+  rationale, implementation evidence and accepted consequences.
 - [Deployment](deployment.md): compatibility, milestones, distribution, manual releases, and
   publication status and prerequisites.
 - [Examples](examples.md): visual example rules and command conventions.
@@ -19,6 +22,8 @@ Local `README.md` files are only navigation aids for their directory. Public API
   code, tests, examples, and tooling.
 - [Getting Started](getting_started.md): clone, build, test, and run the first visual example.
 - [Platform Support](platform_support.md): validated platforms and local environment scope.
+- [Quality](quality.md): configured quality tools, CI jobs, evidence and remaining limits.
+- [References](references.md): external technical sources linked to their uses in graphics.
 - [Rust Instructions](RUST.md): rust coding guidelines.
 - [Testing](testing.md): unit, API, smoke, platform, GPU, and doctest conventions.
 - [Troubleshooting](troubleshooting.md): shaderc, Vulkan, GLFW, and display diagnostics.
