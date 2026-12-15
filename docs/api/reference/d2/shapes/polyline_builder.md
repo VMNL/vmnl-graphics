@@ -26,7 +26,7 @@ Segment colors require one color per segment: `points.len() - 1` when open and `
 
 ## Units, coordinates, and valid ranges
 
-Points and width use `f32` pixel-like 2D coordinates. Miter limit is a ratio of maximum miter length to half the stroke width. A miter longer than that ratio (or without a usable intersection) follows the selected `MiterFallbackPolicy`: `Bevel` preserves compatibility; `Reject` returns `MiterFallbackRequired { point_index }`. Equality with the limit retains the miter. Straight/reversing points that generate no corner are not bevel fallbacks. Round cap and join counts are independent, default to 12, and accept `1..=65535` when active. Zero is rejected before geometry allocation for active round caps/joins; inactive settings retain their requested value and are ignored.
+Points and width use `f32` pixel-like 2D coordinates. Miter limit is a ratio of maximum miter length to half the stroke width. A miter longer than that ratio (or without a usable intersection) follows the selected `MiterFallbackPolicy`: `Bevel` preserves compatibility; `Reject` returns `MiterFallbackRequired { point_index }`. Equality with the limit retains the miter. Straight/reversing points that generate no corner are not bevel fallbacks. Round cap and join counts are independent and default to 12. Active round caps accept `2..=65535`; active round joins accept `1..=65535`. Smaller counts are rejected before geometry allocation; inactive settings retain their requested value and are ignored.
 
 ## Ownership, lifecycle, and threading
 

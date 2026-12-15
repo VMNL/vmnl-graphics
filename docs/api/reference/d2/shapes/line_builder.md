@@ -18,7 +18,7 @@ Endpoints are required. Defaults: width `1.0`, `LineCap::Butt`, opaque white, an
 
 ## Units, coordinates, and valid ranges
 
-Endpoints and width use 2D pixel-like units. Round caps default to 12 subdivisions per endpoint. `round_cap_segments` selects an exact count in `1..=65535`; `round_cap_segment_count` reads the stored request without native initialization. Zero is rejected before geometry allocation when round caps are selected; other cap styles ignore the setting. Explicit quality is never silently reduced.
+Endpoints and width use 2D pixel-like units. Round caps default to 12 subdivisions per endpoint. `round_cap_segments` selects an exact count in `2..=65535`; `round_cap_segment_count` reads the stored request without native initialization. Counts below 2 are rejected before geometry allocation when round caps are selected; other cap styles ignore the setting. Explicit quality is never silently reduced.
 
 ## Ownership, lifecycle, and threading
 

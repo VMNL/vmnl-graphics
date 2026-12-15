@@ -150,7 +150,7 @@ impl LineBuilder {
     ///
     /// # Arguments
     ///
-    /// - `segments`: Requested subdivisions per cap; must be positive when
+    /// - `segments`: Requested subdivisions per cap; must be at least `2` when
     ///   round caps are active. Validation occurs in [`Self::build`].
     ///
     /// # Example
@@ -550,7 +550,9 @@ mod tests {
     #[test]
     fn round_cap_geometry_honors_explicit_subdivisions() -> VMNLResult<()> {
         // One quad plus two triangle fans: each fan has a center and n + 1 arc samples.
-        for (segments, expected_vertices, expected_indices) in [(4, 16, 30), (24, 56, 150)] {
+        for (segments, expected_vertices, expected_indices) in
+            [(2, 12, 18), (4, 16, 30), (24, 56, 150)]
+        {
             let (vertices, indices) = LineBuilder::geometry(
                 Vector2f { x: 0.0, y: 0.0 },
                 Vector2f { x: 4.0, y: 0.0 },
@@ -561,28 +563,35 @@ mod tests {
             )?;
             assert_eq!(vertices.len(), expected_vertices);
             assert_eq!(indices.len(), expected_indices);
+            if segments == 2 {
+                // Each semicircle must extend one radius beyond its endpoint even at minimum quality.
+                assert_eq!(vertices[6].position.x.to_bits(), (-1.0_f32).to_bits());
+                assert_eq!(vertices[10].position.x.to_bits(), 5.0_f32.to_bits());
+            }
         }
         Ok(())
     }
 
     #[test]
-    fn zero_round_cap_segments_is_rejected_only_for_active_round_caps() -> VMNLResult<()> {
-        for cap in [LineCap::Butt, LineCap::Square, LineCap::Round] {
-            let result = LineBuilder::geometry(
-                Vector2f { x: 0.0, y: 0.0 },
-                Vector2f { x: 4.0, y: 0.0 },
-                2.0,
-                cap,
-                0,
-                Rgba::WHITE,
-            );
-            if cap == LineCap::Round {
-                assert_invalid_state(
-                    result.map(|_| ()),
-                    "round cap segments must be strictly positive",
+    fn round_cap_segments_below_two_are_rejected_only_for_active_round_caps() -> VMNLResult<()> {
+        for segments in [1, 0] {
+            for cap in [LineCap::Butt, LineCap::Square, LineCap::Round] {
+                let result = LineBuilder::geometry(
+                    Vector2f { x: 0.0, y: 0.0 },
+                    Vector2f { x: 4.0, y: 0.0 },
+                    2.0,
+                    cap,
+                    segments,
+                    Rgba::WHITE,
                 );
-            } else {
-                result?;
+                if cap == LineCap::Round {
+                    assert_invalid_state(
+                        result.map(|_| ()),
+                        "round cap segments must be at least 2",
+                    );
+                } else {
+                    result?;
+                }
             }
         }
         Ok(())

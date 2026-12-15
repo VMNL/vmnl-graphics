@@ -235,9 +235,9 @@ pub(super) fn tessellate_stroke(
     } else {
         0
     };
-    if round_cap_count > 0 && config.round_cap_segments == 0 {
+    if round_cap_count > 0 && config.round_cap_segments < 2 {
         return Err(invalid_state(
-            "round cap segments must be strictly positive",
+            "round cap segments must be at least 2",
         ));
     }
 

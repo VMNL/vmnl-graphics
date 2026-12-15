@@ -166,7 +166,7 @@ Related: [`Shape`](shape.md), [`LineCap`](line_cap.md),
 `round_cap_segments(count)` selects an exact count per sector cap, defaulting to 32.
 `round_cap_segment_count()` and `segment_count()` read the stored cap and body requests
 without native initialization. Setting either count leaves the other unchanged, including
-when setter order is reversed. Active counts are in `1..=65535`; `build` rejects zero for
+when setter order is reversed. Active cap counts are in `2..=65535`; `build` rejects counts below 2 for
 unfilled sectors using `LineCap::Round` before allocating geometry. Inactive cap settings
 are retained and ignored. Filled geometry, cap style, widths, and colors are preserved.
 

@@ -30,7 +30,8 @@ Plain copied configuration.
 
 ## Errors, panics, and failure conditions
 
-None directly.
+None directly. Active round caps require at least 2 subdivisions; the consuming builder rejects
+smaller requests during build. Inactive cap settings are retained and ignored.
 
 ## Allocation, transfers, synchronization, and GPU cost
 

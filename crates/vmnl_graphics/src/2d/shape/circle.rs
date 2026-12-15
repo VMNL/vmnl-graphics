@@ -304,8 +304,8 @@ impl CircleBuilder {
     ///
     /// # Arguments
     ///
-    /// - `segments` supplies subdivisions per round cap, from `1` through `u16::MAX`.
-    ///   [`Self::build`] rejects zero before geometry allocation for unfilled sectors
+    /// - `segments` supplies subdivisions per round cap, from `2` through `u16::MAX`.
+    ///   [`Self::build`] rejects counts below `2` before geometry allocation for unfilled sectors
     ///   with [`LineCap::Round`]. Filled shapes and inactive round caps ignore the count.
     ///
     /// # Example
@@ -409,7 +409,7 @@ impl CircleBuilder {
     ///
     /// Returns [`VMNLErrorKind::InvalidState`] for non-finite centers, non-positive or
     /// non-finite radii, invalid sector angles, an unmatched sector/cap pair, zero body
-    /// segments or zero subdivisions for active round caps,
+    /// segments or fewer than two subdivisions for active round caps,
     /// or invalid generated topology/counts. Unfilled shapes also reject non-positive or
     /// non-finite inner/outer offsets. Returns `VulkanVertexBufferCreationFailed` or
     /// `VulkanIndexBufferCreationFailed` if the corresponding buffer cannot be created.
@@ -506,10 +506,10 @@ impl CircleBuilder {
         if !options.filled
             && options.sector.is_some()
             && options.cap == Some(LineCap::Round)
-            && options.round_cap_segments == 0
+            && options.round_cap_segments < 2
         {
             return Err(VMNLError::new(VMNLErrorKind::InvalidState(
-                "circle round cap segments must be strictly positive".to_string(),
+                "circle round cap segments must be at least 2".to_string(),
             )));
         }
 
@@ -1214,7 +1214,7 @@ mod tests {
         for radius_y in [10.0, 6.0] {
             for sweep in [90.0, -90.0] {
                 for (body, caps, vertex_count, index_count) in [
-                    (4, 1, 16, 30),
+                    (4, 2, 18, 36),
                     (4, 8, 30, 72),
                     (8, 4, 30, 72),
                     (4, 24, 62, 168),
@@ -1329,30 +1329,32 @@ mod tests {
     }
 
     #[test]
-    fn zero_round_cap_segments_are_rejected_only_for_active_caps() {
-        let mut options = sector_options(LineCap::Round);
-        options.round_cap_segments = 0;
-        assert!(matches!(
-            CircleBuilder::validate_parameters(&options),
-            Err(error) if matches!(
-                error.kind(),
-                VMNLErrorKind::InvalidState(message)
-                    if message == "circle round cap segments must be strictly positive"
-            )
-        ));
+    fn round_cap_segments_below_two_are_rejected_only_for_active_caps() {
+        for segments in [1, 0] {
+            let mut options = sector_options(LineCap::Round);
+            options.round_cap_segments = segments;
+            assert!(matches!(
+                CircleBuilder::validate_parameters(&options),
+                Err(error) if matches!(
+                    error.kind(),
+                    VMNLErrorKind::InvalidState(message)
+                        if message == "circle round cap segments must be at least 2"
+                )
+            ));
 
-        options.filled = true;
-        assert!(CircleBuilder::validate_parameters(&options).is_ok());
+            options.filled = true;
+            assert!(CircleBuilder::validate_parameters(&options).is_ok());
 
-        options.filled = false;
-        for cap in [LineCap::Butt, LineCap::Square] {
-            options.cap = Some(cap);
+            options.filled = false;
+            for cap in [LineCap::Butt, LineCap::Square] {
+                options.cap = Some(cap);
+                assert!(CircleBuilder::validate_parameters(&options).is_ok());
+            }
+
+            options.sector = None;
+            options.cap = None;
             assert!(CircleBuilder::validate_parameters(&options).is_ok());
         }
-
-        options.sector = None;
-        options.cap = None;
-        assert!(CircleBuilder::validate_parameters(&options).is_ok());
     }
 
     #[test]

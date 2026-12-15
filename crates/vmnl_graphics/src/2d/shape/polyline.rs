@@ -253,8 +253,8 @@ impl PolylineBuilder {
     ///
     /// # Arguments
     ///
-    /// - `segments` supplies subdivisions per cap, from `1` through `u16::MAX` when round
-    ///   endpoint caps are active. [`Self::build`] rejects zero for active round caps before
+    /// - `segments` supplies subdivisions per cap, from `2` through `u16::MAX` when round
+    ///   endpoint caps are active. [`Self::build`] rejects counts below `2` before
     ///   geometry allocation; the count is ignored when endpoint caps are inactive.
     ///
     /// # Example
@@ -496,9 +496,9 @@ impl PolylineBuilder {
     ///
     /// # Errors
     ///
-    /// Returns `InvalidState` for invalid stroke input, zero subdivisions for active round
-    /// endpoint caps or active round joins, unrepresentable geometry, or failed temporary
-    /// storage reservation.
+    /// Returns `InvalidState` for invalid stroke input, fewer than two subdivisions for active
+    /// round endpoint caps, zero subdivisions for active round joins, unrepresentable geometry,
+    /// or failed temporary storage reservation.
     /// Returns [`VMNLErrorKind::MiterFallbackRequired`] with the first input corner index
     /// when strict miter handling would require bevel fallback. No GPU buffer is created
     /// on this rejection. Successful shapes expose immutable settings and fallback indices
@@ -745,7 +745,7 @@ mod tests {
     }
 
     #[test]
-    fn zero_cap_quality_is_rejected_only_when_polyline_caps_are_active() -> VMNLResult<()> {
+    fn cap_quality_below_two_is_rejected_only_when_polyline_caps_are_active() -> VMNLResult<()> {
         let points = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
         for (cap, closed) in [
             (super::super::LineCap::Round, false),
@@ -769,18 +769,20 @@ mod tests {
                 )
                 .map(|mesh| (mesh.vertices, mesh.indices))
             };
-            if cap == super::super::LineCap::Round && !closed {
-                assert!(matches!(
-                    mesh(0),
-                    Err(error) if matches!(
-                        error.kind(),
-                        VMNLErrorKind::InvalidState(message)
-                            if message == "round cap segments must be strictly positive"
-                    )
-                ));
-            } else {
-                // Inactive cap settings, including zero, must leave the complete mesh unchanged.
-                assert_eq!(mesh(0)?, mesh(24)?);
+            for segments in [1, 0] {
+                if cap == super::super::LineCap::Round && !closed {
+                    assert!(matches!(
+                        mesh(segments),
+                        Err(error) if matches!(
+                            error.kind(),
+                            VMNLErrorKind::InvalidState(message)
+                                if message == "round cap segments must be at least 2"
+                        )
+                    ));
+                } else {
+                    // Inactive cap settings below the minimum must leave the complete mesh unchanged.
+                    assert_eq!(mesh(segments)?, mesh(24)?);
+                }
             }
         }
         Ok(())
