@@ -236,9 +236,7 @@ pub(super) fn tessellate_stroke(
         0
     };
     if round_cap_count > 0 && config.round_cap_segments < 2 {
-        return Err(invalid_state(
-            "round cap segments must be at least 2",
-        ));
+        return Err(invalid_state("round cap segments must be at least 2"));
     }
 
     if joint_count > 0 && config.join == LineJoin::Round && config.round_join_segments == 0 {
