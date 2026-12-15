@@ -167,6 +167,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "d2_polyline_join_capacity"
+version = "0.1.0"
+dependencies = [
+ "vmnl_graphics",
+]
+
+[[package]]
 name = "d2_polyline_joins"
 version = "0.1.0"
 dependencies = [

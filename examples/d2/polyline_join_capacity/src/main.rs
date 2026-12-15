@@ -39,10 +39,7 @@ fn main() -> VMNLResult<()> {
     while window.is_open() {
         for _ in window.poll_events() {}
         if window.is_open() {
-            window
-                .render()
-                .draw2d([&polyline])
-                .submit()?;
+            window.render().draw2d([&polyline]).submit()?;
         }
     }
 
