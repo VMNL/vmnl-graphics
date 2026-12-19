@@ -1006,11 +1006,16 @@ pub struct vmnl_graphics::raw::Pipeline<TVertex>
 impl<TVertex> vmnl_graphics::raw::Pipeline<TVertex>
 pub fn vmnl_graphics::raw::Pipeline<TVertex>::builder() -> vmnl_graphics::raw::PipelineSpec<TVertex>
 pub const fn vmnl_graphics::raw::Pipeline<TVertex>::color_blend_config_value(&self) -> vmnl_graphics::common::ColorBlendConfig
+pub const fn vmnl_graphics::raw::Pipeline<TVertex>::color_blend_overrides_value(&self) -> vmnl_graphics::common::ColorBlendOverrides
+pub const fn vmnl_graphics::raw::Pipeline<TVertex>::cull_mode_value(&self) -> vmnl_graphics::raw::CullMode
 pub const fn vmnl_graphics::raw::Pipeline<TVertex>::depth_value(&self) -> vmnl_graphics::raw::DepthState
+pub const fn vmnl_graphics::raw::Pipeline<TVertex>::front_face_value(&self) -> vmnl_graphics::raw::FrontFace
 pub const fn vmnl_graphics::raw::Pipeline<TVertex>::line_width_value(&self) -> f32
 pub const fn vmnl_graphics::raw::Pipeline<TVertex>::polygon_mode_value(&self) -> vmnl_graphics::raw::PolygonMode
 pub const fn vmnl_graphics::raw::Pipeline<TVertex>::render_target_info(&self) -> vmnl_graphics::RenderTargetInfo
+pub const fn vmnl_graphics::raw::Pipeline<TVertex>::requested_blend_mode(&self) -> core::option::Option<vmnl_graphics::raw::BlendMode>
 pub const fn vmnl_graphics::raw::Pipeline<TVertex>::scissor_value(&self) -> vmnl_graphics::raw::ScissorPolicy
+pub const fn vmnl_graphics::raw::Pipeline<TVertex>::topology_value(&self) -> vmnl_graphics::raw::PrimitiveTopology
 pub fn vmnl_graphics::raw::Pipeline<TVertex>::validate_target(&self, &vmnl_graphics::Window) -> vmnl_graphics::VMNLResult<()>
 pub const fn vmnl_graphics::raw::Pipeline<TVertex>::viewport_value(&self) -> vmnl_graphics::raw::ViewportPolicy
 impl<TVertex> core::marker::Freeze for vmnl_graphics::raw::Pipeline<TVertex>
@@ -1040,6 +1045,7 @@ pub fn vmnl_graphics::raw::PipelineSpec<TVertex>::line_width(self, f32) -> Self
 pub const fn vmnl_graphics::raw::PipelineSpec<TVertex>::line_width_value(&self) -> f32
 pub fn vmnl_graphics::raw::PipelineSpec<TVertex>::polygon_mode(self, vmnl_graphics::raw::PolygonMode) -> Self
 pub const fn vmnl_graphics::raw::PipelineSpec<TVertex>::polygon_mode_value(&self) -> vmnl_graphics::raw::PolygonMode
+pub const fn vmnl_graphics::raw::PipelineSpec<TVertex>::requested_blend_mode(&self) -> core::option::Option<vmnl_graphics::raw::BlendMode>
 pub fn vmnl_graphics::raw::PipelineSpec<TVertex>::scissor(self, vmnl_graphics::raw::ScissorPolicy) -> Self
 pub const fn vmnl_graphics::raw::PipelineSpec<TVertex>::scissor_value(&self) -> vmnl_graphics::raw::ScissorPolicy
 pub fn vmnl_graphics::raw::PipelineSpec<TVertex>::topology(self, vmnl_graphics::raw::PrimitiveTopology) -> Self

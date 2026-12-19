@@ -232,6 +232,7 @@ pub enum PolygonMode {
 ///
 /// let spec = spec.blend_mode(BlendMode::Opaque);
 /// assert_eq!(spec.blend_mode_value(), BlendMode::Opaque);
+/// assert_eq!(spec.requested_blend_mode(), Some(BlendMode::Opaque));
 /// let spec = spec.color_blend(ColorBlendConfig::straight_alpha());
 /// assert!(spec.color_blend_config_value().blend_enabled());
 /// let spec = spec.color_blend_overrides(ColorBlendOverrides::default().with_blend_enabled(false));
@@ -572,7 +573,10 @@ impl<TVertex> PipelineSpec<TVertex> {
         self.topology
     }
 
-    /// Returns the configured blend mode.
+    /// Returns the last legacy selection, or [`BlendMode::Opaque`] when omitted.
+    ///
+    /// This does not report effective blending. Use [`Self::requested_blend_mode`]
+    /// to distinguish omission from an explicit opaque request.
     ///
     /// # Example
     ///
@@ -583,6 +587,21 @@ impl<TVertex> PipelineSpec<TVertex> {
             Some(mode) => mode,
             None => BlendMode::Opaque,
         }
+    }
+
+    /// Returns the explicit legacy selection, or `None` when no legacy mode was set.
+    ///
+    /// A later color blend override preserves this selection. The active local
+    /// request is reported by [`Self::color_blend_overrides_value`]; build captures
+    /// both separately from the effective blend state. This performs no allocation,
+    /// shader work, GPU access or synchronization.
+    ///
+    /// # Example
+    ///
+    /// See [`requested_blend_mode` in the shared example](Self#example).
+    #[must_use]
+    pub const fn requested_blend_mode(&self) -> Option<BlendMode> {
+        self.blend_mode
     }
 
     /// Resolves the specification against VMNL's opaque default, without a window.
@@ -665,7 +684,9 @@ impl<TVertex> PipelineSpec<TVertex> {
     ///
     /// ```rust,no_run
     /// use vmnl_graphics::{Context, Window};
-    /// use vmnl_graphics::raw::{self, Pipeline, PolygonMode, ShaderSource};
+    /// use vmnl_graphics::common::{ColorBlendConfig, ColorBlendOverrides};
+    /// use vmnl_graphics::raw::{self, BlendMode, CullMode, FrontFace, Pipeline,
+    ///     PolygonMode, PrimitiveTopology, ShaderSource};
     ///
     /// #[repr(C)]
     /// #[derive(Clone, Copy, raw::Vertex, raw::Pod, raw::Zeroable)]
@@ -677,7 +698,7 @@ impl<TVertex> PipelineSpec<TVertex> {
     /// # fn main() -> vmnl_graphics::VMNLResult<()> {
     /// let context = Context::new()?;
     /// let window = Window::new(&context)?;
-    /// let pipeline = Pipeline::<Vertex>::builder()
+    /// let spec = Pipeline::<Vertex>::builder()
     ///     .vertex_shader(ShaderSource::Src(
     ///         "#version 450\nlayout(location=0) in vec2 position;\n\
     ///          void main() { gl_Position = vec4(position, 0.0, 1.0); }".into(),
@@ -685,8 +706,8 @@ impl<TVertex> PipelineSpec<TVertex> {
     ///     .fragment_shader(ShaderSource::Src(
     ///         "#version 450\nlayout(location=0) out vec4 color;\n\
     ///          void main() { color = vec4(1.0); }".into(),
-    ///     ))
-    ///     .build(&window)?;
+    ///     ));
+    /// let pipeline = spec.clone().build(&window)?;
     /// pipeline.validate_target(&window)?;
     /// assert_eq!(pipeline.render_target_info(), window.render_target_info());
     ///
@@ -700,7 +721,19 @@ impl<TVertex> PipelineSpec<TVertex> {
     /// }
     /// assert_eq!(pipeline.polygon_mode_value(), PolygonMode::Fill);
     /// assert_eq!(pipeline.line_width_value(), 1.0);
+    /// assert_eq!(pipeline.topology_value(), PrimitiveTopology::TriangleList);
+    /// assert_eq!(pipeline.cull_mode_value(), CullMode::None);
+    /// assert_eq!(pipeline.front_face_value(), FrontFace::CounterClockwise);
+    /// assert_eq!(pipeline.requested_blend_mode(), None);
+    /// assert_eq!(pipeline.color_blend_overrides_value(), ColorBlendOverrides::default());
     /// assert!(!pipeline.color_blend_config_value().blend_enabled());
+    ///
+    /// let overridden = spec
+    ///     .blend_mode(BlendMode::Alpha)
+    ///     .color_blend(ColorBlendConfig::straight_alpha())
+    ///     .build(&window)?;
+    /// assert_eq!(overridden.requested_blend_mode(), Some(BlendMode::Alpha));
+    /// assert_eq!(overridden.color_blend_config_value(), ColorBlendConfig::straight_alpha());
     /// # Ok(())
     /// # }
     /// ```
@@ -721,7 +754,8 @@ impl<TVertex> PipelineSpec<TVertex> {
         let depth_stencil_state = self
             .depth
             .resolve(window.render_target_config().depth_value().is_some())?;
-        let color_blend = self.color_blend_overrides_value().resolve(
+        let color_blend_overrides = self.color_blend_overrides_value();
+        let color_blend = color_blend_overrides.resolve(
             window
                 .raw_color_blend_defaults()
                 .resolve(ColorBlendConfig::opaque()),
@@ -799,11 +833,16 @@ impl<TVertex> PipelineSpec<TVertex> {
             device,
             render_pass,
             render_target_info: window.render_target_info(),
+            topology: self.topology,
+            cull_mode: self.cull_mode,
+            front_face: self.front_face,
             polygon_mode: self.polygon_mode,
             line_width: self.line_width,
             viewport: self.viewport,
             scissor: self.scissor,
             depth: self.depth,
+            requested_blend_mode: self.blend_mode,
+            color_blend_overrides,
             color_blend,
             shader_contract,
             _vertex: PhantomData,
@@ -811,23 +850,93 @@ impl<TVertex> PipelineSpec<TVertex> {
     }
 }
 
-/// Raw graphics pipeline.
+/// Raw graphics pipeline with immutable creation settings and blend requests.
+///
+/// Configuration getters copy VMNL-owned values captured at successful build. They
+/// perform no allocation, shader I/O or compilation, GPU query or synchronization,
+/// and require no window argument or context access. Ordinary extent-only resize
+/// leaves these values unchanged. Viewport/scissor remain policies resolved for
+/// each acquired image; the getters do not inspect the last draw or pixel coverage.
 pub struct Pipeline<TVertex> {
     inner: Arc<GraphicsPipeline>,
     device: Arc<Device>,
     render_pass: Arc<RenderPass>,
     render_target_info: RenderTargetInfo,
+    topology: PrimitiveTopology,
+    cull_mode: CullMode,
+    front_face: FrontFace,
     polygon_mode: PolygonMode,
     line_width: f32,
     viewport: ViewportPolicy,
     scissor: ScissorPolicy,
     depth: DepthState,
+    requested_blend_mode: Option<BlendMode>,
+    color_blend_overrides: ColorBlendOverrides,
     color_blend: ColorBlendConfig,
     shader_contract: Arc<ShaderContract>,
     _vertex: PhantomData<TVertex>,
 }
 
 impl<TVertex> Pipeline<TVertex> {
+    /// Returns the primitive topology used to create this pipeline.
+    ///
+    /// # Example
+    ///
+    /// See [`topology_value` in the shared example](PipelineSpec#example-pipeline-build).
+    #[must_use]
+    pub const fn topology_value(&self) -> PrimitiveTopology {
+        self.topology
+    }
+
+    /// Returns the triangle culling mode used to create this pipeline.
+    ///
+    /// # Example
+    ///
+    /// See [`cull_mode_value` in the shared example](PipelineSpec#example-pipeline-build).
+    #[must_use]
+    pub const fn cull_mode_value(&self) -> CullMode {
+        self.cull_mode
+    }
+
+    /// Returns the front-facing winding in framebuffer coordinates used at creation.
+    ///
+    /// # Example
+    ///
+    /// See [`front_face_value` in the shared example](PipelineSpec#example-pipeline-build).
+    #[must_use]
+    pub const fn front_face_value(&self) -> FrontFace {
+        self.front_face
+    }
+
+    /// Returns the last explicit legacy selection, or `None` when omitted.
+    ///
+    /// A later color blend override preserves this request, even when effective
+    /// blending differs. Use [`Self::color_blend_config_value`] for the state used
+    /// at creation; this getter never infers a legacy mode from that state.
+    ///
+    /// # Example
+    ///
+    /// See [`requested_blend_mode` in the shared example](PipelineSpec#example-pipeline-build).
+    #[must_use]
+    pub const fn requested_blend_mode(&self) -> Option<BlendMode> {
+        self.requested_blend_mode
+    }
+
+    /// Returns the active local blend request captured before context inheritance.
+    ///
+    /// This matches [`PipelineSpec::color_blend_overrides_value`] at build. An
+    /// explicit legacy mode or full preset fixes every field; omitted or partial
+    /// requests retain unset fields. Context defaults are not substituted here.
+    /// Use [`Self::color_blend_config_value`] for the resolved creation state.
+    ///
+    /// # Example
+    ///
+    /// See [`color_blend_overrides_value` in the shared example](PipelineSpec#example-pipeline-build).
+    #[must_use]
+    pub const fn color_blend_overrides_value(&self) -> ColorBlendOverrides {
+        self.color_blend_overrides
+    }
+
     /// Returns the attachment properties of the window used at pipeline creation.
     ///
     /// This is a copied description, without extent, clear value or target identity.

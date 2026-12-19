@@ -33,7 +33,8 @@ Uses the same factors, operations, and RGBA constant semantics as
 ## Ownership, lifecycle, and threading
 
 The value is `Copy` and owns no backend state. A successfully built raw pipeline
-captures its effective configuration and stays tied to its build window.
+captures the active local request through `color_blend_overrides_value()` separately
+from its effective `color_blend_config_value()`, and stays tied to its build window.
 
 ## Errors, panics, and failure conditions
 

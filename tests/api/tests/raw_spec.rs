@@ -4,12 +4,80 @@
 use std::path::PathBuf;
 
 use vmnl_graphics::{
-    common::{BufferMemoryPreference, ColorBlendConfig, ColorBlendFactor, ColorBlendOperation},
+    common::{
+        BufferMemoryPreference, ColorBlendConfig, ColorBlendFactor, ColorBlendOperation,
+        ColorBlendOverrides,
+    },
     raw, PresentMode, RenderMode, VMNLResult,
 };
 
 #[derive(Clone)]
 struct RawSpecVertex;
+
+#[test]
+fn built_pipeline_inspectors_use_only_vmnl_types_without_vertex_bounds() {
+    // Checking method types needs neither a vertex layout nor a GPU/window.
+    let _: fn(&raw::Pipeline<RawSpecVertex>) -> raw::PrimitiveTopology =
+        raw::Pipeline::topology_value;
+    let _: fn(&raw::Pipeline<RawSpecVertex>) -> raw::CullMode = raw::Pipeline::cull_mode_value;
+    let _: fn(&raw::Pipeline<RawSpecVertex>) -> raw::FrontFace = raw::Pipeline::front_face_value;
+    let _: fn(&raw::Pipeline<RawSpecVertex>) -> Option<raw::BlendMode> =
+        raw::Pipeline::requested_blend_mode;
+    let _: fn(&raw::Pipeline<RawSpecVertex>) -> ColorBlendOverrides =
+        raw::Pipeline::color_blend_overrides_value;
+    let _: fn(&raw::Pipeline<RawSpecVertex>) -> ColorBlendConfig =
+        raw::Pipeline::color_blend_config_value;
+}
+
+#[test]
+fn raw_blend_request_inspection_preserves_omission_and_setter_order() {
+    let spec = raw::Pipeline::<RawSpecVertex>::builder();
+    assert_eq!(spec.requested_blend_mode(), None);
+    assert_eq!(spec.blend_mode_value(), raw::BlendMode::Opaque);
+    assert_eq!(
+        spec.color_blend_overrides_value(),
+        ColorBlendOverrides::default()
+    );
+
+    for mode in [raw::BlendMode::Opaque, raw::BlendMode::Alpha] {
+        let legacy = spec.clone().blend_mode(mode);
+        assert_eq!(legacy.requested_blend_mode(), Some(mode));
+        let explicit = legacy.color_blend(ColorBlendConfig::premultiplied_alpha());
+        assert_eq!(explicit.requested_blend_mode(), Some(mode));
+        assert_eq!(
+            explicit.color_blend_overrides_value(),
+            ColorBlendOverrides::from_config(ColorBlendConfig::premultiplied_alpha())
+        );
+        let restored = explicit.blend_mode(mode);
+        assert_eq!(restored.requested_blend_mode(), Some(mode));
+        assert_eq!(restored.blend_mode_value(), mode);
+        let expected = match mode {
+            raw::BlendMode::Opaque => ColorBlendConfig::opaque(),
+            raw::BlendMode::Alpha => ColorBlendConfig::straight_alpha().with_alpha_blend(
+                ColorBlendFactor::SourceAlpha,
+                ColorBlendFactor::OneMinusSourceAlpha,
+                ColorBlendOperation::Add,
+            ),
+        };
+        assert_eq!(
+            restored.color_blend_overrides_value(),
+            ColorBlendOverrides::from_config(expected)
+        );
+    }
+
+    let partial = ColorBlendOverrides::default().with_color_operation(ColorBlendOperation::Max);
+    let local = spec.clone().color_blend_overrides(partial);
+    assert_eq!(local.requested_blend_mode(), None);
+    assert_eq!(local.color_blend_overrides_value(), partial);
+    let local_after_legacy = spec
+        .blend_mode(raw::BlendMode::Alpha)
+        .color_blend_overrides(partial);
+    assert_eq!(
+        local_after_legacy.requested_blend_mode(),
+        Some(raw::BlendMode::Alpha)
+    );
+    assert_eq!(local_after_legacy.color_blend_overrides_value(), partial);
+}
 
 #[test]
 fn raw_pipeline_spec_preserves_face_defaults() -> VMNLResult<()> {

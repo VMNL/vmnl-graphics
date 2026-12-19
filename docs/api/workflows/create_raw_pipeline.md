@@ -16,6 +16,30 @@ For straight-alpha fragment output, use `ColorBlendConfig::straight_alpha()`. Fo
 
 ## Inspect pipeline state
 
+The built pipeline retains immutable creation settings. For an existing pipeline, inspect both
+the request and the resolved state without querying the GPU:
+
+```rust
+# extern crate vmnl_graphics;
+use vmnl_graphics::raw::Pipeline;
+
+fn inspect<V>(pipeline: &Pipeline<V>) {
+    println!("Topology: {:?}", pipeline.topology_value());
+    println!("Culling: {:?}, winding: {:?}",
+        pipeline.cull_mode_value(), pipeline.front_face_value());
+    println!("Legacy request: {:?}", pipeline.requested_blend_mode());
+    println!("Local blend fields: {:?}", pipeline.color_blend_overrides_value());
+    println!("Effective blending: {:?}", pipeline.color_blend_config_value());
+}
+```
+
+`requested_blend_mode()` is `None` when no legacy mode was explicitly set. A later explicit blend
+override can differ from this request. Local unset fields inherit context defaults at build;
+the spec's context-free preview is not the authoritative built state. Resize preserves these
+inspectors. Viewport/scissor still report policies whose rectangles can depend on the acquired
+framebuffer extent. Inspection does not authorize using the pipeline with another window;
+`validate_target(&window)` checks the originating device/render-pass identity.
+
 - Run `just run raw_topology` and press Space to cycle primitive assembly for the same vertices.
   Points use a unit size. `just run raw_point_size` requests `LargePoints` for larger points.
 - Run `just run raw_culling`. The square has two triangles with opposite windings.
