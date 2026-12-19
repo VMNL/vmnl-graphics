@@ -184,7 +184,7 @@ impl PolylineOptions {
 ///     .join(LineJoin::Miter)
 ///     .miter_limit(3.0)
 ///     .cap(LineCap::Round)
-///     .round_cap_segments(24)
+///     .round_cap_segments(24)?
 ///     .point_colors([Rgba::RED, Rgba::GREEN, Rgba::BLUE])
 ///     .buffer_memory_preference(BufferMemoryPreference::Host)
 ///     .build(&context)?;
@@ -247,23 +247,34 @@ impl PolylineBuilder {
     /// closed paths have no endpoint caps. Changing this count preserves the cap and join
     /// styles and does not change round-join subdivision.
     ///
-    /// Consumes the builder and returns it with the stored count replaced. The setter only
-    /// changes CPU configuration. Higher counts generate more cap vertices and triangles
+    /// Consumes the builder and returns `Ok(builder)` with the exact stored count replaced.
+    /// Validates immediately, including for closed paths and inactive round caps. The setter
+    /// only changes CPU configuration, without native initialization, geometry generation,
+    /// GPU allocation or upload. Higher counts generate more cap vertices and triangles
     /// during [`Self::build`], increasing CPU geometry and GPU buffer storage.
     ///
     /// # Arguments
     ///
-    /// - `segments` supplies subdivisions per cap, from `2` through `u16::MAX` when round
-    ///   endpoint caps are active. [`Self::build`] rejects counts below `2` before
-    ///   geometry allocation; the count is ignored when endpoint caps are inactive.
+    /// - `segments` supplies subdivisions per semicircular cap, in `2..=u16::MAX`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`VMNLErrorKind::InvalidState`] if `segments` is `0` or `1`, regardless of
+    /// cap style or path closure. The count is never clamped; the consumed builder is not
+    /// returned on failure. Propagate the error with `?` or handle the returned `Result`.
     ///
     /// # Example
     ///
     /// See [`round_cap_segments` in the shared example](Self#example).
-    #[must_use]
-    pub fn round_cap_segments(mut self, segments: u16) -> Self {
+    pub fn round_cap_segments(mut self, segments: u16) -> VMNLResult<Self> {
+        if segments < 2 {
+            return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                "round cap segments must be at least 2".to_string(),
+            )));
+        }
+
         self.options.round_cap_segments = segments;
-        self
+        Ok(self)
     }
 
     /// Returns the configured subdivisions per round endpoint cap.
@@ -298,6 +309,10 @@ impl PolylineBuilder {
     /// style, and path closure.
     /// Higher counts generate more join vertices and triangles during [`Self::build`],
     /// increasing CPU geometry and GPU buffer storage.
+    /// For an odd count, the middle fan triangle is split at its outer-edge midpoint
+    /// to center the incoming/outgoing color boundary. This adds one triangle (three
+    /// vertices and three indices) per round corner, without changing the arc samples
+    /// or sampled outline. Even counts use the existing middle arc vertex.
     ///
     /// # Arguments
     ///
@@ -496,9 +511,9 @@ impl PolylineBuilder {
     ///
     /// # Errors
     ///
-    /// Returns `InvalidState` for invalid stroke input, fewer than two subdivisions for active
-    /// round endpoint caps, zero subdivisions for active round joins, unrepresentable geometry,
-    /// or failed temporary storage reservation.
+    /// Returns `InvalidState` for invalid stroke input, zero subdivisions for active round
+    /// joins, unrepresentable geometry, or failed temporary storage reservation. Round-cap
+    /// counts are already validated by [`Self::round_cap_segments`].
     /// Returns [`VMNLErrorKind::MiterFallbackRequired`] with the first input corner index
     /// when strict miter handling would require bevel fallback. No GPU buffer is created
     /// on this rejection. Successful shapes expose immutable settings and fallback indices
@@ -682,7 +697,7 @@ mod tests {
     }
 
     #[test]
-    fn round_cap_segments_defaults_and_override_preserve_other_settings() {
+    fn round_cap_segments_defaults_and_override_preserve_other_settings() -> VMNLResult<()> {
         let builder = PolylineBuilder::new(vec![point(0.0, 0.0), point(4.0, 0.0)]);
         assert_eq!(builder.options.round_cap_segments, 12);
         assert_eq!(builder.options.round_join_segments, 12);
@@ -693,7 +708,7 @@ mod tests {
             .join(LineJoin::Miter)
             .miter_limit(2.0)
             .color(Rgba::BLUE)
-            .round_cap_segments(24)
+            .round_cap_segments(24)?
             .round_join_segments(8);
 
         assert_eq!(builder.round_cap_segment_count(), 24);
@@ -711,10 +726,11 @@ mod tests {
         );
         assert!(!builder.options.closed);
 
-        let builder = builder.closed().round_cap_segments(4);
+        let builder = builder.closed().round_cap_segments(4)?;
         assert!(builder.options.closed);
         assert_eq!(builder.options.round_cap_segments, 4);
         assert_eq!(builder.options.round_join_segments, 8);
+        Ok(())
     }
 
     #[test]

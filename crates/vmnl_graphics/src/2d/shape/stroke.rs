@@ -562,7 +562,11 @@ fn geometry_capacity(
 ) -> VMNLResult<(usize, usize)> {
     let join_vertices: usize = match join {
         LineJoin::Bevel | LineJoin::Miter => 6,
-        LineJoin::Round => usize::from(round_join_segments) * 3,
+        // Odd fans split their middle triangle to keep the color boundary centered.
+        // Widen before adding so u16::MAX remains a valid explicit request.
+        LineJoin::Round => {
+            (usize::from(round_join_segments) + usize::from(round_join_segments % 2)) * 3
+        }
     };
     let cap_vertices: usize = usize::from(round_cap_segments) + 2;
     let vertices: usize = segment_count
@@ -1155,12 +1159,19 @@ fn append_join(
                         round_join_segments,
                     )
                 };
-                let color: Rgba = if segment < middle {
-                    incoming_color
+                if !round_join_segments.is_multiple_of(2) && segment == middle {
+                    // Keep the sampled outline edge. A new arc sample would move it outward.
+                    let split = first.add(second).scale(0.5);
+                    append_triangle(vertices, indices, inner, first, split, incoming_color)?;
+                    append_triangle(vertices, indices, inner, split, second, outgoing_color)?;
                 } else {
-                    outgoing_color
-                };
-                append_triangle(vertices, indices, inner, first, second, color)?;
+                    let color = if segment < middle {
+                        incoming_color
+                    } else {
+                        outgoing_color
+                    };
+                    append_triangle(vertices, indices, inner, first, second, color)?;
+                }
             }
         }
     }
@@ -1404,13 +1415,109 @@ mod tests {
     }
 
     #[test]
+    fn round_join_color_boundary_splits_the_existing_middle_edge() -> VMNLResult<()> {
+        for direction in [-1.0, 1.0] {
+            // Quarter-circle samples are fixed by the requested subdivision count.
+            // Literal seam coordinates are chord midpoints for odd counts, and an arc
+            // vertex for even counts. The chord midpoint lies inside the circle.
+            for (segments, triangle_count, seam_x) in [
+                (1, 2, 0.5),
+                (3, 4, (1.0 + 3.0_f64.sqrt()) / 4.0),
+                (5, 6, 0.698_401_123_333_710_3),
+                (4, 4, std::f64::consts::FRAC_1_SQRT_2),
+            ] {
+                let mut vertices = Vec::new();
+                let mut indices = Vec::new();
+                append_join(
+                    &mut vertices,
+                    &mut indices,
+                    JoinFill::Round {
+                        center: point64(0.0, 0.0),
+                        inner: point64(-1.0, direction),
+                        outer_before: point64(0.0, -direction),
+                        outer_after: point64(1.0, 0.0),
+                        turn: direction * std::f64::consts::FRAC_PI_2,
+                    },
+                    Rgba::rgba(255, 0, 0, 128),
+                    Rgba::rgba(0, 0, 255, 128),
+                    segments,
+                )?;
+                assert_eq!(vertices.len(), triangle_count * 3);
+                assert_eq!(indices.len(), triangle_count * 3);
+                let incoming_end = triangle_count / 2 * 3;
+                assert!(vertices[..incoming_end]
+                    .iter()
+                    .all(|vertex| vertex.color == Rgba::rgba(255, 0, 0, 128)));
+                assert!(vertices[incoming_end..]
+                    .iter()
+                    .all(|vertex| vertex.color == Rgba::rgba(0, 0, 255, 128)));
+                let incoming_seam = vertices[incoming_end - 1].position;
+                let outgoing_seam = vertices[incoming_end + 1].position;
+                assert_eq!(incoming_seam, outgoing_seam);
+                assert!((f64::from(incoming_seam.x) - seam_x).abs() < 1.0e-6);
+                assert!((f64::from(incoming_seam.y) + direction * seam_x).abs() < 1.0e-6);
+
+                let incoming_area = triangle_area(&vertices, &indices[..incoming_end]);
+                let outgoing_area = triangle_area(&vertices, &indices[incoming_end..]);
+                assert!((incoming_area - outgoing_area).abs() < 1.0e-6);
+                if segments == 3 {
+                    // Splitting the edge must retain the 30-degree arc sample.
+                    assert!((vertices[2].position.x - 0.5).abs() < 1.0e-6);
+                    assert!(
+                        (f64::from(vertices[2].position.y) + direction * 3.0_f64.sqrt() / 2.0)
+                            .abs()
+                            < 1.0e-6
+                    );
+                    // This is the unsplit quarter-circle fan area, using the same literal samples.
+                    let expected_area = 1.75;
+                    assert!((incoming_area + outgoing_area - expected_area).abs() < 1.0e-6);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn maximum_round_join_quality_keeps_the_exact_request_without_overflow() -> VMNLResult<()> {
+        let mut vertices = Vec::new();
+        let mut indices = Vec::new();
+        append_join(
+            &mut vertices,
+            &mut indices,
+            JoinFill::Round {
+                center: point64(0.0, 0.0),
+                inner: point64(-1.0, 1.0),
+                outer_before: point64(0.0, -1.0),
+                outer_after: point64(1.0, 0.0),
+                turn: std::f64::consts::FRAC_PI_2,
+            },
+            Rgba::RED,
+            Rgba::BLUE,
+            u16::MAX,
+        )?;
+        assert_eq!(vertices.len(), 196_608);
+        assert_eq!(indices.len(), 196_608);
+        assert!(vertices
+            .iter()
+            .all(|vertex| vertex.position.x.is_finite() && vertex.position.y.is_finite()));
+        assert!(indices
+            .iter()
+            .all(|index| (*index as usize) < vertices.len()));
+        assert_eq!(
+            geometry_capacity(2, 1, 0, LineJoin::Round, 12, u16::MAX)?,
+            (196_616, 196_620)
+        );
+        Ok(())
+    }
+
+    #[test]
     fn cap_and_join_subdivisions_generate_independent_geometry() -> VMNLResult<()> {
         let points = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
         // Two quads, one join fan with three vertices per triangle, and two endpoint fans.
         for (caps, joins, vertex_count, index_count) in [
-            (4, 1, 23, 39),
-            (4, 3, 29, 45),
-            (24, 3, 69, 165),
+            (4, 1, 26, 42),
+            (4, 3, 32, 48),
+            (24, 3, 72, 168),
             (4, 8, 44, 60),
             (24, 8, 84, 180),
             (4, 24, 92, 108),

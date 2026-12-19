@@ -1039,6 +1039,11 @@ GPU tests are separated because they depend on the machine:
 - Display server.
 - GLFW window creation.
 
+The polyline submission fixture in `tests/gpu/tests/gpu_geometry.rs` exercises round joins
+with 1, 3, 4, 5 and 12 arc subdivisions, translucent adjacent segment colors, and both render
+modes. CPU tests independently check the odd-count chord midpoint, equal color coverage,
+unchanged outline samples, both turn directions, and the maximum representable request.
+
 Compile without running them:
 
 ```bash

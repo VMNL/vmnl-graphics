@@ -523,7 +523,7 @@ pub fn vmnl_graphics::d2::LineBuilder::build(self, &vmnl_graphics::Context) -> v
 pub fn vmnl_graphics::d2::LineBuilder::cap(self, vmnl_graphics::d2::LineCap) -> Self
 pub fn vmnl_graphics::d2::LineBuilder::color<C>(self, C) -> Self where C: core::convert::Into<vmnl_graphics::common::Rgba>
 pub const fn vmnl_graphics::d2::LineBuilder::round_cap_segment_count(&self) -> u16
-pub fn vmnl_graphics::d2::LineBuilder::round_cap_segments(self, u16) -> Self
+pub fn vmnl_graphics::d2::LineBuilder::round_cap_segments(self, u16) -> vmnl_graphics::VMNLResult<Self>
 pub fn vmnl_graphics::d2::LineBuilder::width(self, f32) -> Self
 impl core::marker::Freeze for vmnl_graphics::d2::LineBuilder
 impl core::marker::Send for vmnl_graphics::d2::LineBuilder
@@ -557,7 +557,7 @@ pub fn vmnl_graphics::d2::PolylineBuilder::miter_fallback_policy(self, vmnl_grap
 pub fn vmnl_graphics::d2::PolylineBuilder::miter_limit(self, f32) -> Self
 pub fn vmnl_graphics::d2::PolylineBuilder::point_colors<C>(self, C) -> Self where C: core::convert::Into<alloc::vec::Vec<vmnl_graphics::common::Rgba>>
 pub const fn vmnl_graphics::d2::PolylineBuilder::round_cap_segment_count(&self) -> u16
-pub fn vmnl_graphics::d2::PolylineBuilder::round_cap_segments(self, u16) -> Self
+pub fn vmnl_graphics::d2::PolylineBuilder::round_cap_segments(self, u16) -> vmnl_graphics::VMNLResult<Self>
 pub const fn vmnl_graphics::d2::PolylineBuilder::round_join_segment_count(&self) -> u16
 pub fn vmnl_graphics::d2::PolylineBuilder::round_join_segments(self, u16) -> Self
 pub fn vmnl_graphics::d2::PolylineBuilder::segment_colors<C>(self, C) -> Self where C: core::convert::Into<alloc::vec::Vec<vmnl_graphics::common::Rgba>>

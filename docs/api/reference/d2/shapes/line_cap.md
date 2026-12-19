@@ -30,8 +30,9 @@ Plain copied configuration.
 
 ## Errors, panics, and failure conditions
 
-None directly. Active round caps require at least 2 subdivisions; the consuming builder rejects
-smaller requests during build. Inactive cap settings are retained and ignored.
+None directly. The consuming builders' `round_cap_segments` setters return `VMNLResult<Self>` and reject
+counts below 2 immediately, even when round caps are inactive. Valid stored counts affect
+geometry only for active round caps.
 
 ## Allocation, transfers, synchronization, and GPU cost
 

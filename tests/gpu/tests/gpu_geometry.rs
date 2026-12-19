@@ -88,7 +88,7 @@ fn polyline_build_preserves_quality_and_fallback_snapshot() -> VMNLResult<()> {
     let mut points = vec![v2(0.0, 0.0), v2(4.0, 0.0), v2(4.0, 4.0)];
     let shape = Shape::polyline(points.clone())
         .cap(LineCap::Round)
-        .round_cap_segments(4)
+        .round_cap_segments(4)?
         .round_join_segments(8)
         .join(LineJoin::Miter)
         .miter_limit(1.0)
@@ -187,19 +187,22 @@ fn polylines_submit_opaque_and_translucent_shapes_in_both_render_modes() -> VMNL
         .join(LineJoin::Miter)
         .color(Rgba::CYAN)
         .build(&context)?;
-    let translucent = Shape::polyline([v2(80.0, 260.0), v2(300.0, 320.0), v2(500.0, 240.0)])
-        .width(20.0)
-        .cap(LineCap::Round)
-        .join(LineJoin::Round)
-        .segment_colors([Rgba::rgba(255, 0, 0, 128), Rgba::rgba(0, 255, 255, 128)])
-        .build(&context)?;
+    for segments in [1, 3, 4, 5, 12] {
+        let translucent = Shape::polyline([v2(80.0, 260.0), v2(300.0, 320.0), v2(500.0, 240.0)])
+            .width(20.0)
+            .cap(LineCap::Round)
+            .join(LineJoin::Round)
+            .round_join_segments(segments)
+            .segment_colors([Rgba::rgba(255, 0, 0, 128), Rgba::rgba(0, 255, 255, 128)])
+            .build(&context)?;
 
-    for mode in [RenderMode::PerObject, RenderMode::Batched] {
-        window
-            .render()
-            .mode(mode)
-            .draw2d([&opaque, &translucent])
-            .submit()?;
+        for mode in [RenderMode::PerObject, RenderMode::Batched] {
+            window
+                .render()
+                .mode(mode)
+                .draw2d([&opaque, &translucent])
+                .submit()?;
+        }
     }
     Ok(())
 }

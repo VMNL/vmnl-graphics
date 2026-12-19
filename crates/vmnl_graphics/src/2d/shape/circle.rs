@@ -298,31 +298,46 @@ impl CircleBuilder {
 
     /// Sets the requested subdivisions per round sector endpoint cap.
     ///
-    /// Defaults to `32`. Consumes the builder and returns it with the stored
-    /// count replaced. Only changes CPU configuration, preserving body
-    /// segments, cap style, and fill settings.
+    /// Defaults to `32`. Consumes the builder and returns `Ok(builder)` with the exact
+    /// stored count replaced. Validates immediately, including for filled shapes and
+    /// inactive round caps. Only changes CPU configuration, preserving body segments,
+    /// cap style, and fill settings, without native initialization, geometry generation,
+    /// GPU allocation or upload.
     ///
     /// # Arguments
     ///
-    /// - `segments` supplies subdivisions per round cap, from `2` through `u16::MAX`.
-    ///   [`Self::build`] rejects counts below `2` before geometry allocation for unfilled sectors
-    ///   with [`LineCap::Round`]. Filled shapes and inactive round caps ignore the count.
+    /// - `segments` supplies subdivisions per semicircular cap, in `2..=u16::MAX`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`VMNLErrorKind::InvalidState`] if `segments` is `0` or `1`, regardless of
+    /// fill mode, sector or cap style. The count is never clamped; the consumed builder
+    /// is not returned on failure. Propagate the error with `?` or handle the returned `Result`.
     ///
     /// # Example
     ///
     /// ```
     /// use vmnl_graphics::d2::{LineCap, Shape};
     ///
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
     /// let builder = Shape::circle(20.0)
     ///     .sector(0.0, 90.0)
     ///     .cap(LineCap::Round)
-    ///     .round_cap_segments(8)
+    ///     .round_cap_segments(8)?
     ///     .segments(24);
+    /// assert_eq!(builder.round_cap_segment_count(), 8);
+    /// # Ok(())
+    /// # }
     /// ```
-    #[must_use]
-    pub fn round_cap_segments(mut self, segments: u16) -> Self {
+    pub fn round_cap_segments(mut self, segments: u16) -> VMNLResult<Self> {
+        if segments < 2 {
+            return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                "round cap segments must be at least 2".to_string(),
+            )));
+        }
+
         self.options.round_cap_segments = segments;
-        self
+        Ok(self)
     }
 
     /// Returns the configured number of body segments.
@@ -409,8 +424,8 @@ impl CircleBuilder {
     ///
     /// Returns [`VMNLErrorKind::InvalidState`] for non-finite centers, non-positive or
     /// non-finite radii, invalid sector angles, an unmatched sector/cap pair, zero body
-    /// segments or fewer than two subdivisions for active round caps,
-    /// or invalid generated topology/counts. Unfilled shapes also reject non-positive or
+    /// segments, or invalid generated topology/counts. Round-cap counts are already validated
+    /// by [`Self::round_cap_segments`]. Unfilled shapes also reject non-positive or
     /// non-finite inner/outer offsets. Returns `VulkanVertexBufferCreationFailed` or
     /// `VulkanIndexBufferCreationFailed` if the corresponding buffer cannot be created.
     ///
@@ -1209,7 +1224,7 @@ mod tests {
     }
 
     #[test]
-    fn body_and_round_cap_subdivisions_generate_independent_geometry() {
+    fn body_and_round_cap_subdivisions_generate_independent_geometry() -> VMNLResult<()> {
         // Literal counts describe the outline strip plus two endpoint triangle fans.
         for radius_y in [10.0, 6.0] {
             for sweep in [90.0, -90.0] {
@@ -1224,7 +1239,7 @@ mod tests {
                         .sector(0.0, sweep)
                         .cap(LineCap::Round)
                         .segments(body)
-                        .round_cap_segments(caps);
+                        .round_cap_segments(caps)?;
                     assert!(CircleBuilder::validate_parameters(&builder.options).is_ok());
                     let (vertices, indices) = geometry(&builder.options);
                     assert_eq!(vertices.len(), vertex_count);
@@ -1233,10 +1248,11 @@ mod tests {
                 }
             }
         }
+        Ok(())
     }
 
     #[test]
-    fn round_cap_subdivision_setters_preserve_body_and_style_settings() {
+    fn round_cap_subdivision_setters_preserve_body_and_style_settings() -> VMNLResult<()> {
         let builder = CircleBuilder::new(10.0);
         assert_eq!(builder.options.round_cap_segments, 32);
 
@@ -1245,7 +1261,7 @@ mod tests {
             .cap(LineCap::Square)
             .filled(true)
             .color(Rgba::BLUE)
-            .round_cap_segments(24);
+            .round_cap_segments(24)?;
         assert_eq!(builder.options.segment_count, 8);
         assert_eq!(builder.options.round_cap_segments, 24);
         assert_eq!(builder.options.cap, Some(LineCap::Square));
@@ -1255,6 +1271,7 @@ mod tests {
         let builder = builder.segments(4);
         assert_eq!(builder.options.segment_count, 4);
         assert_eq!(builder.options.round_cap_segments, 24);
+        Ok(())
     }
 
     #[test]

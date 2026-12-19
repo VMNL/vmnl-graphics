@@ -145,30 +145,46 @@ impl LineBuilder {
 
     /// Sets the number of subdivisions per round endpoint cap.
     ///
-    /// Defaults to `12`. Applies only to [`LineCap::Round`].
-    /// This setter stores CPU configuration without generating geometry.
+    /// Defaults to `12`. Consumes the builder and returns `Ok(builder)` with the exact
+    /// requested count. The count affects geometry only with [`LineCap::Round`], but is
+    /// validated immediately for every cap style. This CPU-only setter creates no geometry,
+    /// initializes no native backend, and performs no GPU allocation or upload.
     ///
     /// # Arguments
     ///
-    /// - `segments`: Requested subdivisions per cap; must be at least `2` when
-    ///   round caps are active. Validation occurs in [`Self::build`].
+    /// - `segments` supplies subdivisions per semicircular cap, in `2..=u16::MAX`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`VMNLErrorKind::InvalidState`] if `segments` is `0` or `1`, including for
+    /// butt or square caps. The count is never clamped; the consumed builder is not returned
+    /// on failure. Propagate the error with `?` or handle the returned `Result`.
     ///
     /// # Example
     ///
     /// ```
     /// use vmnl_graphics::d2::{LineCap, Shape, Vector2f};
     ///
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
     /// let builder = Shape::line(
     ///     Vector2f { x: 0.0, y: 0.0 },
     ///     Vector2f { x: 100.0, y: 0.0 },
     /// )
     /// .cap(LineCap::Round)
-    /// .round_cap_segments(24);
+    /// .round_cap_segments(24)?;
+    /// assert_eq!(builder.round_cap_segment_count(), 24);
+    /// # Ok(())
+    /// # }
     /// ```
-    #[must_use]
-    pub fn round_cap_segments(mut self, segments: u16) -> Self {
+    pub fn round_cap_segments(mut self, segments: u16) -> VMNLResult<Self> {
+        if segments < 2 {
+            return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                "round cap segments must be at least 2".to_string(),
+            )));
+        }
+
         self.options.round_cap_segments = segments;
-        self
+        Ok(self)
     }
 
     /// Returns the configured subdivisions per round endpoint cap.
@@ -260,7 +276,7 @@ impl LineBuilder {
     /// let line = Shape::line(Vector2f { x: 100.0, y: 150.0 }, Vector2f { x: 300.0, y: 150.0 })
     ///     .width(5.0)
     ///     .cap(LineCap::Round)
-    ///     .round_cap_segments(12)
+    ///     .round_cap_segments(12)?
     ///     .color(Rgba::new(0, 0, 255, 255))
     ///     .build(&context)?;
     /// # Ok(())
@@ -598,14 +614,15 @@ mod tests {
     }
 
     #[test]
-    fn round_cap_segments_defaults_to_twelve_and_can_be_overridden() {
+    fn round_cap_segments_defaults_to_twelve_and_can_be_overridden() -> VMNLResult<()> {
         let builder = LineBuilder::new(Vector2f { x: 0.0, y: 0.0 }, Vector2f { x: 100.0, y: 0.0 });
 
         assert_eq!(builder.options.round_cap_segments, 12);
 
-        let builder = builder.round_cap_segments(24);
+        let builder = builder.round_cap_segments(24)?;
 
         assert_eq!(builder.options.round_cap_segments, 24);
         assert_eq!(builder.options.cap, LineCap::Butt);
+        Ok(())
     }
 }

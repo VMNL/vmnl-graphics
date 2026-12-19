@@ -30,7 +30,12 @@ The enum itself has no errors. Invalid miter-limit values are rejected by `Polyl
 
 ## Allocation, transfers, synchronization, and GPU cost
 
-Round joins add one triangle per requested subdivision at each non-collinear joined point. Bevel and miter joins add two triangles. No runtime synchronization is introduced.
+Round joins use the exact requested arc subdivision count at each non-collinear joined point.
+Even counts generate one fan triangle per subdivision. Odd counts split the middle triangle
+at the midpoint of its existing outer edge, adding one triangle (three vertices and three indices).
+This centers the incoming/outgoing color boundary without changing the sampled outline.
+The midpoint is on the existing chord, rather than a new point sampled on the circle.
+Bevel and miter joins add two triangles. No runtime synchronization is introduced.
 
 ## Platform, Vulkan, and display constraints
 

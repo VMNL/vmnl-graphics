@@ -25,7 +25,69 @@ fn build_indexed_shape(builder: IndexedShapeBuilder, context: &Context) -> VMNLR
 }
 
 #[test]
-fn miter_fallback_policy_is_additive_inspectable_and_headless() {
+fn round_cap_setters_reject_counts_below_two_immediately_without_a_context() {
+    let points = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
+    for segments in [0, 1] {
+        let results = [
+            Shape::line(points[0], points[1])
+                .round_cap_segments(segments)
+                .map(|_| ()),
+            Shape::line(points[0], points[1])
+                .cap(LineCap::Round)
+                .round_cap_segments(segments)
+                .map(|_| ()),
+            Shape::line(points[0], points[1])
+                .cap(LineCap::Square)
+                .round_cap_segments(segments)
+                .map(|_| ()),
+            Shape::polyline(points)
+                .round_cap_segments(segments)
+                .map(|_| ()),
+            Shape::polyline(points)
+                .cap(LineCap::Round)
+                .round_cap_segments(segments)
+                .map(|_| ()),
+            Shape::polyline(points)
+                .closed()
+                .round_cap_segments(segments)
+                .map(|_| ()),
+            Shape::circle(10.0).round_cap_segments(segments).map(|_| ()),
+            Shape::circle(10.0)
+                .filled(true)
+                .round_cap_segments(segments)
+                .map(|_| ()),
+            Shape::circle(10.0)
+                .ellipse(6.0)
+                .sector(0.0, 90.0)
+                .cap(LineCap::Round)
+                .round_cap_segments(segments)
+                .map(|_| ()),
+        ];
+        for result in results {
+            assert!(matches!(result, Err(error) if matches!(
+                error.kind(), vmnl_graphics::VMNLErrorKind::InvalidState(message)
+                    if message == "round cap segments must be at least 2"
+            )));
+        }
+    }
+}
+
+#[test]
+fn round_cap_setters_preserve_exact_valid_boundary_counts_without_a_context() -> VMNLResult<()> {
+    for segments in [2, u16::MAX] {
+        let line = Shape::line(point(0.0, 0.0), point(4.0, 0.0)).round_cap_segments(segments)?;
+        let polyline =
+            Shape::polyline([point(0.0, 0.0), point(4.0, 0.0)]).round_cap_segments(segments)?;
+        let circle = Shape::circle(10.0).round_cap_segments(segments)?;
+        assert_eq!(line.round_cap_segment_count(), segments);
+        assert_eq!(polyline.round_cap_segment_count(), segments);
+        assert_eq!(circle.round_cap_segment_count(), segments);
+    }
+    Ok(())
+}
+
+#[test]
+fn miter_fallback_policy_is_additive_inspectable_and_headless() -> VMNLResult<()> {
     assert_eq!(MiterFallbackPolicy::default(), MiterFallbackPolicy::Bevel);
     let points = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
     let builder = Shape::polyline(points);
@@ -34,7 +96,7 @@ fn miter_fallback_policy_is_additive_inspectable_and_headless() {
         MiterFallbackPolicy::Bevel
     );
     let builder = builder
-        .round_cap_segments(24)
+        .round_cap_segments(24)?
         .round_join_segments(8)
         .join(LineJoin::Miter)
         .miter_fallback_policy(MiterFallbackPolicy::Reject);
@@ -53,21 +115,21 @@ fn miter_fallback_policy_is_additive_inspectable_and_headless() {
         error.to_string(),
         "miter requires bevel fallback at input point 2"
     );
+    Ok(())
 }
 
 #[test]
-fn line_round_cap_quality_is_inspectable_without_a_context() {
+fn line_round_cap_quality_is_inspectable_without_a_context() -> VMNLResult<()> {
     let builder = Shape::line(point(0.0, 0.0), point(4.0, 0.0));
     assert_eq!(builder.round_cap_segment_count(), 12);
 
-    let builder = builder.round_cap_segments(24).cap(LineCap::Round);
+    let builder = builder.round_cap_segments(24)?.cap(LineCap::Round);
     assert_eq!(builder.round_cap_segment_count(), 24);
-    // Accessors expose stored requests; build performs validation for active settings.
-    assert_eq!(builder.round_cap_segments(0).round_cap_segment_count(), 0);
+    Ok(())
 }
 
 #[test]
-fn polyline_round_cap_and_join_quality_are_independently_inspectable() {
+fn polyline_round_cap_and_join_quality_are_independently_inspectable() -> VMNLResult<()> {
     let points = [point(0.0, 0.0), point(4.0, 0.0), point(4.0, 4.0)];
     let defaults = Shape::polyline(points);
     assert_eq!(defaults.round_cap_segment_count(), 12);
@@ -75,44 +137,46 @@ fn polyline_round_cap_and_join_quality_are_independently_inspectable() {
 
     let builders = [
         Shape::polyline(points)
-            .round_cap_segments(24)
+            .round_cap_segments(24)?
             .round_join_segments(8),
         Shape::polyline(points)
             .round_join_segments(8)
-            .round_cap_segments(24),
+            .round_cap_segments(24)?,
     ];
     for builder in builders {
         assert_eq!(builder.round_cap_segment_count(), 24);
         assert_eq!(builder.round_join_segment_count(), 8);
         let builder = builder
             .closed()
-            .round_cap_segments(0)
+            .round_cap_segments(2)?
             .round_join_segments(u16::MAX);
-        assert_eq!(builder.round_cap_segment_count(), 0);
+        assert_eq!(builder.round_cap_segment_count(), 2);
         assert_eq!(builder.round_join_segment_count(), u16::MAX);
     }
+    Ok(())
 }
 
 #[test]
-fn circle_body_and_round_cap_quality_are_independently_inspectable() {
+fn circle_body_and_round_cap_quality_are_independently_inspectable() -> VMNLResult<()> {
     let defaults = Shape::circle(10.0);
     assert_eq!(defaults.segment_count(), 32);
     assert_eq!(defaults.round_cap_segment_count(), 32);
 
     let builders = [
-        Shape::circle(10.0).segments(8).round_cap_segments(24),
-        Shape::circle(10.0).round_cap_segments(24).segments(8),
+        Shape::circle(10.0).segments(8).round_cap_segments(24)?,
+        Shape::circle(10.0).round_cap_segments(24)?.segments(8),
     ];
     for builder in builders {
         assert_eq!(builder.segment_count(), 8);
         assert_eq!(builder.round_cap_segment_count(), 24);
         let builder = builder
             .filled(true)
-            .round_cap_segments(0)
+            .round_cap_segments(2)?
             .segments(u16::MAX);
-        assert_eq!(builder.round_cap_segment_count(), 0);
+        assert_eq!(builder.round_cap_segment_count(), 2);
         assert_eq!(builder.segment_count(), u16::MAX);
     }
+    Ok(())
 }
 
 #[test]
