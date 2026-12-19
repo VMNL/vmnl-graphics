@@ -398,12 +398,22 @@ fn expand_rows_to_rgba8(
                 }
             }
             ColorType::GrayscaleAlpha => {
-                for (source, pixel) in input.chunks_exact(2).zip(output.chunks_exact_mut(4)) {
+                for (source, pixel) in input
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .zip(output.chunks_exact_mut(4))
+                {
                     pixel.copy_from_slice(&[source[0], source[0], source[0], source[1]]);
                 }
             }
             ColorType::Rgb => {
-                for (source, pixel) in input.chunks_exact(3).zip(output.chunks_exact_mut(4)) {
+                for (source, pixel) in input
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .zip(output.chunks_exact_mut(4))
+                {
                     pixel.copy_from_slice(&[source[0], source[1], source[2], u8::MAX]);
                 }
             }

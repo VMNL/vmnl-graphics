@@ -60,5 +60,6 @@ pub use window::{
     MonitorInfo, Monitors, MouseButton, MouseState, PresentMode, RenderMode, RenderTargetConfig,
     RenderTargetInfo, Scancode, StandardCursor, StandardCursorBuilder, StickAngleConvention,
     StickConfig, StickState, SurfaceColorConfig, SurfaceColorFallback, SurfaceColorInfo,
-    SurfaceColorPair, SurfaceColorSelection, SurfaceColorSpace, VideoMode, Window, WindowBuilder,
+    SurfaceColorPair, SurfaceColorSelection, SurfaceColorSpace, VertexShaderInterface, VideoMode,
+    Window, WindowBuilder,
 };

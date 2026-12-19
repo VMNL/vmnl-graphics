@@ -132,6 +132,8 @@ impl VMNLWindow {
                 render_pass,
                 pipeline_2d_opaque,
                 pipeline_2d_alpha,
+                requested_vertex_shader_interface: options.shaders.vertex_interface,
+                vertex_shader_interface: options.shaders.vertex_interface,
                 previous_frame_end,
                 previous_frame_uploads: Vec::new(),
                 #[cfg(test)]

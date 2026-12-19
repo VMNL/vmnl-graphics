@@ -4,7 +4,9 @@
 //! Implementation of indexed shapes for the VMNL graphics module,
 //! allowing for efficient rendering of complex geometries using vertex and index buffers.
 
-use super::{validation::validate_finite_positions, Shape, ShapeKind::IndexedGeometry, Vertex2D};
+use super::{
+    validation::validate_finite_positions, Shape, ShapeKind::IndexedGeometry, Transform2D, Vertex2D,
+};
 use crate::{
     common::{
         validate_indexed_triangle_geometry, BufferMemoryPreference, GpuGeometry,
@@ -209,6 +211,8 @@ impl IndexedShapeBuilder {
                 vertex_buffer,
                 index_buffer: Some(index_buffer),
             },
+            transform: Transform2D::IDENTITY,
+            local_bounds: Shape::local_bounds_from_vertices(vertices),
         })
     }
 }

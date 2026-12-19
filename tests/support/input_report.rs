@@ -73,7 +73,7 @@ impl InputTestReport {
     }
 
     pub(crate) fn exclude(&mut self, section: &str, input: &str, name: &str, reason: &str) {
-        assert!(!reason.trim().is_empty());
+        assert_ne!(reason.trim(), "");
         self.pending_check(section, input, name).status = Status::Excluded(reason.into());
     }
 

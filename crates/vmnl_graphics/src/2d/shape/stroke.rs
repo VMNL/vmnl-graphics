@@ -589,7 +589,9 @@ fn read_triangles(
     range: Range<usize>,
 ) -> Vec<MeshTriangle> {
     indices[range]
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .map(|triangle| {
             [triangle[0], triangle[1], triangle[2]].map(|index| {
                 let vertex: Vertex2D = vertices[index as usize];

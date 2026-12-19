@@ -30,5 +30,7 @@
 | GLFW callbacks/infallible setters | No typed result; routed through callback/default backend handling | Log/classify callback and reconcile observed state |
 | `time::Clock` reads and transitions | Infallible; interval and accumulation arithmetic saturates at zero/`Duration::MAX` instead of wrapping or panicking | None |
 | `time::Timer::new` | `InvalidState` with message `timer duration must be strictly positive` for a zero duration in either mode | Supply a strictly positive `Duration` |
+| `Transform2D` constructors, `map_point`, `inverse`, `then` | `InvalidState` on NaN/infinite inputs or out-of-`f32`-range results; singular inverse | Correct the values; no state is modified on failure |
+| 2D draw on a legacy-interface window | `InvalidState` before submission when the effective transform is non-identity | Use `vertex_shader_with_transform` or an identity transform |
 
 `VMNLErrorKind` is non-exhaustive. This table groups public behavior; exact per-item variants remain in Rustdoc/reference pages.

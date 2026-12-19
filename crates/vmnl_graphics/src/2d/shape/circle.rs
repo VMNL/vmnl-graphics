@@ -499,7 +499,7 @@ impl CircleBuilder {
         let end_angle = (sector.start + sector.sweep - 90.0).to_radians();
 
         let sweep_direction = sector.sweep.signum();
-        let extension = (options.outline_width.outer + options.outline_width.inner) * 0.5;
+        let extension = f32::midpoint(options.outline_width.outer, options.outline_width.inner);
 
         // Start endpoint.
         let (sin, cos) = start_angle.sin_cos();
@@ -549,7 +549,7 @@ impl CircleBuilder {
 
         let sweep_direction = sector.sweep.signum();
 
-        let radius = (options.outline_width.outer + options.outline_width.inner) * 0.5;
+        let radius = f32::midpoint(options.outline_width.outer, options.outline_width.inner);
         let normal_offset = (options.outline_width.outer - options.outline_width.inner) * 0.5;
 
         if radius <= 0.0 {
