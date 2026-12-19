@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vmnl:benchmarks:manifest-v1",
+  "title": "VMNL benchmark run manifest v1",
+  "type": "object",
+  "required": ["schema_version", "protocol", "qualification", "created_at_utc", "environment", "gpu_identity", "window_backend", "renderer", "framebuffer", "present_mode", "instrumentation", "configuration"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "protocol": {"const": "rect-grid-v1"},
+    "qualification": {"type": "string"},
+    "created_at_utc": {"type": "string", "format": "date-time"},
+    "environment": {"type": "object"},
+    "gpu_identity": {"type": "object"},
+    "window_backend": {"type": "string"},
+    "renderer": {"type": "object"},
+    "framebuffer": {"type": ["array", "null"], "items": {"type": "integer", "minimum": 1}},
+    "present_mode": {"type": "string"},
+    "instrumentation": {"type": "string"},
+    "configuration": {"$ref": "runner-config.schema.json"}
+  },
+  "additionalProperties": false
+}
