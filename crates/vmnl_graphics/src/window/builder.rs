@@ -451,8 +451,8 @@ impl WindowBuilder {
     ///
     /// The source is compiled during window creation and the window selects
     /// [`VertexShaderInterface::Managed`]. The shader must declare the managed 48-byte
-    /// push-constant block: `vec4 row_x` at offset 0, `vec4 row_y` at offset 16 (rows
-    /// store `[a, b, t, 0]`), and `vec4 viewport` at offset 32 (`[w, h, 0, 0]`). The rows
+    /// push-constant block: `vec4 viewport` at offset 0 (`[w, h, 0, 0]`), `vec4 row_x`
+    /// at offset 16 and `vec4 row_y` at offset 32 (rows store `[a, b, t, 0]`). The rows
     /// map the vertex to pixel coordinates relative to the active viewport origin; divide
     /// by the viewport extent to reach NDC. Per-draw transforms are then applied by VMNL.
     ///

@@ -48,17 +48,18 @@ struct PushConstants {
 }
 
 /// Managed 48-byte push block for the transform vertex interface (std430):
-/// `row_x` at offset 0 and `row_y` at offset 16 store `[a, b, t, 0]`, `viewport` at offset 32
-/// stores `[w, h, 0, 0]`.
+/// `viewport` at offset 0 stores `[w, h, 0, 0]`, `row_x` at offset 16 and `row_y` at offset 32
+/// store `[a, b, t, 0]` / `[c, d, t, 0]`. The viewport comes first so a legacy fragment
+/// shader reading `vec2 window_size` at offset 0 keeps working with a managed vertex shader.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct TransformPushConstants {
+    /// Active viewport extent `[w, h, 0, 0]` used to map pixels to NDC.
+    viewport: [f32; 4],
     /// Affine row `[a, b, tx, 0]` mapping local X and adding the pixel translation.
     row_x: [f32; 4],
     /// Affine row `[c, d, ty, 0]` mapping local Y and adding the pixel translation.
     row_y: [f32; 4],
-    /// Active viewport extent `[w, h, 0, 0]` used to map pixels to NDC.
-    viewport: [f32; 4],
 }
 
 impl TransformPushConstants {
@@ -69,9 +70,9 @@ impl TransformPushConstants {
     fn new(transform: crate::d2::Transform2D, extent: [f32; 2]) -> Self {
         let rows = transform.affine_rows();
         Self {
+            viewport: [extent[0], extent[1], 0.0, 0.0],
             row_x: [rows[0][0], rows[0][1], rows[0][2], 0.0],
             row_y: [rows[1][0], rows[1][1], rows[1][2], 0.0],
-            viewport: [extent[0], extent[1], 0.0, 0.0],
         }
     }
 }

@@ -13,6 +13,8 @@ pub struct RenderItem2D {
     pub(crate) draw: Draw2DKind,
     /// Effective transform captured by value when the item was queued.
     pub(crate) transform: Transform2D,
+    /// Local geometry bounds (min, max) captured at enqueue for preflight checks.
+    pub(crate) bounds: [crate::d2::Vector2f; 2],
 }
 
 impl RenderItem2D {

@@ -118,7 +118,7 @@ impl<'w, 'g> FrameRenderer<'w, 'g> {
         self.passes.push(RenderPassCommand::D2 {
             items: drawables
                 .into_iter()
-                .map(Drawable2D::render_item_2d)
+                .map(|d| crate::d2::resolve_drawable_item(d))
                 .collect(),
         });
         self

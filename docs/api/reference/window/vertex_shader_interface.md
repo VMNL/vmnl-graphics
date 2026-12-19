@@ -24,8 +24,7 @@ interface against the device push-constant limit (48-byte block) and fails creat
 
 ## Managed vs legacy contract
 
-- `Managed`: push block is `vec4 row_x` @0, `vec4 row_y` @16 (rows `[a, b, t, 0]`), and
-  `vec4 viewport` @32 (`[w, h, 0, 0]`) — 48 bytes, std430. Rows map the vertex to pixels
+- `Managed`: push block is `vec4 viewport` @0 (`[w, h, 0, 0]`), `vec4 row_x` @16 and `vec4 row_y` @32 (rows `[a, b, t, 0]`) — 48 bytes, std430. Rows map the vertex to pixels
   relative to the active viewport origin; the shader divides by the viewport extent for NDC.
 - `Legacy`: 0.1.0 contract — `vec2 window_size` only, no per-draw transform. A non-identity
   effective transform on a legacy window fails with a structured error before submission.

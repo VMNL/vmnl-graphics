@@ -290,6 +290,7 @@ impl TriangleBuilder {
                 index_buffer: None,
             },
             transform: Transform2D::IDENTITY,
+            local_bounds: Shape::local_bounds_from_vertices(&vertices),
         })
     }
 }

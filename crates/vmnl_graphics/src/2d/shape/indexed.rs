@@ -212,6 +212,7 @@ impl IndexedShapeBuilder {
                 index_buffer: Some(index_buffer),
             },
             transform: Transform2D::IDENTITY,
+            local_bounds: Shape::local_bounds_from_vertices(vertices),
         })
     }
 }

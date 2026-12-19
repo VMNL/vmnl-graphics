@@ -589,6 +589,7 @@ impl vmnl_graphics::d2::Shape
 pub fn vmnl_graphics::d2::Shape::circle(f32) -> vmnl_graphics::d2::shape::circle::CircleBuilder
 pub fn vmnl_graphics::d2::Shape::indexed<V, I>(V, I) -> vmnl_graphics::d2::IndexedShapeBuilder where V: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vertex2D>>, I: core::convert::Into<alloc::vec::Vec<u32>>
 pub fn vmnl_graphics::d2::Shape::line(vmnl_graphics::d2::Vector2f, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::d2::LineBuilder
+pub fn vmnl_graphics::d2::Shape::local_bounds(&self) -> [vmnl_graphics::d2::Vector2f; 2]
 pub fn vmnl_graphics::d2::Shape::polygon<P>(P) -> vmnl_graphics::d2::PolygonBuilder where P: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vector2f>>
 pub fn vmnl_graphics::d2::Shape::polygon_from_vertices<V>(V) -> vmnl_graphics::d2::PolygonBuilder where V: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vertex2D>>
 pub fn vmnl_graphics::d2::Shape::polyline<P>(P) -> vmnl_graphics::d2::PolylineBuilder where P: core::convert::Into<alloc::vec::Vec<vmnl_graphics::d2::Vector2f>>
@@ -621,6 +622,7 @@ pub const fn vmnl_graphics::d2::TexturedShape::sampler_config(&self) -> vmnl_gra
 pub const fn vmnl_graphics::d2::TexturedShape::tint(&self) -> vmnl_graphics::common::Rgba
 pub const fn vmnl_graphics::d2::TexturedShape::view(&self) -> &vmnl_graphics::texture::TextureView2D
 impl vmnl_graphics::d2::TexturedShape
+pub fn vmnl_graphics::d2::TexturedShape::local_bounds(&self) -> [vmnl_graphics::d2::Vector2f; 2]
 pub fn vmnl_graphics::d2::TexturedShape::set_transform(&mut self, vmnl_graphics::d2::Transform2D)
 pub fn vmnl_graphics::d2::TexturedShape::transform(&self) -> vmnl_graphics::d2::Transform2D
 impl vmnl_graphics::d2::Drawable2D for vmnl_graphics::d2::TexturedShape
@@ -678,8 +680,6 @@ pub fn vmnl_graphics::d2::Transform2D::inverse(self) -> vmnl_graphics::VMNLResul
 pub fn vmnl_graphics::d2::Transform2D::is_identity(self) -> bool
 pub fn vmnl_graphics::d2::Transform2D::map_point(self, vmnl_graphics::d2::Vector2f) -> vmnl_graphics::VMNLResult<vmnl_graphics::d2::Vector2f>
 pub fn vmnl_graphics::d2::Transform2D::then(self, Self) -> vmnl_graphics::VMNLResult<Self>
-impl bytemuck::pod::Pod for vmnl_graphics::d2::Transform2D
-impl bytemuck::zeroable::Zeroable for vmnl_graphics::d2::Transform2D
 impl core::clone::Clone for vmnl_graphics::d2::Transform2D
 pub fn vmnl_graphics::d2::Transform2D::clone(&self) -> vmnl_graphics::d2::Transform2D
 impl core::cmp::PartialEq for vmnl_graphics::d2::Transform2D

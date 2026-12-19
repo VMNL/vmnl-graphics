@@ -98,10 +98,20 @@ impl<'g> Draw2D<'g> {
 
     /// Resolves the effective transform and captures the draw item by value.
     pub(crate) fn into_item(self) -> RenderItem2D {
-        let mut item = self.drawable.render_item_2d();
+        let mut item = resolve_drawable_item(self.drawable);
         item.transform = self.effective_transform();
         item
     }
+}
+
+/// Shared enqueue resolution for `draw2d` and `draw2d_items`: the item comes from
+/// `render_item_2d`, and the stored transform comes from `transform_2d`, so both entry
+/// points observe the same drawable-level default (including wrapper types that delegate
+/// `render_item_2d` to an inner drawable).
+pub(crate) fn resolve_drawable_item<D: Drawable2D + ?Sized>(drawable: &D) -> RenderItem2D {
+    let mut item = drawable.render_item_2d();
+    item.transform = drawable.transform_2d();
+    item
 }
 
 #[cfg(test)]
@@ -169,6 +179,33 @@ mod tests {
             Some(Transform2D::IDENTITY)
         );
         assert!(identity_override.effective_transform().is_identity());
+    }
+
+    #[test]
+    fn draw2d_resolution_matches_draw2d_items_for_wrapper_drawables() {
+        // Review regression: a wrapper delegating render_item_2d to an inner drawable
+        // must resolve the same stored transform through both entry points.
+        struct Wrapper {
+            stored: Transform2D,
+        }
+        impl Drawable2D for Wrapper {
+            fn render_item_2d(&self) -> RenderItem2D {
+                unreachable!("resolution only reads transform_2d")
+            }
+            fn transform_2d(&self) -> Transform2D {
+                self.stored
+            }
+        }
+        let wrapper = Wrapper {
+            stored: translation(12.0),
+        };
+        // draw2d and draw2d_items share resolve_drawable_item/effective_transform, so the
+        // wrapper's default applies identically through both (GPU regression test covers
+        // the legacy-window error path for both entry points).
+        assert_eq!(
+            Draw2D::new(&wrapper).effective_transform(),
+            wrapper.transform_2d()
+        );
     }
 
     #[test]

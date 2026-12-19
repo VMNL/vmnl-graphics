@@ -10,6 +10,7 @@ mod transform;
 mod vector;
 mod vertex;
 
+pub(crate) use draw::resolve_drawable_item;
 pub use draw::Draw2D;
 pub use render_item::{Drawable2D, RenderItem2D};
 pub use shape::{

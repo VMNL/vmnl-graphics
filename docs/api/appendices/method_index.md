@@ -596,6 +596,7 @@
 | `vmnl_graphics::d2::Shape` | `indexed` | [Shape](../reference/d2/shapes/shape.md) | [`indexed`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.indexed) |
 | `vmnl_graphics::d2::Shape` | `indexed_textured` | [Shape](../reference/d2/shapes/shape.md) | [`indexed_textured`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.indexed_textured) |
 | `vmnl_graphics::d2::Shape` | `line` | [Shape](../reference/d2/shapes/shape.md) | [`line`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.line) |
+| `vmnl_graphics::d2::Shape` | `local_bounds` | [Shape](../reference/d2/shapes/shape.md) | [`local_bounds`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.local_bounds) |
 | `vmnl_graphics::d2::Shape` | `polygon` | [Shape](../reference/d2/shapes/shape.md) | [`polygon`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.polygon) |
 | `vmnl_graphics::d2::Shape` | `polygon_from_vertices` | [Shape](../reference/d2/shapes/shape.md) | [`polygon_from_vertices`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.polygon_from_vertices) |
 | `vmnl_graphics::d2::Shape` | `polyline` | [Shape](../reference/d2/shapes/shape.md) | [`polyline`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.polyline) |
@@ -607,6 +608,7 @@
 | `vmnl_graphics::d2::Shape` | `triangle` | [Shape](../reference/d2/shapes/shape.md) | [`triangle`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.triangle) |
 | `vmnl_graphics::d2::Shape` | `triangle_from_vertices` | [Shape](../reference/d2/shapes/shape.md) | [`triangle_from_vertices`](../../../target/doc/vmnl_graphics/d2/struct.Shape.html#method.triangle_from_vertices) |
 | `vmnl_graphics::d2::TexturedShape` | `color_blend_config` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`color_blend_config`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.color_blend_config) |
+| `vmnl_graphics::d2::TexturedShape` | `local_bounds` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`local_bounds`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.local_bounds) |
 | `vmnl_graphics::d2::TexturedShape` | `modulation_encoding` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`modulation_encoding`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.modulation_encoding) |
 | `vmnl_graphics::d2::TexturedShape` | `render_item_2d` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`render_item_2d`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.render_item_2d) |
 | `vmnl_graphics::d2::TexturedShape` | `sampler_config` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [`sampler_config`](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html#method.sampler_config) |

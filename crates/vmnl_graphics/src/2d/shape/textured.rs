@@ -69,6 +69,7 @@ pub struct TexturedShape {
     modulation_encoding: ColorEncoding,
     blend: ColorBlendConfig,
     transform: Transform2D,
+    local_bounds: [Vector2f; 2],
 }
 
 impl TexturedShape {
@@ -137,6 +138,31 @@ impl TexturedShape {
     pub fn set_transform(&mut self, transform: Transform2D) {
         self.transform = transform;
     }
+
+    /// Returns the local bounding box (min, max) of the geometry in its own coordinates.
+    #[must_use]
+    pub fn local_bounds(&self) -> [Vector2f; 2] {
+        self.local_bounds
+    }
+}
+
+/// Computes the local AABB (min, max) of the given textured vertex positions.
+fn textured_local_bounds(vertices: &[TexturedVertex2D]) -> [Vector2f; 2] {
+    let mut min = Vector2f {
+        x: f32::INFINITY,
+        y: f32::INFINITY,
+    };
+    let mut max = Vector2f {
+        x: f32::NEG_INFINITY,
+        y: f32::NEG_INFINITY,
+    };
+    for vertex in vertices {
+        min.x = min.x.min(vertex.position.x);
+        min.y = min.y.min(vertex.position.y);
+        max.x = max.x.max(vertex.position.x);
+        max.y = max.y.max(vertex.position.y);
+    }
+    [min, max]
 }
 
 impl Drawable2D for TexturedShape {
@@ -144,6 +170,7 @@ impl Drawable2D for TexturedShape {
         RenderItem2D {
             draw: Draw2DKind::Textured(self.draw.clone()),
             transform: self.transform,
+            bounds: self.local_bounds,
         }
     }
 
@@ -371,6 +398,7 @@ impl TexturedShapeBuilder {
 
         let tint = linear_modulation(self.tint, self.modulation_encoding);
         let allocator = &context.inner.memory_allocator;
+        let local_bounds = textured_local_bounds(&self.vertices);
         let vertices = TexturedShape::create_vertex_buffer(
             self.vertices.into_iter().map(|vertex| {
                 let mut modulation = linear_modulation(vertex.color, self.modulation_encoding);
@@ -391,6 +419,7 @@ impl TexturedShapeBuilder {
 
         Ok(TexturedShape {
             transform: Transform2D::IDENTITY,
+            local_bounds,
             draw: Arc::new(TexturedDraw {
                 pipeline,
                 render_pass: window.render_pass(),

@@ -12,8 +12,12 @@ use crate::window::shaders::{
 };
 use crate::{VMNLError, VMNLErrorKind, VMNLResult, Window};
 
-/// Size in bytes of the managed transform push block (std430: two `vec4` rows + `vec4` viewport).
+/// Size in bytes of the managed color push block (std430: `vec4 viewport` + two `vec4` rows).
 pub(crate) const TRANSFORM_PUSH_CONSTANT_SIZE: u32 = 48;
+
+/// Size in bytes of the managed textured push block (std430: the color block + `uint alpha_mode`,
+/// as reflected by SPIR-V).
+pub(crate) const TEXTURED_TRANSFORM_PUSH_CONSTANT_SIZE: u32 = 52;
 use std::sync::Arc;
 use vulkano::{
     device::Device,
@@ -159,11 +163,16 @@ impl VMNLWindow {
                 ..Default::default()
             },
         };
+        let expected_pc_size = match shaders.vertex_interface {
+            VertexShaderInterface::Managed => TRANSFORM_PUSH_CONSTANT_SIZE,
+            VertexShaderInterface::Legacy => 8,
+        };
         Self::create_2d_pipeline::<GpuVertex2D>(
             device,
             render_pass,
             shaders,
             ColorBlendState::with_attachment_states(1, attachment),
+            expected_pc_size,
         )
     }
 
@@ -172,6 +181,7 @@ impl VMNLWindow {
         render_pass: &Arc<RenderPass>,
         shaders: &WindowShaders,
         blend: ColorBlendState,
+        expected_pc_size: u32,
     ) -> VMNLResult<Arc<GraphicsPipeline>> {
         let compiler: shaderc::Compiler = shaderc::Compiler::new()
             .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanShaderCompilationFailed))?;
@@ -216,6 +226,21 @@ impl VMNLWindow {
         let vs: EntryPoint = vs
             .entry_point("main")
             .ok_or_else(|| VMNLError::new(VMNLErrorKind::VulkanShaderCompilationFailed))?;
+        // Preflight the declared push-constant block against the selected interface, so a
+        // custom vertex shader with the wrong block size fails at window creation instead of
+        // at command recording. The managed interface requires exactly the 48-byte block
+        // (viewport @0, row_x @16, row_y @32); the legacy interface requires `vec2
+        // window_size` (8 bytes).
+        let requirements = vs.info().push_constant_requirements;
+        let valid = matches!(requirements, Some(range)
+            if range.offset == 0 && range.size == expected_pc_size);
+        if !valid {
+            return Err(VMNLError::new(VMNLErrorKind::InvalidState(format!(
+                "custom 2D vertex shader must declare a {expected_pc_size}-byte push-constant \
+                 block at offset 0, found {:?}",
+                requirements.map(|r| (r.offset, r.size))
+            ))));
+        }
         let fs: EntryPoint = fs
             .entry_point("main")
             .ok_or_else(|| VMNLError::new(VMNLErrorKind::VulkanShaderCompilationFailed))?;
@@ -274,6 +299,7 @@ impl Window {
                 vertex_interface: VertexShaderInterface::Managed,
             },
             crate::raw::color_blend_state(blend),
+            TEXTURED_TRANSFORM_PUSH_CONSTANT_SIZE,
         )
     }
 }

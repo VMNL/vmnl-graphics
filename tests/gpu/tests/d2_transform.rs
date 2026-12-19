@@ -283,6 +283,113 @@ fn textured_shape_transform_rejected_on_legacy_interface_window() -> VMNLResult<
     Ok(())
 }
 
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn wrapper_default_transform_applies_identically_through_draw2d_and_draw2d_items() -> VMNLResult<()>
+{
+    // Review regression: a wrapper delegating render_item_2d to an inner shape must
+    // resolve the same stored transform through both entry points. On a legacy window,
+    // both must reject the non-identity default with InvalidState.
+    use vmnl_graphics::d2::RenderItem2D;
+
+    struct MovedShape {
+        shape: Shape,
+        transform: Transform2D,
+    }
+    impl Drawable2D for MovedShape {
+        fn render_item_2d(&self) -> RenderItem2D {
+            self.shape.render_item_2d()
+        }
+        fn transform_2d(&self) -> Transform2D {
+            self.transform
+        }
+    }
+
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let mut window = Window::builder()
+        .vertex_shader(ShaderSource::Src(LEGACY_VERT.into()))
+        .fragment_shader(ShaderSource::Src(FRAG.into()))
+        .build(&context)?;
+
+    let moved = MovedShape {
+        shape: Shape::rect(40.0, 20.0).build(&context)?,
+        transform: Transform2D::from_translation(point(12.0, 0.0))?,
+    };
+    assert_eq!(
+        Draw2D::new(&moved).effective_transform(),
+        Transform2D::from_translation(point(12.0, 0.0))?
+    );
+
+    let err = window.render().draw2d([&moved]).submit().unwrap_err();
+    assert!(matches!(err.kind(), VMNLErrorKind::InvalidState(_)));
+    let err = window
+        .render()
+        .draw2d_items([Draw2D::new(&moved)])
+        .submit()
+        .unwrap_err();
+    assert!(matches!(err.kind(), VMNLErrorKind::InvalidState(_)));
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn overflowing_transform_is_rejected_before_submission() -> VMNLResult<()> {
+    // Review regression (#122 preflight): scaling a vertex at x=2 by f32::MAX must fail
+    // with InvalidState, not submit Ok.
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let mut window = Window::new(&context)?;
+
+    let mut rect = Shape::rect(4.0, 4.0).position(2.0, 0.0).build(&context)?;
+    rect.set_transform(Transform2D::from_trs(
+        point(0.0, 0.0),
+        0.0,
+        point(f32::MAX, 1.0),
+        point(0.0, 0.0),
+    )?);
+    let err = window.render().draw2d([&rect]).submit().unwrap_err();
+    assert!(matches!(err.kind(), VMNLErrorKind::InvalidState(_)));
+
+    // A finite draw far outside the viewport still succeeds and clips normally.
+    let mut far = Shape::rect(40.0, 20.0).build(&context)?;
+    far.set_transform(Transform2D::from_translation(point(1e9, -1e9))?);
+    assert_eq!(far.local_bounds()[0], point(0.0, 0.0));
+    window.render().draw2d([&far]).submit()?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn managed_interface_rejects_wrong_sized_custom_vertex_shader_at_build() -> VMNLResult<()> {
+    // Review regression: vertex_shader_with_transform must reject a shader whose push
+    // block is not exactly 48 bytes, at window creation.
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let result = Window::builder()
+        .vertex_shader_with_transform(ShaderSource::Src(LEGACY_VERT.into()))
+        .fragment_shader(ShaderSource::Src(FRAG.into()))
+        .build(&context);
+    let err = match result {
+        Err(err) => err,
+        Ok(_) => {
+            panic!("window creation must reject an 8-byte push block on the managed interface")
+        }
+    };
+    assert!(matches!(err.kind(), VMNLErrorKind::InvalidState(_)));
+
+    // The correct 48-byte managed block is accepted.
+    let window = Window::builder()
+        .vertex_shader_with_transform(ShaderSource::Src(MANAGED_VERT.into()))
+        .fragment_shader(ShaderSource::Src(FRAG.into()))
+        .build(&context)?;
+    assert_eq!(
+        window.effective_vertex_shader_interface(),
+        VertexShaderInterface::Managed
+    );
+    Ok(())
+}
+
 // Silence unused-import warning when Drawable2D is only referenced in doc builds.
 #[allow(unused)]
 fn _trait_object_reference(drawable: &dyn Drawable2D) {

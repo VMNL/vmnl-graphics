@@ -87,18 +87,73 @@ impl VMNLWindow {
     /// The legacy `vec2 window_size` shader contract has no per-draw transform channel, so a
     /// managed draw would silently drop its transform. Fail with an actionable error instead.
     fn preflight_d2_transforms(&self, commands: &[RenderPassCommand]) -> VMNLResult<()> {
-        if self.handle.vertex_shader_interface == VertexShaderInterface::Legacy {
-            for command in commands {
-                if let RenderPassCommand::D2 { items } = command {
-                    if items.iter().any(|item| !item.transform.is_identity()) {
-                        return Err(VMNLError::new(VMNLErrorKind::InvalidState(
-                            "a 2D draw has a non-identity transform but this window uses the \
-                             legacy vertex shader interface (WindowBuilder::vertex_shader); \
-                             rebuild with WindowBuilder::vertex_shader_with_transform or use an \
-                             identity transform"
-                                .into(),
-                        )));
+        match self.handle.vertex_shader_interface {
+            VertexShaderInterface::Legacy => {
+                for command in commands {
+                    if let RenderPassCommand::D2 { items } = command {
+                        if items.iter().any(|item| !item.transform.is_identity()) {
+                            return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                                "a 2D draw has a non-identity transform but this window uses the \
+                                 legacy vertex shader interface (WindowBuilder::vertex_shader); \
+                                 rebuild with WindowBuilder::vertex_shader_with_transform or use an \
+                                 identity transform"
+                                    .into(),
+                            )));
+                        }
                     }
+                }
+            }
+            VertexShaderInterface::Managed => {
+                // The managed shader computes `2.0 * pixel / viewport - 1.0` in f32. Reject
+                // draws whose effective transform maps the local geometry bounds outside the
+                // finite projection domain, before acquisition. Finite coordinates outside
+                // the viewport still pass and clip normally.
+                let extent = self.handle.swapchain.image_extent();
+                let (w, h) = (f64::from(extent[0]), f64::from(extent[1]));
+                for command in commands {
+                    if let RenderPassCommand::D2 { items } = command {
+                        for item in items {
+                            Self::check_d2_item_finite(item, w, h)?;
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Checks that mapping the item's local bounds through its effective transform and
+    /// projecting to NDC stays within the finite f32 domain.
+    fn check_d2_item_finite(
+        item: &RenderItem2D,
+        viewport_w: f64,
+        viewport_h: f64,
+    ) -> VMNLResult<()> {
+        if viewport_w <= 0.0 || viewport_h <= 0.0 {
+            return Ok(()); // zero-sized framebuffer is handled by acquisition
+        }
+        let [min, max] = item.bounds;
+        let corners = [
+            min,
+            max,
+            crate::d2::Vector2f { x: min.x, y: max.y },
+            crate::d2::Vector2f { x: max.x, y: min.y },
+        ];
+        for corner in corners {
+            let mapped = item.transform.map_point(corner).map_err(|_| {
+                VMNLError::new(VMNLErrorKind::InvalidState(
+                    "effective transform maps geometry outside the representable f32 range".into(),
+                ))
+            })?;
+            for component in [mapped.x, mapped.y] {
+                // The shader computes 2.0 * pixel in f32; that must stay finite.
+                let scaled = 2.0 * f64::from(component);
+                if !scaled.is_finite() || scaled.abs() > f64::from(f32::MAX) {
+                    return Err(VMNLError::new(VMNLErrorKind::InvalidState(
+                        "effective transform maps geometry outside the finite projection \
+                         domain (2 * pixel overflows f32)"
+                            .into(),
+                    )));
                 }
             }
         }

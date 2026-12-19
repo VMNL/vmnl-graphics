@@ -2,9 +2,9 @@
 
 // Managed transform interface fixture: 48-byte std430 push block.
 layout(push_constant) uniform PushConstants {
+    vec4 viewport;
     vec4 row_x;
     vec4 row_y;
-    vec4 viewport;
 } pc;
 
 layout(location = 0) in vec2 position;

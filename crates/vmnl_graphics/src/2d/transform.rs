@@ -5,7 +5,6 @@
 
 use super::Vector2f;
 use crate::{VMNLError, VMNLErrorKind, VMNLResult};
-use bytemuck::{Pod, Zeroable};
 
 /// Validates that every value is finite, distinguishing NaN from infinity in the error.
 fn validate_finite(values: &[f32], subject: &str) -> VMNLResult<()> {
@@ -67,6 +66,11 @@ fn f64_to_f32(value: f64, subject: &str) -> VMNLResult<f32> {
 /// and used without a `Context`, window, or backend initialization. Comparison uses `f32`
 /// component equality; no tolerance-based equality is provided.
 ///
+/// The type deliberately does not implement `bytemuck::Pod`: byte-casting an arbitrary
+/// `[[f32; 3]; 2]` would bypass the constructors and store non-finite coefficients,
+/// breaking the invariant that every stored coefficient is finite. The GPU push-constant
+/// structs copy the coefficients field by field instead.
+///
 /// # Example
 ///
 /// ```rust
@@ -79,7 +83,7 @@ fn f64_to_f32(value: f64, subject: &str) -> VMNLResult<f32> {
 /// # Ok(())
 /// # }
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[repr(C)]
 pub struct Transform2D {
     /// Row-major 2×3 affine rows: `[a, b, tx]` and `[c, d, ty]`.
@@ -176,7 +180,10 @@ impl Transform2D {
             "transform parameters",
         )?;
 
-        let radians = f64::from(rotation_degrees).to_radians();
+        // Reduce the angle modulo 360 degrees BEFORE converting to radians, so a full
+        // turn takes the same path as 0 degrees and produces an exact identity.
+        let reduced = f64::from(rotation_degrees).rem_euclid(360.0);
+        let radians = reduced.to_radians();
         let (sin, cos) = radians.sin_cos();
         let sx = f64::from(scale.x);
         let sy = f64::from(scale.y);
@@ -190,9 +197,11 @@ impl Transform2D {
         let m01 = -sin * sy;
         let m10 = sin * sx;
         let m11 = cos * sy;
-        // p -> M * (p - pivot) + pivot + translation  =>  t' = pivot + translation - M * pivot.
-        let t0 = px + tx - (m00 * px + m01 * py);
-        let t1 = py + ty - (m10 * px + m11 * py);
+        // p -> M * (p - pivot) + pivot + translation  =>  t' = translation + (pivot - M * pivot).
+        // Computing the pivot adjustment first avoids `pivot + translation` rounding back
+        // to `pivot` and swallowing a small translation when the pivot is huge.
+        let t0 = tx + (px - (m00 * px + m01 * py));
+        let t1 = ty + (py - (m10 * px + m11 * py));
 
         Ok(Self {
             rows: [
@@ -603,6 +612,27 @@ mod tests {
             Transform2D::from_trs(point(0.0, 0.0), 0.0, point(1e-20, 1e-20), point(0.0, 0.0))
                 .unwrap();
         assert!(tiny.inverse().is_ok());
+    }
+
+    #[test]
+    fn from_trs_keeps_small_translation_with_huge_pivot() {
+        // Review regression: pivot + translation must not round back to pivot.
+        let moved = Transform2D::from_trs(point(10.0, 0.0), 0.0, point(1.0, 1.0), point(1e20, 0.0))
+            .unwrap();
+        assert_eq!(moved.map_point(point(0.0, 0.0)).unwrap(), point(10.0, 0.0));
+    }
+
+    #[test]
+    fn from_trs_full_turn_is_exact_identity() {
+        // Review regression: reduce degrees modulo 360 before converting to radians.
+        let full_turn =
+            Transform2D::from_trs(point(0.0, 0.0), 360.0, point(1.0, 1.0), point(0.0, 0.0))
+                .unwrap();
+        assert!(full_turn.is_identity());
+        let minus_full =
+            Transform2D::from_trs(point(0.0, 0.0), -360.0, point(1.0, 1.0), point(0.0, 0.0))
+                .unwrap();
+        assert!(minus_full.is_identity());
     }
 
     #[test]

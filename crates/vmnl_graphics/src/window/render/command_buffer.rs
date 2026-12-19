@@ -30,15 +30,16 @@ use vulkano::{
     swapchain::Swapchain,
 };
 
-/// Managed textured push block (std430, 52 bytes as reflected by SPIR-V): affine `row_x`
-/// @0 and `row_y` @16 (`[a, b, t, 0]`), `viewport` @32 (`[w, h, 0, 0]`), `alpha_mode` @48.
-/// Shared by the textured vertex and fragment stages.
+/// Managed textured push block (std430, 52 bytes as reflected by SPIR-V): `viewport` @0
+/// (`[w, h, 0, 0]`), affine `row_x` @16 and `row_y` @32 (`[a, b, t, 0]`), `alpha_mode` @48.
+/// Viewport first so legacy fragment shaders reading `vec2 window_size` at offset 0 keep
+/// working. Shared by the textured vertex and fragment stages.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct TexturedTransformPushConstants {
+    viewport: [f32; 4],
     row_x: [f32; 4],
     row_y: [f32; 4],
-    viewport: [f32; 4],
     alpha_mode: u32,
 }
 
@@ -46,9 +47,9 @@ impl TexturedTransformPushConstants {
     fn new(transform: crate::d2::Transform2D, extent: [f32; 2], alpha_mode: AlphaMode) -> Self {
         let rows = transform.affine_rows();
         Self {
+            viewport: [extent[0], extent[1], 0.0, 0.0],
             row_x: [rows[0][0], rows[0][1], rows[0][2], 0.0],
             row_y: [rows[1][0], rows[1][1], rows[1][2], 0.0],
-            viewport: [extent[0], extent[1], 0.0, 0.0],
             alpha_mode: match alpha_mode {
                 AlphaMode::Straight => 0,
                 AlphaMode::Premultiplied => 1,

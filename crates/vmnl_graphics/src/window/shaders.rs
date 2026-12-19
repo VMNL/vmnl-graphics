@@ -75,9 +75,9 @@ pub(crate) const DEFAULT_TRANSFORM_VERTEX_SHADER: &str = r"
     #version 460
 
     layout(push_constant) uniform PushConstants {
+        vec4 viewport;
         vec4 row_x;
         vec4 row_y;
-        vec4 viewport;
     } pc;
 
     layout(location = 0) in vec2 position;
@@ -111,16 +111,16 @@ pub(crate) const DEFAULT_FRAGMENT_SHADER: &str = r"
 ";
 
 /// Managed textured vertex shader: 64-byte std430 push block shared with the fragment
-/// stage — `row_x` @0, `row_y` @16 (`[a, b, t, 0]`), `viewport` @32 (`[w, h, 0, 0]`),
+/// stage — `viewport` @0 (`[w, h, 0, 0]`), `row_x` @16, `row_y` @32 (`[a, b, t, 0]`),
 /// `alpha_mode` @48. Applies the per-draw affine rows in pixel coordinates relative to the
 /// active viewport origin, then maps to NDC using the viewport extent.
 pub(crate) const TEXTURED_TRANSFORM_VERTEX_SHADER: &str = r"
     #version 460
 
     layout(push_constant) uniform TexturedDraw {
+        vec4 viewport;
         vec4 row_x;
         vec4 row_y;
-        vec4 viewport;
         uint alpha_mode;
     } draw;
 
@@ -151,9 +151,9 @@ pub(crate) const TEXTURED_TRANSFORM_FRAGMENT_SHADER: &str = r"
     #version 460
 
     layout(push_constant) uniform TexturedDraw {
+        vec4 viewport;
         vec4 row_x;
         vec4 row_y;
-        vec4 viewport;
         uint alpha_mode;
     } draw;
 
