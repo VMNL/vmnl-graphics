@@ -61,6 +61,14 @@ Before overlap clipping, each round corner uses one triangle per arc subdivision
 extra triangle when that count is odd. The split adds three vertices and three indices;
 buffer-capacity checks include them. Overlap clipping can change the final triangle count.
 
+Capacity is computed after resolving each input join, before reserving the vertex and index
+vectors. A straight or reversing point whose resolved fill is `None` contributes no join
+geometry. Bevel and miter fills each contribute six vertices and six indices; round fills
+use the triangle counts above. Counts are added with overflow checks and must fit the
+backend's `u32` representation. For example, an open straight path of 22,000 points uses
+87,996 vertices and 131,994 indices with butt caps, even when the stored round-join quality
+is 65,535: no round corners need tessellation. The requested quality is never reduced.
+
 ## Platform, Vulkan, and display constraints
 
 Building requires a Vulkan context. Drawing requires a compatible window/render backend. GPU behavior depends on the available Vulkan implementation and display environment.

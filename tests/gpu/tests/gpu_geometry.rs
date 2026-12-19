@@ -174,6 +174,39 @@ fn d2_d3_and_raw_builders_create_valid_gpu_resources() -> VMNLResult<()> {
 
 #[test]
 #[ignore = "Requires Vulkan + GLFW display."]
+fn collinear_polylines_accept_maximum_round_join_quality() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let build = |y, segments| {
+        Shape::polyline(
+            (0_u16..22_000)
+                .map(|index| v2(40.0 + f32::from(index) * 0.025, y))
+                .collect::<Vec<_>>(),
+        )
+        .width(8.0)
+        .join(LineJoin::Round)
+        .round_join_segments(segments)
+        .color(Rgba::CYAN)
+        .build(&context)
+    };
+    let default_quality = build(90.0, 12)?;
+    let maximum_quality = build(150.0, u16::MAX)?;
+    let info = maximum_quality.polyline_info().ok_or_else(|| {
+        VMNLError::new(VMNLErrorKind::InvalidState(
+            "missing polyline build report".into(),
+        ))
+    })?;
+    assert_eq!(info.round_join_segment_count(), u16::MAX);
+    let mut window = Window::builder().size(640, 260).build(&context)?;
+    window
+        .render()
+        .draw2d([&default_quality, &maximum_quality])
+        .submit()?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
 fn polylines_submit_opaque_and_translucent_shapes_in_both_render_modes() -> VMNLResult<()> {
     let _guard = gpu_test_guard();
     let context = Context::new()?;

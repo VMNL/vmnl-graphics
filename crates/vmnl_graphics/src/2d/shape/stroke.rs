@@ -245,16 +245,17 @@ pub(super) fn tessellate_stroke(
         ));
     }
 
+    let segments: Vec<Segment> = build_segments(&config, segment_count)?;
+    let joints: Vec<Joint> = build_joints(&config, &segments)?;
+
     let (vertex_capacity, index_capacity) = geometry_capacity(
         segment_count,
-        joint_count,
+        &joints,
         round_cap_count,
-        config.join,
         config.round_cap_segments,
         config.round_join_segments,
     )?;
-    let segments: Vec<Segment> = build_segments(&config, segment_count)?;
-    let joints: Vec<Joint> = build_joints(&config, &segments)?;
+
     let bevel_fallback_joins = resolve_miter_fallback(&joints, style)?;
 
     let mut vertices: Vec<Vertex2D> = Vec::new();
@@ -554,29 +555,35 @@ fn append_round_caps(
 
 fn geometry_capacity(
     segment_count: usize,
-    joint_count: usize,
+    joints: &[Joint],
     round_cap_count: usize,
-    join: LineJoin,
     round_cap_segments: u16,
     round_join_segments: u16,
 ) -> VMNLResult<(usize, usize)> {
-    let join_vertices: usize = match join {
-        LineJoin::Bevel | LineJoin::Miter => 6,
-        // Odd fans split their middle triangle to keep the color boundary centered.
-        // Widen before adding so u16::MAX remains a valid explicit request.
-        LineJoin::Round => {
-            (usize::from(round_join_segments) + usize::from(round_join_segments % 2)) * 3
-        }
-    };
+    let mut total_join_vertices: usize = 0;
+    for joint in joints {
+        let vertices_for_joint = match joint.fill {
+            JoinFill::None => 0,
+            JoinFill::Bevel { .. } | JoinFill::Miter { .. } => 6,
+            // Widen before adding the extra triangle for an odd subdivision count.
+            JoinFill::Round { .. } => {
+                (usize::from(round_join_segments) + usize::from(round_join_segments % 2)) * 3
+            }
+        };
+        total_join_vertices = total_join_vertices
+            .checked_add(vertices_for_joint)
+            .ok_or_else(|| invalid_state("stroke join geometry count out of bounds"))?;
+    }
     let cap_vertices: usize = usize::from(round_cap_segments) + 2;
     let vertices: usize = segment_count
         .checked_mul(4)
-        .and_then(|count| count.checked_add(joint_count.checked_mul(join_vertices)?))
+        .and_then(|count| count.checked_add(total_join_vertices))
         .and_then(|count| count.checked_add(round_cap_count.checked_mul(cap_vertices)?))
         .ok_or_else(|| invalid_state("stroke vertex count out of bounds"))?;
     let indices: usize = segment_count
         .checked_mul(6)
-        .and_then(|count| count.checked_add(joint_count.checked_mul(join_vertices)?))
+        // Join triangles use one distinct vertex per index.
+        .and_then(|count| count.checked_add(total_join_vertices))
         .and_then(|count| {
             count.checked_add(round_cap_count.checked_mul(usize::from(round_cap_segments) * 3)?)
         })
@@ -1414,6 +1421,18 @@ mod tests {
         Point { x, y }
     }
 
+    fn joint_with_fill(fill: JoinFill) -> Joint {
+        let edge = Section {
+            left: point64(0.0, 0.0),
+            right: point64(0.0, 0.0),
+        };
+        Joint {
+            before: edge,
+            after: edge,
+            fill,
+        }
+    }
+
     #[test]
     fn round_join_color_boundary_splits_the_existing_middle_edge() -> VMNLResult<()> {
         for direction in [-1.0, 1.0] {
@@ -1481,16 +1500,17 @@ mod tests {
     fn maximum_round_join_quality_keeps_the_exact_request_without_overflow() -> VMNLResult<()> {
         let mut vertices = Vec::new();
         let mut indices = Vec::new();
+        let fill = JoinFill::Round {
+            center: point64(0.0, 0.0),
+            inner: point64(-1.0, 1.0),
+            outer_before: point64(0.0, -1.0),
+            outer_after: point64(1.0, 0.0),
+            turn: std::f64::consts::FRAC_PI_2,
+        };
         append_join(
             &mut vertices,
             &mut indices,
-            JoinFill::Round {
-                center: point64(0.0, 0.0),
-                inner: point64(-1.0, 1.0),
-                outer_before: point64(0.0, -1.0),
-                outer_after: point64(1.0, 0.0),
-                turn: std::f64::consts::FRAC_PI_2,
-            },
+            fill,
             Rgba::RED,
             Rgba::BLUE,
             u16::MAX,
@@ -1504,7 +1524,7 @@ mod tests {
             .iter()
             .all(|index| (*index as usize) < vertices.len()));
         assert_eq!(
-            geometry_capacity(2, 1, 0, LineJoin::Round, 12, u16::MAX)?,
+            geometry_capacity(2, &[joint_with_fill(fill)], 0, 12, u16::MAX)?,
             (196_616, 196_620)
         );
         Ok(())
@@ -1600,9 +1620,87 @@ mod tests {
     }
 
     #[test]
+    fn straight_polyline_does_not_budget_round_corners() -> VMNLResult<()> {
+        let points: Vec<_> = (0_u16..22_000)
+            .map(|index| point(40.0 + f32::from(index) * 0.025, 90.0))
+            .collect();
+        for round_join_segments in [12, u16::MAX] {
+            let mesh = tessellate_stroke(
+                &points,
+                8.0,
+                StrokeStyle {
+                    join: LineJoin::Round,
+                    round_join_segments,
+                    ..StrokeStyle::default()
+                },
+                StrokeColors::Uniform(Rgba::CYAN),
+            )?;
+            // 21,999 independent segment quads, with no corner geometry.
+            assert_eq!(mesh.vertices.len(), 87_996);
+            assert_eq!(mesh.indices.len(), 131_994);
+        }
+        Ok(())
+    }
+
+    #[test]
     fn geometry_capacity_checks_arithmetic_and_backend_counts() {
-        assert!(geometry_capacity(usize::MAX, 0, 0, LineJoin::Bevel, 12, 12).is_err());
-        assert!(geometry_capacity(u32::MAX as usize, 0, 0, LineJoin::Bevel, 12, 12).is_err());
+        assert!(geometry_capacity(usize::MAX, &[], 0, 12, 12).is_err());
+        assert!(geometry_capacity(u32::MAX as usize, &[], 0, 12, 12).is_err());
+        assert!(geometry_capacity(0, &[], usize::MAX, u16::MAX, 12).is_err());
+    }
+
+    #[test]
+    fn geometry_capacity_sums_resolved_fills_and_round_caps() -> VMNLResult<()> {
+        let origin = point64(0.0, 0.0);
+        let joints = [
+            JoinFill::None,
+            JoinFill::Bevel {
+                inner: origin,
+                outer_before: origin,
+                outer_after: origin,
+            },
+            JoinFill::Miter {
+                inner: origin,
+                outer_before: origin,
+                outer_after: origin,
+                miter: origin,
+            },
+            JoinFill::Round {
+                center: origin,
+                inner: origin,
+                outer_before: origin,
+                outer_after: origin,
+                turn: 1.0,
+            },
+        ]
+        .map(joint_with_fill);
+        // Four quads, one bevel, one miter, one round corner, two 2-subdivision caps.
+        assert_eq!(geometry_capacity(4, &joints, 2, 2, 2)?, (42, 54));
+        assert_eq!(geometry_capacity(4, &joints, 2, 2, 3)?, (48, 60));
+        assert_eq!(
+            geometry_capacity(2, &[joint_with_fill(JoinFill::None); 3], 0, 12, u16::MAX)?,
+            (8, 12)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn geometry_capacity_rejects_overflow_from_actual_round_corners() {
+        let origin = point64(0.0, 0.0);
+        let joints = vec![
+            joint_with_fill(JoinFill::Round {
+                center: origin,
+                inner: origin,
+                outer_before: origin,
+                outer_after: origin,
+                turn: 1.0,
+            });
+            22_000
+        ];
+        assert!(
+            matches!(geometry_capacity(22_000, &joints, 0, 12, u16::MAX),
+            Err(error) if matches!(error.kind(), VMNLErrorKind::InvalidState(_)))
+        );
     }
 
     #[test]

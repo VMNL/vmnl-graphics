@@ -1043,6 +1043,9 @@ The polyline submission fixture in `tests/gpu/tests/gpu_geometry.rs` exercises r
 with 1, 3, 4, 5 and 12 arc subdivisions, translucent adjacent segment colors, and both render
 modes. CPU tests independently check the odd-count chord midpoint, equal color coverage,
 unchanged outline samples, both turn directions, and the maximum representable request.
+The collinear-polyline fixture builds and submits a 22,000-point path with default and maximum
+round-join quality. CPU regressions check literal mesh counts for this path, mixed resolved
+join fills, and rejection when actual corner geometry exceeds backend count limits.
 
 Compile without running them:
 
