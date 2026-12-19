@@ -50,11 +50,15 @@ jobs:
           sudo apt-get install -y \
             libshaderc-dev pkg-config cmake git python3 ninja-build build-essential \
             libvulkan-dev vulkan-tools wayland-protocols \
-            libwayland-dev libxkbcommon-dev xorg-dev
+            libwayland-dev libxkbcommon-dev libfreetype6-dev xorg-dev
       - name: Check Rustdoc comments
         run: python3 tools/check_comments.py
       - name: Check example catalogue
         run: python3 tools/examples.py check
+      - name: Test benchmark analysis helpers
+        run: python3 -m unittest discover -s benchmarks/tests -v
+      - name: Build pinned Linux benchmark clients
+        run: python3 benchmarks/build_linux_clients.py --parallel 4
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
