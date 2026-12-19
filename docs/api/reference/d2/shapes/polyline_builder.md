@@ -69,6 +69,13 @@ backend's `u32` representation. For example, an open straight path of 22,000 poi
 87,996 vertices and 131,994 indices with butt caps, even when the stored round-join quality
 is 65,535: no round corners need tessellation. The requested quality is never reduced.
 
+During overlap cleanup, a linear check can certify connected triangle fans with a common
+apex and consistently ordered outer rays within one open half-plane. Those fans need no
+pairwise comparison between their own triangles. The check uses the stored, rounded mesh
+positions and includes the odd-count color split. Ambiguous numeric signs, folded fans or
+wider angular ranges keep the existing pairwise cleanup. Clipping against neighboring
+segments and joins still runs; this does not make the whole clipping algorithm linear.
+
 ## Platform, Vulkan, and display constraints
 
 Building requires a Vulkan context. Drawing requires a compatible window/render backend. GPU behavior depends on the available Vulkan implementation and display environment.

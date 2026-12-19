@@ -53,7 +53,7 @@ impl StrokeColors<'_> {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Point {
     x: f64,
     y: f64,
@@ -594,7 +594,7 @@ fn geometry_capacity(
     Ok((vertices, indices))
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct ClipVertex {
     position: Point,
     color: Rgba,
@@ -602,6 +602,11 @@ struct ClipVertex {
 
 type MeshTriangle = [ClipVertex; 3];
 type ConvexPolygon = Vec<ClipVertex>;
+
+#[cfg(test)]
+std::thread_local! {
+    static PAIRWISE_NORMALIZATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 fn remove_adjacent_overdraw(
     vertices: &mut Vec<Vertex2D>,
@@ -705,7 +710,95 @@ fn read_triangles(
         .collect()
 }
 
+/// Certifies a connected fan whose outer rays are ordered within one open half-plane.
+///
+/// Its triangles occupy disjoint angular intervals around their common apex. Uncertain
+/// orientation signs or a wider angular range fall back to pairwise clipping. This examines
+/// the stored mesh positions, including f32 rounding and the odd-count color split.
+/// Called before clipping on finite f32 positions widened to f64: their differences and
+/// products do not underflow/overflow f64. The rounding margins conservatively cover the
+/// subtraction and product/sum steps; signs near cancellation are never certified.
+fn is_non_overlapping_fan(group: &[MeshTriangle]) -> bool {
+    let Some(first) = group.first() else {
+        return true;
+    };
+    let apex = first[0].position;
+    if !apex.x.is_finite() || !apex.y.is_finite() {
+        return false;
+    }
+    let mut previous_end = first[1].position;
+    let mut first_ray = None;
+    let mut last_ray: Option<Point> = None;
+    let mut last_point = None;
+    let mut winding = None;
+    for triangle in group {
+        if triangle[0].position != apex || triangle[1].position != previous_end {
+            return false;
+        }
+        for vertex in &triangle[1..] {
+            let point = vertex.position;
+            if point == apex || Some(point) == last_point {
+                continue;
+            }
+            let ray = point.subtract(apex);
+            if !ray.x.is_finite() || !ray.y.is_finite() {
+                return false;
+            }
+            if let Some(previous) = last_ray {
+                let positive = previous.x * ray.y;
+                let negative = previous.y * ray.x;
+                let determinant = positive - negative;
+                // Do not certify a sign near cancellation; retain the existing slow path.
+                let uncertainty = 16.0 * f64::EPSILON * (positive.abs() + negative.abs());
+                if !determinant.is_finite() || determinant.abs() <= uncertainty {
+                    return false;
+                }
+                let direction = determinant > 0.0;
+                if winding.is_some_and(|expected| expected != direction) {
+                    return false;
+                }
+                winding = Some(direction);
+            } else {
+                first_ray = Some(ray);
+            }
+            last_ray = Some(ray);
+            last_point = Some(point);
+        }
+        previous_end = triangle[2].position;
+    }
+    if winding.is_none() {
+        // Only the apex and at most one distinct outer point: every triangle is degenerate.
+        return true;
+    }
+    let (Some(first), Some(last)) = (first_ray, last_ray) else {
+        return false;
+    };
+    let axis = first.add(last);
+    for triangle in group {
+        for vertex in &triangle[1..] {
+            if vertex.position == apex {
+                continue;
+            }
+            let ray = vertex.position.subtract(apex);
+            let horizontal = axis.x * ray.x;
+            let vertical = axis.y * ray.y;
+            let projection = horizontal + vertical;
+            let uncertainty = 16.0 * f64::EPSILON * (horizontal.abs() + vertical.abs());
+            if !projection.is_finite() || projection <= uncertainty {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 fn normalize_group(group: &mut Vec<MeshTriangle>) -> bool {
+    if is_non_overlapping_fan(group) {
+        return false;
+    }
+    #[cfg(test)]
+    PAIRWISE_NORMALIZATIONS.with(|count| count.set(count.get() + 1));
+
     let source: Vec<MeshTriangle> = group.clone();
     let mut normalized: Vec<MeshTriangle> = Vec::new();
     let mut changed: bool = false;
@@ -1793,6 +1886,113 @@ mod tests {
                 .iter()
                 .all(|vertex| { vertex.position.x.is_finite() && vertex.position.y.is_finite() }));
         }
+    }
+
+    #[test]
+    fn ordered_round_fans_skip_pairwise_normalization() -> VMNLResult<()> {
+        for direction in [-1.0, 1.0] {
+            for segments in [1, 3, 4, 12, 4096] {
+                let mut vertices = Vec::new();
+                let mut indices = Vec::new();
+                append_join(
+                    &mut vertices,
+                    &mut indices,
+                    JoinFill::Round {
+                        center: point64(0.5, 0.0),
+                        inner: point64(-0.5, direction),
+                        outer_before: point64(0.5, -direction),
+                        outer_after: point64(1.5, 0.0),
+                        turn: direction * std::f64::consts::FRAC_PI_2,
+                    },
+                    Rgba::rgba(255, 0, 0, 128),
+                    Rgba::rgba(0, 255, 0, 128),
+                    segments,
+                )?;
+                let mut group = read_triangles(&vertices, &indices, 0..indices.len());
+                let original = group.clone();
+                PAIRWISE_NORMALIZATIONS.with(|count| count.set(0));
+                assert!(is_non_overlapping_fan(&group));
+                assert!(!normalize_group(&mut group));
+                assert!(group == original, "normalization changed a disjoint fan");
+                PAIRWISE_NORMALIZATIONS.with(|count| assert_eq!(count.get(), 0));
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn folded_or_wrapped_fans_keep_pairwise_overlap_cleanup() {
+        let apex = point64(0.0, 0.0);
+        let vertex = |position| ClipVertex {
+            position,
+            color: Rgba::rgba(255, 0, 0, 128),
+        };
+        let fan = |outer: &[Point]| -> Vec<MeshTriangle> {
+            outer
+                .windows(2)
+                .map(|edge| [vertex(apex), vertex(edge[0]), vertex(edge[1])])
+                .collect()
+        };
+        let mut folded = fan(&[point64(1.0, 0.0), point64(0.0, 1.0), point64(1.0, 1.0)]);
+        let mut wrapped = fan(&[
+            point64(1.0, 0.0),
+            point64(0.0, 1.0),
+            point64(-1.0, 0.0),
+            point64(0.0, -1.0),
+            point64(1.0, 0.0),
+            point64(0.0, 1.0),
+        ]);
+        for (group, expected_area) in [(&mut folded, 0.75), (&mut wrapped, 2.0)] {
+            assert!(!is_non_overlapping_fan(group));
+            PAIRWISE_NORMALIZATIONS.with(|count| count.set(0));
+            assert!(normalize_group(group));
+            let area: f64 = group.iter().map(super::triangle_area).sum();
+            assert!((area - expected_area).abs() < 1.0e-10);
+            PAIRWISE_NORMALIZATIONS.with(|count| assert_eq!(count.get(), 1));
+        }
+        // Degenerate edges must not conceal an angular reversal between nonzero rays.
+        let with_apex_gaps = fan(&[
+            point64(1.0, 0.0),
+            apex,
+            point64(1.0, 1.0),
+            point64(0.0, 1.0),
+            apex,
+            point64(1.0, 0.25),
+            point64(0.25, 1.0),
+        ]);
+        assert!(!is_non_overlapping_fan(&with_apex_gaps));
+        let uncertain = fan(&[point64(1.0, 1.0), point64(1.0, 1.0 + f64::EPSILON)]);
+        assert!(!is_non_overlapping_fan(&uncertain));
+    }
+
+    #[test]
+    fn short_round_join_cleanup_4096_preserves_area_and_colors() -> VMNLResult<()> {
+        let colors = [Rgba::rgba(255, 0, 0, 128), Rgba::rgba(0, 255, 0, 128)];
+        let mesh = tessellate_stroke(
+            &[point(0.0, 0.0), point(0.5, 0.0), point(0.5, 4.0)],
+            2.0,
+            StrokeStyle {
+                join: LineJoin::Round,
+                round_join_segments: 4096,
+                ..StrokeStyle::default()
+            },
+            StrokeColors::Segment(&colors),
+        )?;
+        // The bevel union has area 8.75. Replace its outer half-unit triangle with
+        // the 4096-triangle approximation of a quarter-circle of radius one.
+        let expected_area = 8.25 + 2048.0 * (std::f64::consts::FRAC_PI_2 / 4096.0).sin();
+        assert!((triangle_area(&mesh.vertices, &mesh.indices) - expected_area).abs() < 1.0e-4);
+        assert!(mesh
+            .vertices
+            .iter()
+            .all(|vertex| colors.contains(&vertex.color)));
+        assert!(mesh.vertices.iter().any(|vertex| vertex.color == colors[0]));
+        assert!(mesh.vertices.iter().any(|vertex| vertex.color == colors[1]));
+        assert!(mesh
+            .indices
+            .iter()
+            .all(|index| (*index as usize) < mesh.vertices.len()));
+        Ok(())
     }
 
     #[test]

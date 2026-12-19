@@ -1030,6 +1030,30 @@ helper twice. They count analyzed function bodies to check reuse of identical ca
 fixture checks that calls to the same helper with distinct image/sampler bindings are analyzed
 separately and that identical calls contribute a sampling use once.
 
+## Round-join CPU cleanup
+
+`short_round_join_cleanup_4096_preserves_area_and_colors` exercises the short path
+`(0, 0) -> (0.5, 0) -> (0.5, 4)`, width 2, with 4096 round-join subdivisions and two
+translucent segment colors. Its oracle is the clipped union area, independently derived
+from the bevel area and the sampled quarter-circle area. Separate tests verify zero
+pairwise-normalization calls for certified fans, both turn directions and odd/even counts,
+unchanged fan vertices/colors, and continued cleanup for folded or wrapped fans.
+
+Run the focused regression without a display:
+
+```bash
+cargo test -p vmnl_graphics --lib d2::shape::stroke::tests::short_round_join_cleanup_4096_preserves_area_and_colors -- --exact --nocapture
+```
+
+On 2026-12-19, the baseline `a1a5c32` plus this regression fixture hit a three-second
+timeout in all three process runs. With the local normalization-certificate patch, all
+three runs completed in approximately 33 ms. These are process-completion wall times,
+including libtest startup and excluding compilation, on an Intel Core i7-1260P, Linux
+x86_64/glibc 2.39, Rust 1.100.0, test profile with `opt-level = 3`. The workload and three-second
+limit were unchanged. The harness ran the current Cargo-reported library test executable
+with the exact test filter above in three fresh processes. This is local CPU evidence;
+it is not a frame-time, GPU-speed or general clipping-complexity guarantee.
+
 ## GPU Tests
 
 GPU tests are separated because they depend on the machine:
@@ -1046,6 +1070,8 @@ unchanged outline samples, both turn directions, and the maximum representable r
 The collinear-polyline fixture builds and submits a 22,000-point path with default and maximum
 round-join quality. CPU regressions check literal mesh counts for this path, mixed resolved
 join fills, and rejection when actual corner geometry exceeds backend count limits.
+The short-round-join fixture submits scaled versions of the CPU cleanup path in both turn
+directions, with 4096 subdivisions, translucent segment colors and both render modes.
 
 Compile without running them:
 

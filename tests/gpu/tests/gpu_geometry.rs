@@ -174,6 +174,35 @@ fn d2_d3_and_raw_builders_create_valid_gpu_resources() -> VMNLResult<()> {
 
 #[test]
 #[ignore = "Requires Vulkan + GLFW display."]
+fn short_round_join_high_quality_submits_after_overlap_cleanup() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let paths = [
+        [v2(80.0, 100.0), v2(105.0, 100.0), v2(105.0, 300.0)],
+        [v2(400.0, 340.0), v2(425.0, 340.0), v2(425.0, 140.0)],
+    ];
+    let shapes = paths.map(|path| {
+        Shape::polyline(path)
+            .width(100.0)
+            .join(LineJoin::Round)
+            .round_join_segments(4096)
+            .segment_colors([Rgba::rgba(255, 0, 0, 128), Rgba::rgba(0, 255, 0, 128)])
+            .build(&context)
+    });
+    let shapes = shapes.into_iter().collect::<VMNLResult<Vec<_>>>()?;
+    let mut window = Window::builder().size(640, 480).build(&context)?;
+    for mode in [RenderMode::PerObject, RenderMode::Batched] {
+        window
+            .render()
+            .mode(mode)
+            .draw2d([&shapes[0], &shapes[1]])
+            .submit()?;
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
 fn collinear_polylines_accept_maximum_round_join_quality() -> VMNLResult<()> {
     let _guard = gpu_test_guard();
     let context = Context::new()?;
