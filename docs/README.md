@@ -10,6 +10,7 @@ Local `README.md` files are only navigation aids for their directory. Public API
 - [Architecture](architecture.md): project direction, control model, domain scope, boundaries, and
   current workspace layout.
 - [Build](build.md): toolchain, system dependencies, shaderc/Vulkan discovery, Justfile usage.
+- [Benchmarks](benchmark/README.md): benchmark protocol, tooling, and qualification records.
 - [Coding Instructions](INSTRUCTIONS.md): project coding and documentation standards.
 - [Contributing](../CONTRIBUTING.md): contribution workflow and commit convention.
 - [Deployment](deployment.md): compatibility, milestones, distribution, manual releases, and
