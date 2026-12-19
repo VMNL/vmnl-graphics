@@ -558,6 +558,14 @@ mod tests {
     ) -> VMNLResult<()> {
         let pipeline = raw_blend_pipeline(window, case.fragment_shader, case.config)?;
         assert_eq!(
+            pipeline.requested_blend_mode(),
+            case.config.is_none().then_some(raw::BlendMode::Alpha)
+        );
+        assert_eq!(
+            pipeline.color_blend_overrides_value(),
+            ColorBlendOverrides::from_config(case.effective_config)
+        );
+        assert_eq!(
             pipeline.color_blend_config_value(),
             case.effective_config,
             "effective {} config",

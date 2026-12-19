@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use vmnl_gpu_tests::gpu_test_guard;
 use vmnl_graphics::{
+    common::{ColorBlendConfig, ColorBlendFactor, ColorBlendOperation, ColorBlendOverrides},
     raw, Context, DeviceConfig, DeviceFeature, VMNLError, VMNLErrorKind, VMNLResult, Window,
 };
 
@@ -125,6 +126,240 @@ fn two_uniform_pipeline(window: &Window) -> VMNLResult<raw::Pipeline<RawVertex>>
         .vertex_shader(raw::ShaderSource::Src(TWO_UNIFORM_VERT.into()))
         .fragment_shader(raw::ShaderSource::Src(UNIFORM_FRAG.into()))
         .build(window)
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn raw_pipeline_inspection_preserves_creation_choices_across_resize() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let mut window = Window::builder().size(640, 480).build(&context)?;
+    let other = Window::builder().size(640, 480).build(&context)?;
+    assert_eq!(window.render_target_info(), other.render_target_info());
+    let geometry = triangle(&context)?;
+    // PointList needs an explicit unit point size, without requesting LargePoints.
+    let source = std::fs::read_to_string(fixture("raw_path.vert"))
+        .map_err(|error| VMNLError::new(VMNLErrorKind::InvalidState(error.to_string())))?
+        .replace(
+            "out_color = color;",
+            "gl_PointSize = 1.0; out_color = color;",
+        );
+    let spec = raw::Pipeline::<RawVertex>::builder()
+        .vertex_shader(raw::ShaderSource::Src(source))
+        .fragment_shader(raw::ShaderSource::Path(fixture("raw_path.frag")));
+    let default = spec.clone().build(&window)?;
+    assert_eq!(
+        default.topology_value(),
+        raw::PrimitiveTopology::TriangleList
+    );
+    assert_eq!(default.cull_mode_value(), raw::CullMode::None);
+    assert_eq!(default.front_face_value(), raw::FrontFace::CounterClockwise);
+    assert_eq!(default.requested_blend_mode(), None);
+    assert_eq!(
+        default.color_blend_overrides_value(),
+        ColorBlendOverrides::default()
+    );
+    assert_eq!(
+        default.color_blend_config_value(),
+        ColorBlendConfig::opaque()
+    );
+
+    let blend = ColorBlendConfig::straight_alpha()
+        .with_color_blend(
+            ColorBlendFactor::ConstantColor,
+            ColorBlendFactor::OneMinusConstantColor,
+            ColorBlendOperation::ReverseSubtract,
+        )
+        .with_alpha_blend(
+            ColorBlendFactor::One,
+            ColorBlendFactor::Zero,
+            ColorBlendOperation::Max,
+        )
+        .with_blend_constants([0.25, 0.5, 0.75, 1.0]);
+    let mut pipelines = Vec::new();
+    for topology in [
+        raw::PrimitiveTopology::PointList,
+        raw::PrimitiveTopology::LineList,
+        raw::PrimitiveTopology::LineStrip,
+        raw::PrimitiveTopology::TriangleList,
+        raw::PrimitiveTopology::TriangleStrip,
+    ] {
+        let pipeline = spec
+            .clone()
+            .topology(topology)
+            .cull_mode(raw::CullMode::Back)
+            .front_face(raw::FrontFace::Clockwise)
+            .blend_mode(raw::BlendMode::Alpha)
+            .color_blend(blend)
+            .build(&window)?;
+        pipelines.push((pipeline, topology));
+    }
+    let initial_extent = window.get_framebuffer_size();
+    for resized in [false, true] {
+        if resized {
+            window.set_size(800, 600)?;
+        }
+        for (pipeline, topology) in &pipelines {
+            window
+                .render()
+                .draw_raw_2d(pipeline, [&geometry])
+                .submit()?;
+            assert_eq!(pipeline.topology_value(), *topology);
+            assert_eq!(pipeline.cull_mode_value(), raw::CullMode::Back);
+            assert_eq!(pipeline.front_face_value(), raw::FrontFace::Clockwise);
+            assert_eq!(pipeline.requested_blend_mode(), Some(raw::BlendMode::Alpha));
+            assert_eq!(
+                pipeline.color_blend_overrides_value(),
+                ColorBlendOverrides::from_config(blend)
+            );
+            assert_eq!(pipeline.color_blend_config_value(), blend);
+            assert_eq!(pipeline.depth_value(), raw::DepthState::Disabled);
+            assert_eq!(pipeline.polygon_mode_value(), raw::PolygonMode::Fill);
+            assert_eq!(pipeline.line_width_value(), 1.0);
+            assert_eq!(
+                pipeline.viewport_value(),
+                raw::ViewportPolicy::FullFramebuffer
+            );
+            assert_eq!(
+                pipeline.scissor_value(),
+                raw::ScissorPolicy::FullFramebuffer
+            );
+            assert_eq!(pipeline.render_target_info(), window.render_target_info());
+            pipeline.validate_target(&window)?;
+            assert_invalid_state(
+                pipeline.validate_target(&other),
+                "raw pipeline must target this window context and render pass",
+            )?;
+        }
+        if resized {
+            assert_ne!(window.get_framebuffer_size(), initial_extent);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn raw_pipeline_inspection_distinguishes_blend_requests_from_context_resolution() -> VMNLResult<()>
+{
+    let _guard = gpu_test_guard();
+    let inherited = ColorBlendConfig::premultiplied_alpha();
+    let context = Context::builder()
+        .raw_color_blend(ColorBlendOverrides::from_config(inherited))
+        .build()?;
+    let window = Window::new(&context)?;
+    let spec = raw::Pipeline::<RawVertex>::builder()
+        .vertex_shader(raw::ShaderSource::Path(fixture("raw_path.vert")))
+        .fragment_shader(raw::ShaderSource::Path(fixture("raw_path.frag")));
+    let opaque = ColorBlendConfig::opaque();
+    let straight = ColorBlendConfig::straight_alpha();
+    let legacy_alpha = straight.with_alpha_blend(
+        ColorBlendFactor::SourceAlpha,
+        ColorBlendFactor::OneMinusSourceAlpha,
+        ColorBlendOperation::Add,
+    );
+    let partial =
+        ColorBlendOverrides::default().with_color_operation(ColorBlendOperation::Subtract);
+    // Expected effective values are specified independently of the spec's preview/resolver.
+    let cases = [
+        (
+            spec.clone(),
+            None,
+            ColorBlendOverrides::default(),
+            inherited,
+        ),
+        (
+            spec.clone().blend_mode(raw::BlendMode::Opaque),
+            Some(raw::BlendMode::Opaque),
+            ColorBlendOverrides::from_config(opaque),
+            opaque,
+        ),
+        (
+            spec.clone().blend_mode(raw::BlendMode::Alpha),
+            Some(raw::BlendMode::Alpha),
+            ColorBlendOverrides::from_config(legacy_alpha),
+            legacy_alpha,
+        ),
+        (
+            spec.clone().color_blend(opaque),
+            None,
+            ColorBlendOverrides::from_config(opaque),
+            opaque,
+        ),
+        (
+            spec.clone().color_blend(straight),
+            None,
+            ColorBlendOverrides::from_config(straight),
+            straight,
+        ),
+        (
+            spec.clone().color_blend(inherited),
+            None,
+            ColorBlendOverrides::from_config(inherited),
+            inherited,
+        ),
+        (
+            spec.clone()
+                .blend_mode(raw::BlendMode::Alpha)
+                .color_blend(straight),
+            Some(raw::BlendMode::Alpha),
+            ColorBlendOverrides::from_config(straight),
+            straight,
+        ),
+        (
+            spec.clone()
+                .color_blend(straight)
+                .blend_mode(raw::BlendMode::Alpha),
+            Some(raw::BlendMode::Alpha),
+            ColorBlendOverrides::from_config(legacy_alpha),
+            legacy_alpha,
+        ),
+        (
+            spec.clone().color_blend_overrides(partial),
+            None,
+            partial,
+            inherited.with_color_blend(
+                ColorBlendFactor::One,
+                ColorBlendFactor::OneMinusSourceAlpha,
+                ColorBlendOperation::Subtract,
+            ),
+        ),
+        (
+            spec.clone()
+                .blend_mode(raw::BlendMode::Alpha)
+                .color_blend_overrides(partial),
+            Some(raw::BlendMode::Alpha),
+            partial,
+            inherited.with_color_blend(
+                ColorBlendFactor::One,
+                ColorBlendFactor::OneMinusSourceAlpha,
+                ColorBlendOperation::Subtract,
+            ),
+        ),
+        (
+            spec.color_blend_overrides(partial)
+                .blend_mode(raw::BlendMode::Opaque),
+            Some(raw::BlendMode::Opaque),
+            ColorBlendOverrides::from_config(opaque),
+            opaque,
+        ),
+    ];
+    for (spec, requested, local, effective) in cases {
+        let pipeline = spec.build(&window)?;
+        assert_eq!(pipeline.requested_blend_mode(), requested);
+        assert_eq!(pipeline.color_blend_overrides_value(), local);
+        assert_eq!(pipeline.color_blend_config_value(), effective);
+        assert_eq!(
+            pipeline.topology_value(),
+            raw::PrimitiveTopology::TriangleList
+        );
+        assert_eq!(pipeline.cull_mode_value(), raw::CullMode::None);
+        assert_eq!(
+            pipeline.front_face_value(),
+            raw::FrontFace::CounterClockwise
+        );
+    }
+    Ok(())
 }
 
 #[test]
@@ -771,6 +1006,12 @@ fn raw_pipeline_face_culling_modes_submit() -> VMNLResult<()> {
                 .cull_mode(cull_mode)
                 .front_face(front_face)
                 .build(&window)?;
+            assert_eq!(pipeline.cull_mode_value(), cull_mode);
+            assert_eq!(pipeline.front_face_value(), front_face);
+            assert_eq!(
+                pipeline.topology_value(),
+                raw::PrimitiveTopology::TriangleList
+            );
             window
                 .render()
                 .draw_raw_2d(&pipeline, [&geometry])
