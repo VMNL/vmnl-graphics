@@ -10,9 +10,9 @@ mod vertex;
 
 pub use render_item::{Drawable2D, RenderItem2D};
 pub use shape::{
-    Anchor, CornerRadii, IndexedShapeBuilder, LineBuilder, LineCap, LineJoin, PolygonBuilder,
-    PolylineBuilder, RectBuilder, Shape, TexturedShape, TexturedShapeBuilder, TexturedVertex2D,
-    TriangleBuilder,
+    Anchor, CornerRadii, IndexedShapeBuilder, LineBuilder, LineCap, LineJoin, MiterFallbackPolicy,
+    PolygonBuilder, PolylineBuilder, PolylineInfo, RectBuilder, Shape, TexturedShape,
+    TexturedShapeBuilder, TexturedVertex2D, TriangleBuilder,
 };
 pub use vector::Vector2f;
 pub use vertex::Vertex2D;

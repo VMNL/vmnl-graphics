@@ -6,7 +6,7 @@
 use vmnl_gpu_tests::gpu_test_guard;
 use vmnl_graphics::{
     common::{BufferMemoryPreference, Rgba},
-    d2::{Anchor, CornerRadii, LineCap, LineJoin, Shape, Vector2f, Vertex2D},
+    d2::{Anchor, CornerRadii, LineCap, LineJoin, MiterFallbackPolicy, Shape, Vector2f, Vertex2D},
     raw, Context, PresentMode, RenderMode, VMNLError, VMNLErrorKind, VMNLResult, Window,
 };
 
@@ -82,6 +82,45 @@ fn assert_invalid_state<T>(result: VMNLResult<T>, expected: &str) -> VMNLResult<
 
 #[test]
 #[ignore = "Requires Vulkan + GLFW display."]
+fn polyline_build_preserves_quality_and_fallback_snapshot() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let mut points = vec![v2(0.0, 0.0), v2(4.0, 0.0), v2(4.0, 4.0)];
+    let shape = Shape::polyline(points.clone())
+        .cap(LineCap::Round)
+        .round_cap_segments(4)?
+        .round_join_segments(8)
+        .join(LineJoin::Miter)
+        .miter_limit(1.0)
+        .miter_fallback_policy(MiterFallbackPolicy::Bevel)
+        .build(&context)?;
+    points.clear();
+    let info = shape.polyline_info().ok_or_else(|| {
+        VMNLError::new(VMNLErrorKind::InvalidState(
+            "missing polyline build report".to_string(),
+        ))
+    })?;
+    assert_eq!(info.cap(), LineCap::Round);
+    assert_eq!(info.join(), LineJoin::Miter);
+    assert_eq!(info.round_cap_segment_count(), 4);
+    assert_eq!(info.round_join_segment_count(), 8);
+    assert_eq!(info.miter_limit(), 1.0);
+    assert_eq!(info.miter_fallback_policy(), MiterFallbackPolicy::Bevel);
+    assert!(!info.is_closed());
+    assert_eq!(info.bevel_fallback_joins(), &[1]);
+    let rect = Shape::rect(1.0, 1.0).build(&context)?;
+    assert!(rect.polyline_info().is_none());
+    assert!(matches!(
+        Shape::polyline([v2(0.0, 0.0), v2(4.0, 0.0), v2(4.0, 4.0)])
+            .join(LineJoin::Miter).miter_limit(1.0)
+            .miter_fallback_policy(MiterFallbackPolicy::Reject).build(&context),
+        Err(error) if matches!(error.kind(), VMNLErrorKind::MiterFallbackRequired { point_index: 1 })
+    ));
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
 fn d2_d3_and_raw_builders_create_valid_gpu_resources() -> VMNLResult<()> {
     let _guard = gpu_test_guard();
     let context = Context::new()?;
@@ -135,6 +174,68 @@ fn d2_d3_and_raw_builders_create_valid_gpu_resources() -> VMNLResult<()> {
 
 #[test]
 #[ignore = "Requires Vulkan + GLFW display."]
+fn short_round_join_high_quality_submits_after_overlap_cleanup() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let paths = [
+        [v2(80.0, 100.0), v2(105.0, 100.0), v2(105.0, 300.0)],
+        [v2(400.0, 340.0), v2(425.0, 340.0), v2(425.0, 140.0)],
+    ];
+    let shapes = paths.map(|path| {
+        Shape::polyline(path)
+            .width(100.0)
+            .join(LineJoin::Round)
+            .round_join_segments(4096)
+            .segment_colors([Rgba::rgba(255, 0, 0, 128), Rgba::rgba(0, 255, 0, 128)])
+            .build(&context)
+    });
+    let shapes = shapes.into_iter().collect::<VMNLResult<Vec<_>>>()?;
+    let mut window = Window::builder().size(640, 480).build(&context)?;
+    for mode in [RenderMode::PerObject, RenderMode::Batched] {
+        window
+            .render()
+            .mode(mode)
+            .draw2d([&shapes[0], &shapes[1]])
+            .submit()?;
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn collinear_polylines_accept_maximum_round_join_quality() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let context = Context::new()?;
+    let build = |y, segments| {
+        Shape::polyline(
+            (0_u16..22_000)
+                .map(|index| v2(40.0 + f32::from(index) * 0.025, y))
+                .collect::<Vec<_>>(),
+        )
+        .width(8.0)
+        .join(LineJoin::Round)
+        .round_join_segments(segments)
+        .color(Rgba::CYAN)
+        .build(&context)
+    };
+    let default_quality = build(90.0, 12)?;
+    let maximum_quality = build(150.0, u16::MAX)?;
+    let info = maximum_quality.polyline_info().ok_or_else(|| {
+        VMNLError::new(VMNLErrorKind::InvalidState(
+            "missing polyline build report".into(),
+        ))
+    })?;
+    assert_eq!(info.round_join_segment_count(), u16::MAX);
+    let mut window = Window::builder().size(640, 260).build(&context)?;
+    window
+        .render()
+        .draw2d([&default_quality, &maximum_quality])
+        .submit()?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
 fn polylines_submit_opaque_and_translucent_shapes_in_both_render_modes() -> VMNLResult<()> {
     let _guard = gpu_test_guard();
     let context = Context::new()?;
@@ -148,19 +249,22 @@ fn polylines_submit_opaque_and_translucent_shapes_in_both_render_modes() -> VMNL
         .join(LineJoin::Miter)
         .color(Rgba::CYAN)
         .build(&context)?;
-    let translucent = Shape::polyline([v2(80.0, 260.0), v2(300.0, 320.0), v2(500.0, 240.0)])
-        .width(20.0)
-        .cap(LineCap::Round)
-        .join(LineJoin::Round)
-        .segment_colors([Rgba::rgba(255, 0, 0, 128), Rgba::rgba(0, 255, 255, 128)])
-        .build(&context)?;
+    for segments in [1, 3, 4, 5, 12] {
+        let translucent = Shape::polyline([v2(80.0, 260.0), v2(300.0, 320.0), v2(500.0, 240.0)])
+            .width(20.0)
+            .cap(LineCap::Round)
+            .join(LineJoin::Round)
+            .round_join_segments(segments)
+            .segment_colors([Rgba::rgba(255, 0, 0, 128), Rgba::rgba(0, 255, 255, 128)])
+            .build(&context)?;
 
-    for mode in [RenderMode::PerObject, RenderMode::Batched] {
-        window
-            .render()
-            .mode(mode)
-            .draw2d([&opaque, &translucent])
-            .submit()?;
+        for mode in [RenderMode::PerObject, RenderMode::Batched] {
+            window
+                .render()
+                .mode(mode)
+                .draw2d([&opaque, &translucent])
+                .submit()?;
+        }
     }
     Ok(())
 }

@@ -1,5 +1,8 @@
 # 2D shapes
 
+Stroke policy and inspection: [MiterFallbackPolicy](miter_fallback_policy.md),
+[PolylineInfo](polyline_info.md).
+
 | Item | Role |
 |---|---|
 | [`Shape`](shape.md) | GPU-backed drawable and builder entry points |

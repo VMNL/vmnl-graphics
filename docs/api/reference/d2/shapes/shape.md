@@ -1,5 +1,9 @@
 # `Shape`
 
+Built polylines expose immutable requested settings and actual miter fallback through
+`polyline_info() -> Option<&PolylineInfo>`; other builders return `None`.
+See [PolylineInfo](polyline_info.md) for input-point index ownership and inspection costs.
+
 ## Public path and maturity
 
 Import path: `vmnl_graphics::d2::Shape`. Status: 0.1.0, operational GPU resource.

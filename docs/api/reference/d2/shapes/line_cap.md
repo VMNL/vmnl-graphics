@@ -30,13 +30,16 @@ Plain copied configuration.
 
 ## Errors, panics, and failure conditions
 
-None directly.
+None directly. The consuming builders' `round_cap_segments` setters return `VMNLResult<Self>` and reject
+counts below 2 immediately, even when round caps are inactive. Valid stored counts affect
+geometry only for active round caps.
 
 ## Allocation, transfers, synchronization, and GPU cost
 
 Round caps create additional vertices/indices; exact cost is unspecified.
-Circle-family round caps use 32 subdivisions per endpoint, adding 68 vertices and 192 indices
-in total, independently of the sector's segment count. Square caps reuse its endpoint vertices.
+Circle-family round caps default to 32 subdivisions per endpoint, adding 68 vertices and 192 indices
+in total by default. `round_cap_segments` overrides that count independently of body segments.
+Line/polyline caps default to 12; each builder exposes its stored request through `round_cap_segment_count`. Square caps reuse its endpoint vertices.
 
 ## Platform, Vulkan, and display constraints
 

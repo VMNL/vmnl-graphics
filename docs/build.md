@@ -154,8 +154,12 @@ format 57 while stable VMNL compilation remains on Rust 1.95.
 
 `just docs-api-check` does not change tracked files, but may populate `target/api-tools`.
 Snippet libraries are staged under `target/api-book-libs` with only the current
-`libvmnl_graphics.rlib`. This staging operation replaces its own symlinks and preserves Cargo's
-artifacts under `target/debug`, including older builds.
+`libvmnl_graphics.rlib` and the library/procedural-macro artifacts from the current dependency
+graph. The check saves Cargo's JSON artifact report as `target/api-book-artifacts.json`;
+staging uses those paths instead of assuming a `target/debug/deps` layout. It supports both
+that layout and per-package build directories, excludes stale builds, and rejects conflicting
+artifact names before replacing links. This operation replaces only its own symlinks and
+preserves Cargo's artifacts, including older builds.
 `just docs-api-update` rewrites only
 `public_api_snapshot.md`, `public_symbol_index.md`, `method_index.md`,
 `glfw_platform_inventory.md`, and `platform_compatibility.md`; review their diff.

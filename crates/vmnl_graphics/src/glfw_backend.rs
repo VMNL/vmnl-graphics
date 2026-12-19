@@ -12,6 +12,42 @@ use std::{ffi::CStr, ptr::NonNull, slice};
 
 pub(crate) struct NativeCursor(NonNull<glfw::ffi::GLFWcursor>);
 
+/// Keeps libdecor's Wayland message metadata mapped until GLFW disconnects the display.
+#[cfg(target_os = "linux")]
+pub(crate) struct LibdecorGuard(NonNull<libc::c_void>);
+
+#[cfg(target_os = "linux")]
+impl LibdecorGuard {
+    /// Retains only the optional module already selected and loaded by GLFW.
+    pub(crate) fn retain(glfw: &glfw::Glfw) -> Option<Self> {
+        if glfw.get_platform() != glfw::Platform::Wayland {
+            return None;
+        }
+
+        // GLFW 3.4 unloads libdecor before wl_display_disconnect releases queued closures.
+        // Their wl_message pointers can still refer to libdecor's static metadata (#2744).
+        // SAFETY: The static name is NUL-terminated. RTLD_NOLOAD prevents loading a new module
+        // or running constructors; a successful call acquires one owned loader reference.
+        let handle = unsafe {
+            libc::dlopen(
+                c"libdecor-0.so.0".as_ptr(),
+                libc::RTLD_LAZY | libc::RTLD_NOLOAD,
+            )
+        };
+        NonNull::new(handle).map(Self)
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for LibdecorGuard {
+    fn drop(&mut self) {
+        // SAFETY: This is the successful dlopen reference owned exclusively by this guard.
+        // GlfwRuntime declares this guard after its GLFW token, so its display is disconnected
+        // before the reference is released. No function or data pointer escapes this guard.
+        unsafe { libc::dlclose(self.0.as_ptr()) };
+    }
+}
+
 /// Initializes GLFW and installs the runtime's native error callback.
 pub(crate) fn init(
     callback: impl FnMut(glfw::Error, String) + 'static,

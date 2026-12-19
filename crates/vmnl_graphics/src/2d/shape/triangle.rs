@@ -276,6 +276,7 @@ impl TriangleBuilder {
             vertex3.color.r, vertex3.color.g, vertex3.color.b, vertex3.color.a
         );
         Ok(Shape {
+            polyline_info: None,
             kind: RawVertices,
             blend_mode: Shape::blend_mode_from_vertices(&vertices),
             geometry: GpuGeometry {
