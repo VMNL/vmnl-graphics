@@ -1,5 +1,10 @@
 # Benchmark protocol
 
+Campaign records follow [`VMNL Benchmark Report v1`](../docs/benchmark/standard.md). Its report
+format version is separate from each scenario version (such as `rect-grid-v1`) and the versions of
+the software being measured. The current runner's `schema_version` is a data-schema version, not
+the report-format version.
+
 This protocol tracks [issue #125](https://github.com/VMNL/vmnl-graphics/issues/125). Version 1
 targets Linux x86-64 and compares VMNL Graphics 0.1.0, raylib 6.2, SFML 3.1.0 and SDL 3.4.20.
 raylib and SFML use OpenGL; SDL must report its Vulkan renderer. Source revisions, commands,

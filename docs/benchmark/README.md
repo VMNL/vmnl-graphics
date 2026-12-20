@@ -1,9 +1,10 @@
 # VMNL Graphics benchmarks
 
-This directory records qualification attempts and measured campaign results. The protocol,
-deterministic image/statistics helpers, native clients, and process runner are under
-[`benchmarks/`](../../benchmarks/README.md). Implemented tooling does not itself qualify a run;
-the campaign record identifies which hardware and image/profiling evidence was actually collected.
+[`standard.md`](standard.md) defines VMNL Benchmark Report v1. Use the
+[`report-template.md`](report-template.md) for new campaign records. This directory contains
+qualification attempts and measured results. The protocol, image/statistics helpers, native
+clients, and runner are under [`benchmarks/`](../../benchmarks/README.md). Tool output does not
+itself qualify a run; each record identifies the evidence collected and the evidence still missing.
 
 ## Linux 0.1.0 qualification
 
