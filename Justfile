@@ -135,7 +135,7 @@ _test-report suite:
             suite_name='GPU'
             suite_scope='Vulkan + GLFW display required'
             suite_kind='tests'
-            test_command=(cargo "${color_args[@]}" test -p vmnl_graphics -p vmnl-gpu-tests -- --ignored --skip vmnl_public_native_keyboard_and_mouse_events_update_input --skip vmnl_public_native_focus_preparation --skip public_windows_observe_virtual_joystick --skip public_windows_observe_physical_joystick)
+            test_command=(python3 tools/gpu_test.py "${color_args[@]}")
             ;;
         gpu-compile)
             suite_name='GPU'
@@ -484,7 +484,7 @@ _docs-api-check:
     [[ $(cargo public-api --version) == *'0.52.0'* ]]
     [[ $(lychee --version) == *'0.24.2'* ]]
     rustc +nightly-2026-03-12 --version >/dev/null
-    cargo build -p vmnl_graphics
+    cargo build -p vmnl_graphics --message-format=json > target/api-book-artifacts.json
     python3 -m unittest discover -s tools/tests
     api_lib_dir="$PWD/target/api-book-libs"
     python3 tools/api_book_libraries.py

@@ -23,7 +23,7 @@ use crate::{
 pub use indexed::IndexedShapeBuilder;
 pub use line::{LineBuilder, LineCap};
 pub use polygon::PolygonBuilder;
-pub use polyline::{LineJoin, PolylineBuilder};
+pub use polyline::{LineJoin, MiterFallbackPolicy, PolylineBuilder, PolylineInfo};
 pub use rect::{Anchor, CornerRadii, RectBuilder};
 pub(crate) use textured::{GpuTexturedVertex2D, TexturedDraw};
 pub use textured::{TexturedShape, TexturedShapeBuilder, TexturedVertex2D};
@@ -87,6 +87,8 @@ fn arc_sample(
 
 /// Shape resource container holding vertex/index buffers and counts.
 pub struct Shape {
+    /// Immutable build report for a polyline, absent for other shape kinds.
+    pub(crate) polyline_info: Option<PolylineInfo>,
     /// Type of graphics data.
     pub(crate) kind: ShapeKind,
     /// Color blending policy selected from the CPU-side vertex alpha values.
@@ -122,6 +124,32 @@ impl Drawable2D for Shape {
 impl GraphicsResourceFactory for Shape {}
 
 impl Shape {
+    /// Returns the requested settings and resolved miter fallback of a built polyline.
+    ///
+    /// Returns `None` for shapes created by other builders. The borrowed report belongs to
+    /// this immutable GPU-resource snapshot; reading it performs no allocation or GPU work.
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// use vmnl_graphics::{Context, VMNLResult, d2::{Shape, Vector2f, LineJoin}};
+    /// # fn main() -> VMNLResult<()> {
+    /// let context = Context::new()?;
+    /// let shape = Shape::polyline([
+    ///     Vector2f { x: 0.0, y: 0.0 },
+    ///     Vector2f { x: 4.0, y: 0.0 },
+    ///     Vector2f { x: 4.0, y: 4.0 },
+    /// ]).join(LineJoin::Miter).miter_limit(1.0).build(&context)?;
+    /// if let Some(info) = shape.polyline_info() {
+    ///     assert_eq!(info.bevel_fallback_joins(), &[1]);
+    /// }
+    /// # Ok(()) }
+    /// ```
+    #[must_use]
+    pub const fn polyline_info(&self) -> Option<&PolylineInfo> {
+        self.polyline_info.as_ref()
+    }
+
     /// Creates a circle builder with a required radius.
     ///
     /// The circle center defaults to `(0, 0)` and its color defaults to white.

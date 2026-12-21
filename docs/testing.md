@@ -1030,6 +1030,30 @@ helper twice. They count analyzed function bodies to check reuse of identical ca
 fixture checks that calls to the same helper with distinct image/sampler bindings are analyzed
 separately and that identical calls contribute a sampling use once.
 
+## Round-join CPU cleanup
+
+`short_round_join_cleanup_4096_preserves_area_and_colors` exercises the short path
+`(0, 0) -> (0.5, 0) -> (0.5, 4)`, width 2, with 4096 round-join subdivisions and two
+translucent segment colors. Its oracle is the clipped union area, independently derived
+from the bevel area and the sampled quarter-circle area. Separate tests verify zero
+pairwise-normalization calls for certified fans, both turn directions and odd/even counts,
+unchanged fan vertices/colors, and continued cleanup for folded or wrapped fans.
+
+Run the focused regression without a display:
+
+```bash
+cargo test -p vmnl_graphics --lib d2::shape::stroke::tests::short_round_join_cleanup_4096_preserves_area_and_colors -- --exact --nocapture
+```
+
+On 2026-12-19, the baseline `a1a5c32` plus this regression fixture hit a three-second
+timeout in all three process runs. With the local normalization-certificate patch, all
+three runs completed in approximately 33 ms. These are process-completion wall times,
+including libtest startup and excluding compilation, on an Intel Core i7-1260P, Linux
+x86_64/glibc 2.39, Rust 1.100.0, test profile with `opt-level = 3`. The workload and three-second
+limit were unchanged. The harness ran the current Cargo-reported library test executable
+with the exact test filter above in three fresh processes. This is local CPU evidence;
+it is not a frame-time, GPU-speed or general clipping-complexity guarantee.
+
 ## GPU Tests
 
 GPU tests are separated because they depend on the machine:
@@ -1038,6 +1062,16 @@ GPU tests are separated because they depend on the machine:
 - GPU driver.
 - Display server.
 - GLFW window creation.
+
+The polyline submission fixture in `tests/gpu/tests/gpu_geometry.rs` exercises round joins
+with 1, 3, 4, 5 and 12 arc subdivisions, translucent adjacent segment colors, and both render
+modes. CPU tests independently check the odd-count chord midpoint, equal color coverage,
+unchanged outline samples, both turn directions, and the maximum representable request.
+The collinear-polyline fixture builds and submits a 22,000-point path with default and maximum
+round-join quality. CPU regressions check literal mesh counts for this path, mixed resolved
+join fills, and rejection when actual corner geometry exceeds backend count limits.
+The short-round-join fixture submits scaled versions of the CPU cleanup path in both turn
+directions, with 4096 subdivisions, translucent segment colors and both render modes.
 
 Compile without running them:
 
@@ -1051,6 +1085,32 @@ Run them explicitly:
 just test-gpu
 ```
 
+The runner discovers the current test executables through Cargo's JSON output and runs each
+eligible ignored test in a fresh process, sequentially. This separates native GLFW/GTK/libdecor
+initialization between independent cases; a mutex alone does not reset process-global GUI state.
+It does not change rendering or backend selection, and initialization/reinitialization within a
+single case remains part of that case's responsibility. Tests from both `vmnl_graphics` and
+`vmnl-gpu-tests` remain included. The dedicated native keyboard/mouse, focus-preparation, virtual
+joystick, and physical joystick scenarios remain excluded and use their explicit workflows.
+
+Each test and discovery process has a 120-second timeout. Set `VMNL_GPU_TEST_TIMEOUT` to positive
+finite seconds to override it, for example `VMNL_GPU_TEST_TIMEOUT=300 just test-gpu`, or invoke
+`python3 tools/gpu_test.py --timeout 300`. A crash, timeout, failed assertion, empty overall
+selection, or selected case reporting zero executions fails the command. The runner continues after
+individual case failures and reports each case once in the normal summary. On timeout or interruption it terminates the owned
+process group on POSIX, or the owned process tree through `taskkill` on Windows. Temporary case
+output is printed and removed automatically. Compilation remains `just test-gpu-compile` and does
+not initialize a native backend.
+
+`raw_pipeline_face_culling_modes_submit` also covers shutdown after unpolled presentations,
+including dropping the `Context` before its final `Window`. On Linux/Wayland, GLFW 3.4.0 can unload
+libdecor before `wl_display_disconnect` releases queued messages that reference its metadata
+([upstream defect](https://github.com/glfw/glfw/issues/2744)). The private GLFW runtime retains an
+already-loaded `libdecor-0.so.0` reference until GLFW termination completes, then releases it.
+`RTLD_NOLOAD` keeps libdecor optional and preserves GLFW's library/backend selection. This requires
+neither final event polling nor a leaked library reference. Linux uses the existing `libc`
+dependency version for the loader calls; other platforms do not use this guard. This addresses
+module lifetime during shutdown, separately from repeated GTK initialization across test cases.
 The swapchain tests in `crates/vmnl_graphics/src/window/inner/swapchain.rs` reject an unavailable
 exact pair on a real surface and verify that an existing window still renders. The recreation
 tests inject a changed format report, a zero framebuffer extent, and the Vulkan surface-loss

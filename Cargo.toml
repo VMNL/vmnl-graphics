@@ -55,6 +55,7 @@ members = [
     "examples/window/surface_color",
     "examples/window/timer",
     "examples/window/wait_events",
+    "examples/d2/polyline_join_capacity",
     "tests/api",
     "tests/gpu",
     "tests/gpu/input_client",

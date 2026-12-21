@@ -14,8 +14,9 @@ builder. Ellipse strokes follow the ellipse normal rather than subtracting a sec
 
 ## Public API
 
-All setters consume and return the builder. Its fields and constructor are private; it has no
-public `Default`, `Clone`, or `Copy` implementation.
+Setters consume the builder. `round_cap_segments` returns `VMNLResult<Self>`; other setters
+return the builder directly. Its fields and constructor are private; it has no public `Default`,
+`Clone`, or `Copy` implementation.
 
 | Method | Effect |
 | --- | --- |
@@ -30,6 +31,8 @@ public `Default`, `Clone`, or `Copy` implementation.
 | `width(w)` | Set both offsets to `w / 2`; preserve filling |
 | `sector(start, sweep)` | Set the signed angular interval; preserve fill mode |
 | `cap(LineCap)` | Select sector endpoint geometry |
+| `round_cap_segments(u16)` | Return `VMNLResult<Self>`; immediately reject counts below 2, otherwise store the exact cap subdivision count |
+| `round_cap_segment_count()` | Inspect the stored round-cap subdivision count |
 | `segments(u16)` | Set subdivisions across the complete circle or requested sweep |
 | `color(C: Into<Rgba>)` | Set one color for every generated vertex |
 | `buffer_memory_preference(preference)` | Set the vertex/index buffer placement preference |
@@ -74,8 +77,8 @@ Without a sector, geometry covers a full turn and cannot have caps. An explicit 
 `360` or `-360` sweep still requires a cap and receives cap geometry when unfilled. Cap selection
 is mandatory when unfilled and has no geometric effect when filled. `Butt` leaves the endpoints unchanged;
 `Square` extends each endpoint tangentially by `(inner + outer) / 2`; `Round` adds a semicircle of
-that radius at each end, with its center shifted for asymmetric offsets. Round caps use 32 fixed
-subdivisions each, independently of `segments`.
+that radius at each end, with its center shifted for asymmetric offsets. Round caps default to 32
+subdivisions each; `round_cap_segments` overrides that count independently of `segments`.
 
 ## Units, coordinates, and valid ranges
 
@@ -160,3 +163,27 @@ Full visual program: [`d2_circle`](../../../../../examples/d2/circle/src/main.rs
 Related: [`Shape`](shape.md), [`LineCap`](line_cap.md),
 [`BufferMemoryPreference`](../../common/buffer_memory_preference.md), and the
 [draw-2D workflow](../../../workflows/draw_2d.md).
+
+## Independent round-cap quality
+
+`round_cap_segments(count)` selects an exact count per sector cap, defaulting to 32.
+`round_cap_segment_count()` and `segment_count()` read the stored cap and body requests
+without native initialization. Setting either count leaves the other unchanged, including
+when setter order is reversed. `round_cap_segments(count)` returns `VMNLResult<Self>` and immediately returns `InvalidState`
+for 0 or 1, even for filled shapes, shapes without a sector, or inactive round caps. Valid
+counts are in `2..=65535`; they affect geometry only for unfilled sectors using `LineCap::Round`. Filled geometry, cap style, widths, and colors are preserved.
+
+The setter consumes the builder and returns `Ok(builder)` for a valid count, or a
+`VMNLError` with `VMNLErrorKind::InvalidState` for 0 or 1. It never clamps the count
+or returns the consumed builder on error. Use `.round_cap_segments(count)?` to
+propagate the error, or match the `Result` to handle it. This setter generates no
+geometry and performs no native initialization, GPU allocation or upload.
+
+Existing builder chains must now handle the setter's result before calling the next
+method: replace `.round_cap_segments(count).segments(body)` with
+`.round_cap_segments(count)?.segments(body)` inside a function returning `VMNLResult`.
+
+An outline with body count `b` and round-cap count `c` has `2 * (b + 1) + 2 * (c + 2)`
+vertices and `6 * b + 6 * c` indices. Count arithmetic and backend representability are
+checked before CPU geometry reservation, and final finite-position/topology preflight
+still occurs before either GPU buffer is allocated. Exact quality is never reduced to fit.
