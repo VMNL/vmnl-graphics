@@ -50,7 +50,8 @@ jobs:
           sudo apt-get install -y \
             libshaderc-dev pkg-config cmake git python3 ninja-build build-essential \
             libvulkan-dev vulkan-tools wayland-protocols \
-            libwayland-dev libxkbcommon-dev libfreetype6-dev xorg-dev
+            libwayland-dev libxkbcommon-dev xorg-dev \
+            libfreetype6-dev libharfbuzz-dev libopengl-dev libudev-dev
       - name: Check Rustdoc comments
         run: python3 tools/check_comments.py
       - name: Check example catalogue
