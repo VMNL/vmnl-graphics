@@ -608,6 +608,16 @@ std::thread_local! {
     static PAIRWISE_NORMALIZATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+fn rebuilt_geometry_count(triangle_count: usize) -> VMNLResult<usize> {
+    let vertex_count: usize = triangle_count
+        .checked_mul(3)
+        .ok_or_else(|| invalid_state("stroke vertex count out of bounds"))?;
+    if u32::try_from(vertex_count).is_err() {
+        return Err(invalid_state("stroke vertex or index count out of bounds"));
+    }
+    Ok(vertex_count)
+}
+
 fn remove_adjacent_overdraw(
     vertices: &mut Vec<Vertex2D>,
     indices: &mut Vec<u32>,
@@ -676,6 +686,19 @@ fn remove_adjacent_overdraw(
     if !changed {
         return Ok(());
     }
+
+    let mut triangle_count: usize = caps.len();
+    for group in &segments {
+        triangle_count = triangle_count
+            .checked_add(group.len())
+            .ok_or_else(|| invalid_state("stroke triangle count out of bounds"))?;
+    }
+    for group in &joins {
+        triangle_count = triangle_count
+            .checked_add(group.len())
+            .ok_or_else(|| invalid_state("stroke triangle count out of bounds"))?;
+    }
+    rebuilt_geometry_count(triangle_count)?;
 
     vertices.clear();
     indices.clear();
@@ -1743,6 +1766,41 @@ mod tests {
     }
 
     #[test]
+    fn rebuilt_geometry_count_accepts_empty_and_small_meshes() -> VMNLResult<()> {
+        assert_eq!(rebuilt_geometry_count(0)?, 0);
+        assert_eq!(rebuilt_geometry_count(1)?, 3);
+        assert_eq!(rebuilt_geometry_count(2)?, 6);
+        Ok(())
+    }
+
+    #[test]
+    fn rebuilt_geometry_count_checks_backend_boundary() -> VMNLResult<()> {
+        // u32::MAX is divisible by three: the last complete triangle fits exactly.
+        let maximum_triangles: usize = u32::MAX as usize / 3;
+        assert_eq!(
+            rebuilt_geometry_count(maximum_triangles)?,
+            u32::MAX as usize
+        );
+        assert!(matches!(
+            rebuilt_geometry_count(maximum_triangles + 1),
+            Err(error) if matches!(error.kind(), VMNLErrorKind::InvalidState(_))
+        ));
+        Ok(())
+    }
+
+    #[test]
+    fn rebuilt_geometry_count_rejects_multiplication_overflow() {
+        assert!(matches!(
+            rebuilt_geometry_count(usize::MAX),
+            Err(error) if matches!(
+                error.kind(),
+                VMNLErrorKind::InvalidState(message)
+                    if message == "stroke vertex count out of bounds"
+            )
+        ));
+    }
+
+    #[test]
     fn geometry_capacity_sums_resolved_fills_and_round_caps() -> VMNLResult<()> {
         let origin = point64(0.0, 0.0);
         let joints = [
@@ -1992,6 +2050,32 @@ mod tests {
             .indices
             .iter()
             .all(|index| (*index as usize) < mesh.vertices.len()));
+        Ok(())
+    }
+
+    #[test]
+    fn short_round_join_clipping_can_exceed_initial_index_budget() -> VMNLResult<()> {
+        let mesh = tessellate_stroke(
+            &[point(0.0, 0.0), point(0.5, 0.0), point(0.5, 4.0)],
+            2.0,
+            StrokeStyle {
+                join: LineJoin::Round,
+                round_join_segments: 1024,
+                ..StrokeStyle::default()
+            },
+            StrokeColors::Uniform(Rgba::WHITE),
+        )?;
+        // Two quads and 1024 fan triangles initially need 12 + 3072 indices.
+        // Clipping subdivides triangles, so the rebuilt mesh exceeds that budget.
+        assert!(mesh.indices.len() > 3084);
+        assert_eq!(mesh.vertices.len(), mesh.indices.len());
+        assert_eq!(mesh.indices.len() % 3, 0);
+        assert!(mesh
+            .indices
+            .iter()
+            .all(|index| (*index as usize) < mesh.vertices.len()));
+        let expected_area = 8.25 + 512.0 * (std::f64::consts::FRAC_PI_2 / 1024.0).sin();
+        assert!((triangle_area(&mesh.vertices, &mesh.indices) - expected_area).abs() < 1.0e-4);
         Ok(())
     }
 
