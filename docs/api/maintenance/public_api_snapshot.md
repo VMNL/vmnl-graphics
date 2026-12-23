@@ -1878,6 +1878,48 @@ impl core::marker::Unpin for vmnl_graphics::time::Timer
 impl core::marker::UnsafeUnpin for vmnl_graphics::time::Timer
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::time::Timer
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::time::Timer
+pub enum vmnl_graphics::CompositeAlphaMode
+pub vmnl_graphics::CompositeAlphaMode::Inherit
+pub vmnl_graphics::CompositeAlphaMode::Opaque
+pub vmnl_graphics::CompositeAlphaMode::PostMultiplied
+pub vmnl_graphics::CompositeAlphaMode::PreMultiplied
+impl core::clone::Clone for vmnl_graphics::CompositeAlphaMode
+pub fn vmnl_graphics::CompositeAlphaMode::clone(&self) -> vmnl_graphics::CompositeAlphaMode
+impl core::cmp::Eq for vmnl_graphics::CompositeAlphaMode
+impl core::cmp::PartialEq for vmnl_graphics::CompositeAlphaMode
+pub fn vmnl_graphics::CompositeAlphaMode::eq(&self, &vmnl_graphics::CompositeAlphaMode) -> bool
+impl core::fmt::Debug for vmnl_graphics::CompositeAlphaMode
+pub fn vmnl_graphics::CompositeAlphaMode::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::CompositeAlphaMode
+impl core::marker::StructuralPartialEq for vmnl_graphics::CompositeAlphaMode
+impl core::marker::Freeze for vmnl_graphics::CompositeAlphaMode
+impl core::marker::Send for vmnl_graphics::CompositeAlphaMode
+impl core::marker::Sync for vmnl_graphics::CompositeAlphaMode
+impl core::marker::Unpin for vmnl_graphics::CompositeAlphaMode
+impl core::marker::UnsafeUnpin for vmnl_graphics::CompositeAlphaMode
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::CompositeAlphaMode
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::CompositeAlphaMode
+pub enum vmnl_graphics::CompositeAlphaPolicy
+pub vmnl_graphics::CompositeAlphaPolicy::Exact(vmnl_graphics::CompositeAlphaMode)
+pub vmnl_graphics::CompositeAlphaPolicy::LegacyAuto
+impl core::clone::Clone for vmnl_graphics::CompositeAlphaPolicy
+pub fn vmnl_graphics::CompositeAlphaPolicy::clone(&self) -> vmnl_graphics::CompositeAlphaPolicy
+impl core::cmp::Eq for vmnl_graphics::CompositeAlphaPolicy
+impl core::cmp::PartialEq for vmnl_graphics::CompositeAlphaPolicy
+pub fn vmnl_graphics::CompositeAlphaPolicy::eq(&self, &vmnl_graphics::CompositeAlphaPolicy) -> bool
+impl core::default::Default for vmnl_graphics::CompositeAlphaPolicy
+pub fn vmnl_graphics::CompositeAlphaPolicy::default() -> vmnl_graphics::CompositeAlphaPolicy
+impl core::fmt::Debug for vmnl_graphics::CompositeAlphaPolicy
+pub fn vmnl_graphics::CompositeAlphaPolicy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::CompositeAlphaPolicy
+impl core::marker::StructuralPartialEq for vmnl_graphics::CompositeAlphaPolicy
+impl core::marker::Freeze for vmnl_graphics::CompositeAlphaPolicy
+impl core::marker::Send for vmnl_graphics::CompositeAlphaPolicy
+impl core::marker::Sync for vmnl_graphics::CompositeAlphaPolicy
+impl core::marker::Unpin for vmnl_graphics::CompositeAlphaPolicy
+impl core::marker::UnsafeUnpin for vmnl_graphics::CompositeAlphaPolicy
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::CompositeAlphaPolicy
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::CompositeAlphaPolicy
 pub enum vmnl_graphics::CursorMode
 pub vmnl_graphics::CursorMode::Captured
 pub vmnl_graphics::CursorMode::Disabled
@@ -2345,6 +2387,28 @@ impl core::marker::Unpin for vmnl_graphics::PresentMode
 impl core::marker::UnsafeUnpin for vmnl_graphics::PresentMode
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::PresentMode
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::PresentMode
+pub enum vmnl_graphics::PresentModeRequest
+pub vmnl_graphics::PresentModeRequest::Auto
+pub vmnl_graphics::PresentModeRequest::Preferred(vmnl_graphics::PresentMode)
+pub vmnl_graphics::PresentModeRequest::Strict(vmnl_graphics::PresentMode)
+impl core::clone::Clone for vmnl_graphics::PresentModeRequest
+pub fn vmnl_graphics::PresentModeRequest::clone(&self) -> vmnl_graphics::PresentModeRequest
+impl core::cmp::Eq for vmnl_graphics::PresentModeRequest
+impl core::cmp::PartialEq for vmnl_graphics::PresentModeRequest
+pub fn vmnl_graphics::PresentModeRequest::eq(&self, &vmnl_graphics::PresentModeRequest) -> bool
+impl core::default::Default for vmnl_graphics::PresentModeRequest
+pub fn vmnl_graphics::PresentModeRequest::default() -> vmnl_graphics::PresentModeRequest
+impl core::fmt::Debug for vmnl_graphics::PresentModeRequest
+pub fn vmnl_graphics::PresentModeRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::PresentModeRequest
+impl core::marker::StructuralPartialEq for vmnl_graphics::PresentModeRequest
+impl core::marker::Freeze for vmnl_graphics::PresentModeRequest
+impl core::marker::Send for vmnl_graphics::PresentModeRequest
+impl core::marker::Sync for vmnl_graphics::PresentModeRequest
+impl core::marker::Unpin for vmnl_graphics::PresentModeRequest
+impl core::marker::UnsafeUnpin for vmnl_graphics::PresentModeRequest
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::PresentModeRequest
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::PresentModeRequest
 pub enum vmnl_graphics::RenderMode
 pub vmnl_graphics::RenderMode::Batched
 pub vmnl_graphics::RenderMode::PerObject
@@ -2485,7 +2549,31 @@ impl core::marker::Unpin for vmnl_graphics::SurfaceColorSelection
 impl core::marker::UnsafeUnpin for vmnl_graphics::SurfaceColorSelection
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SurfaceColorSelection
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SurfaceColorSelection
+pub enum vmnl_graphics::SwapchainImageCount
+pub vmnl_graphics::SwapchainImageCount::Exact(u32)
+pub vmnl_graphics::SwapchainImageCount::LegacyAuto
+pub vmnl_graphics::SwapchainImageCount::Minimum(u32)
+impl core::clone::Clone for vmnl_graphics::SwapchainImageCount
+pub fn vmnl_graphics::SwapchainImageCount::clone(&self) -> vmnl_graphics::SwapchainImageCount
+impl core::cmp::Eq for vmnl_graphics::SwapchainImageCount
+impl core::cmp::PartialEq for vmnl_graphics::SwapchainImageCount
+pub fn vmnl_graphics::SwapchainImageCount::eq(&self, &vmnl_graphics::SwapchainImageCount) -> bool
+impl core::default::Default for vmnl_graphics::SwapchainImageCount
+pub fn vmnl_graphics::SwapchainImageCount::default() -> vmnl_graphics::SwapchainImageCount
+impl core::fmt::Debug for vmnl_graphics::SwapchainImageCount
+pub fn vmnl_graphics::SwapchainImageCount::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::SwapchainImageCount
+impl core::marker::StructuralPartialEq for vmnl_graphics::SwapchainImageCount
+impl core::marker::Freeze for vmnl_graphics::SwapchainImageCount
+impl core::marker::Send for vmnl_graphics::SwapchainImageCount
+impl core::marker::Sync for vmnl_graphics::SwapchainImageCount
+impl core::marker::Unpin for vmnl_graphics::SwapchainImageCount
+impl core::marker::UnsafeUnpin for vmnl_graphics::SwapchainImageCount
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SwapchainImageCount
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SwapchainImageCount
 #[non_exhaustive] pub enum vmnl_graphics::VMNLErrorKind
+pub vmnl_graphics::VMNLErrorKind::CompositeAlphaUnavailable
+pub vmnl_graphics::VMNLErrorKind::CompositeAlphaUnavailable::requested: vmnl_graphics::CompositeAlphaPolicy
 pub vmnl_graphics::VMNLErrorKind::DeviceFeatureNotEnabled
 pub vmnl_graphics::VMNLErrorKind::DeviceFeatureNotEnabled::feature: vmnl_graphics::DeviceFeature
 pub vmnl_graphics::VMNLErrorKind::DeviceRequirementsNotMet
@@ -2509,11 +2597,20 @@ pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth::max: f32
 pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth::min: f32
 pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth::value: f32
 pub vmnl_graphics::VMNLErrorKind::InvalidState(alloc::string::String)
+pub vmnl_graphics::VMNLErrorKind::InvalidSwapchainImageCount
+pub vmnl_graphics::VMNLErrorKind::InvalidSwapchainImageCount::requested: u32
 pub vmnl_graphics::VMNLErrorKind::InvalidWindowSize
 pub vmnl_graphics::VMNLErrorKind::SurfaceColorPairLost
 pub vmnl_graphics::VMNLErrorKind::SurfaceColorPairLost::pair: vmnl_graphics::SurfaceColorPair
 pub vmnl_graphics::VMNLErrorKind::SurfaceColorUnavailable
 pub vmnl_graphics::VMNLErrorKind::SurfaceColorUnavailable::requested: vmnl_graphics::SurfaceColorConfig
+pub vmnl_graphics::VMNLErrorKind::SwapchainImageCountMismatch
+pub vmnl_graphics::VMNLErrorKind::SwapchainImageCountMismatch::actual: u32
+pub vmnl_graphics::VMNLErrorKind::SwapchainImageCountMismatch::requested: u32
+pub vmnl_graphics::VMNLErrorKind::SwapchainImageCountUnavailable
+pub vmnl_graphics::VMNLErrorKind::SwapchainImageCountUnavailable::maximum: core::option::Option<u32>
+pub vmnl_graphics::VMNLErrorKind::SwapchainImageCountUnavailable::minimum: u32
+pub vmnl_graphics::VMNLErrorKind::SwapchainImageCountUnavailable::requested: vmnl_graphics::SwapchainImageCount
 pub vmnl_graphics::VMNLErrorKind::SwapchainRecreationRequiresNewWindow
 pub vmnl_graphics::VMNLErrorKind::TextureCpuAllocationFailed(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::TextureDecodeFailed(alloc::string::String)
@@ -3253,6 +3350,56 @@ impl core::marker::Unpin for vmnl_graphics::SurfaceColorSpace
 impl core::marker::UnsafeUnpin for vmnl_graphics::SurfaceColorSpace
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SurfaceColorSpace
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SurfaceColorSpace
+pub struct vmnl_graphics::SwapchainConfig
+impl vmnl_graphics::SwapchainConfig
+pub const fn vmnl_graphics::SwapchainConfig::composite_alpha(self, vmnl_graphics::CompositeAlphaPolicy) -> Self
+pub const fn vmnl_graphics::SwapchainConfig::composite_alpha_value(self) -> vmnl_graphics::CompositeAlphaPolicy
+pub const fn vmnl_graphics::SwapchainConfig::image_count(self, vmnl_graphics::SwapchainImageCount) -> Self
+pub const fn vmnl_graphics::SwapchainConfig::image_count_value(self) -> vmnl_graphics::SwapchainImageCount
+pub fn vmnl_graphics::SwapchainConfig::validate(self) -> vmnl_graphics::VMNLResult<()>
+impl core::clone::Clone for vmnl_graphics::SwapchainConfig
+pub fn vmnl_graphics::SwapchainConfig::clone(&self) -> vmnl_graphics::SwapchainConfig
+impl core::cmp::Eq for vmnl_graphics::SwapchainConfig
+impl core::cmp::PartialEq for vmnl_graphics::SwapchainConfig
+pub fn vmnl_graphics::SwapchainConfig::eq(&self, &vmnl_graphics::SwapchainConfig) -> bool
+impl core::default::Default for vmnl_graphics::SwapchainConfig
+pub fn vmnl_graphics::SwapchainConfig::default() -> vmnl_graphics::SwapchainConfig
+impl core::fmt::Debug for vmnl_graphics::SwapchainConfig
+pub fn vmnl_graphics::SwapchainConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::SwapchainConfig
+impl core::marker::StructuralPartialEq for vmnl_graphics::SwapchainConfig
+impl core::marker::Freeze for vmnl_graphics::SwapchainConfig
+impl core::marker::Send for vmnl_graphics::SwapchainConfig
+impl core::marker::Sync for vmnl_graphics::SwapchainConfig
+impl core::marker::Unpin for vmnl_graphics::SwapchainConfig
+impl core::marker::UnsafeUnpin for vmnl_graphics::SwapchainConfig
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SwapchainConfig
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SwapchainConfig
+pub struct vmnl_graphics::SwapchainInfo
+impl vmnl_graphics::SwapchainInfo
+pub const fn vmnl_graphics::SwapchainInfo::composite_alpha(self) -> vmnl_graphics::CompositeAlphaMode
+pub const fn vmnl_graphics::SwapchainInfo::creation_minimum(self) -> u32
+pub const fn vmnl_graphics::SwapchainInfo::image_count(self) -> u32
+pub const fn vmnl_graphics::SwapchainInfo::present_mode(self) -> vmnl_graphics::PresentMode
+pub const fn vmnl_graphics::SwapchainInfo::present_request(self) -> vmnl_graphics::PresentModeRequest
+pub const fn vmnl_graphics::SwapchainInfo::requested(self) -> vmnl_graphics::SwapchainConfig
+pub const fn vmnl_graphics::SwapchainInfo::used_present_fallback(self) -> bool
+impl core::clone::Clone for vmnl_graphics::SwapchainInfo
+pub fn vmnl_graphics::SwapchainInfo::clone(&self) -> vmnl_graphics::SwapchainInfo
+impl core::cmp::Eq for vmnl_graphics::SwapchainInfo
+impl core::cmp::PartialEq for vmnl_graphics::SwapchainInfo
+pub fn vmnl_graphics::SwapchainInfo::eq(&self, &vmnl_graphics::SwapchainInfo) -> bool
+impl core::fmt::Debug for vmnl_graphics::SwapchainInfo
+pub fn vmnl_graphics::SwapchainInfo::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::SwapchainInfo
+impl core::marker::StructuralPartialEq for vmnl_graphics::SwapchainInfo
+impl core::marker::Freeze for vmnl_graphics::SwapchainInfo
+impl core::marker::Send for vmnl_graphics::SwapchainInfo
+impl core::marker::Sync for vmnl_graphics::SwapchainInfo
+impl core::marker::Unpin for vmnl_graphics::SwapchainInfo
+impl core::marker::UnsafeUnpin for vmnl_graphics::SwapchainInfo
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::SwapchainInfo
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::SwapchainInfo
 pub struct vmnl_graphics::VMNLError
 impl vmnl_graphics::VMNLError
 pub const fn vmnl_graphics::VMNLError::kind(&self) -> &vmnl_graphics::VMNLErrorKind
@@ -3323,6 +3470,7 @@ pub const fn vmnl_graphics::Window::render_target_config(&self) -> vmnl_graphics
 pub const fn vmnl_graphics::Window::render_target_info(&self) -> vmnl_graphics::RenderTargetInfo
 pub const fn vmnl_graphics::Window::surface_color_info(&self) -> &vmnl_graphics::SurfaceColorInfo
 pub fn vmnl_graphics::Window::surface_color_pairs(&self) -> vmnl_graphics::VMNLResult<alloc::vec::Vec<vmnl_graphics::SurfaceColorPair>>
+pub const fn vmnl_graphics::Window::swapchain_info(&self) -> vmnl_graphics::SwapchainInfo
 impl vmnl_graphics::Window
 pub const fn vmnl_graphics::Window::clear_input_transitions(&mut self)
 pub fn vmnl_graphics::Window::get_time(&mut self) -> f64
@@ -3449,6 +3597,8 @@ pub const fn vmnl_graphics::WindowBuilder::size(self, u32, u32) -> Self
 pub fn vmnl_graphics::WindowBuilder::size_limit(self, core::option::Option<u32>, core::option::Option<u32>, core::option::Option<u32>, core::option::Option<u32>) -> vmnl_graphics::VMNLResult<Self>
 pub fn vmnl_graphics::WindowBuilder::surface_color(self, vmnl_graphics::SurfaceColorConfig) -> Self
 pub const fn vmnl_graphics::WindowBuilder::surface_color_value(&self) -> &vmnl_graphics::SurfaceColorConfig
+pub const fn vmnl_graphics::WindowBuilder::swapchain(self, vmnl_graphics::SwapchainConfig) -> Self
+pub const fn vmnl_graphics::WindowBuilder::swapchain_value(&self) -> vmnl_graphics::SwapchainConfig
 pub fn vmnl_graphics::WindowBuilder::title(self, &str) -> Self
 pub const fn vmnl_graphics::WindowBuilder::unset_configure_window_polling(self) -> Self
 pub fn vmnl_graphics::WindowBuilder::vertex_shader(self, vmnl_graphics::ShaderSource) -> Self

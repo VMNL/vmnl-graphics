@@ -1179,6 +1179,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "window_swapchain"
+version = "0.1.0"
+dependencies = [
+ "vmnl_graphics",
+]
+
+[[package]]
 name = "window_timer"
 version = "0.1.0"
 dependencies = [

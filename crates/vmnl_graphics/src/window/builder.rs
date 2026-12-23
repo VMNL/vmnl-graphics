@@ -6,7 +6,8 @@
 use crate::common::{Rgba, ShaderSource};
 use crate::window::input::StickConfig;
 use crate::window::shaders::WindowShaders;
-use crate::window::{RenderTargetConfig, SurfaceColorConfig, Window};
+pub(crate) use crate::window::swapchain_config::PresentModeRequest as PresentModeSelection;
+use crate::window::{RenderTargetConfig, SurfaceColorConfig, SwapchainConfig, Window};
 use crate::{Context, VMNLError, VMNLErrorKind, VMNLResult};
 use vulkano::swapchain::PresentMode as VkPresentMode;
 
@@ -30,7 +31,7 @@ pub enum PresentMode {
 }
 
 impl PresentMode {
-    fn explicit_vk(self) -> Option<VkPresentMode> {
+    pub(crate) fn explicit_vk(self) -> Option<VkPresentMode> {
         match self {
             Self::Auto => None,
             Self::Fifo => Some(VkPresentMode::Fifo),
@@ -39,14 +40,16 @@ impl PresentMode {
             Self::FifoRelaxed => Some(VkPresentMode::FifoRelaxed),
         }
     }
-}
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub(crate) enum PresentModeSelection {
-    #[default]
-    Auto,
-    Strict(PresentMode),
-    Preferred(PresentMode),
+    pub(crate) const fn from_vk(mode: VkPresentMode) -> Option<Self> {
+        match mode {
+            VkPresentMode::Fifo => Some(Self::Fifo),
+            VkPresentMode::Mailbox => Some(Self::Mailbox),
+            VkPresentMode::Immediate => Some(Self::Immediate),
+            VkPresentMode::FifoRelaxed => Some(Self::FifoRelaxed),
+            _ => None,
+        }
+    }
 }
 
 impl PresentModeSelection {
@@ -155,6 +158,8 @@ pub(crate) struct WindowOptions {
     pub(crate) clear_color: [f32; 4],
     /// Swapchain presentation mode.
     pub(crate) present_mode: PresentModeSelection,
+    /// Requested swapchain buffering and composition.
+    pub(crate) swapchain: SwapchainConfig,
     /// Requested color format and presentation color-space policy.
     pub(crate) surface_color: SurfaceColorConfig,
     /// Immutable render attachment configuration.
@@ -183,6 +188,7 @@ impl Default for WindowOptions {
             },
             clear_color: [0.0, 0.0, 0.0, 1.0],
             present_mode: PresentModeSelection::default(),
+            swapchain: SwapchainConfig::default(),
             surface_color: SurfaceColorConfig::default(),
             render_target: RenderTargetConfig::default(),
         }
@@ -551,6 +557,20 @@ impl WindowBuilder {
             present_mode => PresentModeSelection::Preferred(present_mode),
         };
         self
+    }
+
+    /// Sets buffering and composition policies for the window swapchain.
+    /// The setter performs no GPU work; [`Self::build`] validates surface support.
+    #[must_use]
+    pub const fn swapchain(mut self, config: SwapchainConfig) -> Self {
+        self.options.swapchain = config;
+        self
+    }
+
+    /// Returns the requested swapchain policies without querying a device.
+    #[must_use]
+    pub const fn swapchain_value(&self) -> SwapchainConfig {
+        self.options.swapchain
     }
 
     /// Replaces the render attachment configuration. Defaults to color only.

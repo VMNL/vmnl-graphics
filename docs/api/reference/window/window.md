@@ -29,6 +29,8 @@ returns the full native inventory on this window's surface. `is_surface_color_pa
 checks a candidate against the current inventory, enabled extensions and format support. See
 [surface color selection](surface_color.md) for query costs and errors.
 
+`swapchain_info()` copies the requested and resolved buffering, composition and presentation values for the last installed swapchain. It performs no backend query. See [swapchain buffering and composition](swapchain.md).
+
 ## Units, coordinates, and valid ranges
 
 Logical window and framebuffer sizes are pixels but may differ under content scaling. Window

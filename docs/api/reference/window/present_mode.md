@@ -16,6 +16,8 @@ Variants: `Auto` (default), `Fifo`, `Mailbox`, `Immediate`, and `FifoRelaxed`. D
 
 Automatic priority is `Mailbox`, `Immediate`, `FifoRelaxed`, then `Fifo`, choosing the first surface-supported mode. `present_mode` is strict for non-`Auto` modes. `preferred_present_mode` falls back to the automatic order and logs a warning.
 
+`Window::swapchain_info()` exposes `PresentModeRequest`, the selected mode and the fallback flag. The original request is rechecked on recreation.
+
 ## Units, coordinates, and valid ranges
 
 Not applicable.

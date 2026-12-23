@@ -4,6 +4,8 @@
 | Kind | Symbol | Canonical page | Rustdoc |
 |---|---|---|---|
 | struct | `vmnl_graphics::ColorFormat` | [ColorFormat](../reference/window/color_format.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.ColorFormat.html) |
+| enum | `vmnl_graphics::CompositeAlphaMode` | [Swapchain buffering](../reference/window/swapchain.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.CompositeAlphaMode.html) |
+| enum | `vmnl_graphics::CompositeAlphaPolicy` | [Swapchain buffering](../reference/window/swapchain.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.CompositeAlphaPolicy.html) |
 | struct | `vmnl_graphics::Context` | [Context](../reference/context.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.Context.html) |
 | struct | `vmnl_graphics::ContextBuilder` | [ContextBuilder](../reference/context_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.ContextBuilder.html) |
 | struct | `vmnl_graphics::Cursor` | [Cursor](../reference/window/input/cursor.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.Cursor.html) |
@@ -37,6 +39,7 @@
 | enum | `vmnl_graphics::MouseButton` | [MouseButton](../reference/window/input/mouse_button.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.MouseButton.html) |
 | struct | `vmnl_graphics::MouseState` | [MouseState](../reference/window/input/mouse_state.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.MouseState.html) |
 | enum | `vmnl_graphics::PresentMode` | [PresentMode](../reference/window/present_mode.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.PresentMode.html) |
+| enum | `vmnl_graphics::PresentModeRequest` | [Swapchain buffering](../reference/window/swapchain.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.PresentModeRequest.html) |
 | enum | `vmnl_graphics::RenderMode` | [RenderMode](../reference/window/rendering/render_mode.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.RenderMode.html) |
 | struct | `vmnl_graphics::RenderTargetConfig` | [RenderTargetConfig](../reference/window/render_target_config.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.RenderTargetConfig.html) |
 | struct | `vmnl_graphics::RenderTargetInfo` | [RenderTargetInfo](../reference/window/render_target_info.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.RenderTargetInfo.html) |
@@ -52,6 +55,9 @@
 | struct | `vmnl_graphics::SurfaceColorPair` | [Surface color](../reference/window/surface_color.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.SurfaceColorPair.html) |
 | enum | `vmnl_graphics::SurfaceColorSelection` | [Surface color](../reference/window/surface_color.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.SurfaceColorSelection.html) |
 | struct | `vmnl_graphics::SurfaceColorSpace` | [Surface color](../reference/window/surface_color.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.SurfaceColorSpace.html) |
+| struct | `vmnl_graphics::SwapchainConfig` | [Swapchain buffering](../reference/window/swapchain.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.SwapchainConfig.html) |
+| enum | `vmnl_graphics::SwapchainImageCount` | [Swapchain buffering](../reference/window/swapchain.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.SwapchainImageCount.html) |
+| struct | `vmnl_graphics::SwapchainInfo` | [Swapchain buffering](../reference/window/swapchain.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html) |
 | struct | `vmnl_graphics::VMNLError` | [VMNLError](../reference/errors/vmnl_error.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.VMNLError.html) |
 | enum | `vmnl_graphics::VMNLErrorKind` | [VMNLErrorKind](../reference/errors/vmnl_error_kind.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.VMNLErrorKind.html) |
 | struct | `vmnl_graphics::VMNLErrorLocation` | [VMNLErrorLocation](../reference/errors/vmnl_error_location.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.VMNLErrorLocation.html) |

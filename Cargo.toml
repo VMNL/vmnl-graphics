@@ -53,6 +53,7 @@ members = [
     "examples/window/lifecycle",
     "examples/window/monitors",
     "examples/window/surface_color",
+    "examples/window/swapchain",
     "examples/window/timer",
     "examples/window/wait_events",
     "tests/api",

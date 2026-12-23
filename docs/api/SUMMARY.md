@@ -43,6 +43,7 @@
     - [Window](reference/window/window.md)
     - [WindowBuilder](reference/window/window_builder.md)
     - [PresentMode](reference/window/present_mode.md)
+    - [Swapchain buffering and composition](reference/window/swapchain.md)
     - [RenderTargetConfig](reference/window/render_target_config.md)
     - [RenderTargetInfo](reference/window/render_target_info.md)
     - [ColorFormat](reference/window/color_format.md)

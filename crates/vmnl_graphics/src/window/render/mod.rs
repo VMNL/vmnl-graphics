@@ -13,7 +13,10 @@ mod sync;
 use crate::d2::{Draw2D, RenderItem2D, TexturedDraw};
 use crate::raw::{PendingFrameUniformWrite, RenderItemRaw};
 use crate::texture::TextureUploadDependency;
-use crate::window::{inner::VMNLWindow, RenderMode};
+use crate::window::{
+    inner::{SwapchainReplacement, VMNLWindow},
+    RenderMode,
+};
 use crate::{VMNLError, VMNLErrorKind, VMNLResult};
 use std::sync::Arc;
 use vulkano::{
@@ -87,6 +90,14 @@ impl VMNLWindow {
         commands: &[RenderPassCommand],
         frame_uniform_writes: Vec<PendingFrameUniformWrite<'_>>,
     ) -> VMNLResult<()> {
+        if matches!(
+            self.handle.swapchain_replacement,
+            SwapchainReplacement::Retired
+        ) {
+            return Err(VMNLError::new(
+                VMNLErrorKind::SwapchainRecreationRequiresNewWindow,
+            ));
+        }
         let upload_dependencies = prepare_texture_uploads(commands)?;
         if self.state.swapchain_recreation_requested {
             self.recreate_swapchain()?;

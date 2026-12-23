@@ -13,6 +13,7 @@ mod render_target_info;
 mod runtime;
 mod shaders;
 mod surface_color;
+mod swapchain_config;
 use std::sync::Arc;
 
 use crate::window::inner::VMNLWindow;
@@ -34,6 +35,10 @@ pub use render_target_info::{ColorFormat, RenderTargetInfo};
 pub use surface_color::{
     SurfaceColorConfig, SurfaceColorFallback, SurfaceColorInfo, SurfaceColorPair,
     SurfaceColorSelection, SurfaceColorSpace,
+};
+pub use swapchain_config::{
+    CompositeAlphaMode, CompositeAlphaPolicy, PresentModeRequest, SwapchainConfig,
+    SwapchainImageCount, SwapchainInfo,
 };
 use vulkano::{
     device::Device, memory::allocator::StandardMemoryAllocator, render_pass::RenderPass,
@@ -106,6 +111,7 @@ impl Window {
     /// Internal method to create a `Window` instance from the provided `WindowOptions`.
     pub(crate) fn from_options(context: &Context, options: &WindowOptions) -> VMNLResult<Self> {
         options.render_target.validate()?;
+        options.swapchain.validate()?;
         validate_window_size(options.width, options.height)?;
         validate_size_limits(
             options.min_width,
@@ -205,6 +211,13 @@ impl Window {
     #[must_use]
     pub const fn surface_color_info(&self) -> &SurfaceColorInfo {
         &self.inner.config.surface_color_info
+    }
+
+    /// Returns the last completely installed swapchain's requested and resolved policies.
+    /// This snapshot performs no driver query and may be stale while recreation is pending.
+    #[must_use]
+    pub const fn swapchain_info(&self) -> SwapchainInfo {
+        self.inner.config.swapchain_info
     }
 
     /// Queries the current format and color-space pairs on this window's surface.

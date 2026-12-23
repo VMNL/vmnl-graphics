@@ -6,6 +6,13 @@
 | `vmnl_graphics::ColorFormat` | `clone` | [ColorFormat](../reference/window/color_format.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.ColorFormat.html#method.clone) |
 | `vmnl_graphics::ColorFormat` | `eq` | [ColorFormat](../reference/window/color_format.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.ColorFormat.html#method.eq) |
 | `vmnl_graphics::ColorFormat` | `fmt` | [ColorFormat](../reference/window/color_format.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.ColorFormat.html#method.fmt) |
+| `vmnl_graphics::CompositeAlphaMode` | `clone` | [Swapchain buffering](../reference/window/swapchain.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.CompositeAlphaMode.html#method.clone) |
+| `vmnl_graphics::CompositeAlphaMode` | `eq` | [Swapchain buffering](../reference/window/swapchain.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.CompositeAlphaMode.html#method.eq) |
+| `vmnl_graphics::CompositeAlphaMode` | `fmt` | [Swapchain buffering](../reference/window/swapchain.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.CompositeAlphaMode.html#method.fmt) |
+| `vmnl_graphics::CompositeAlphaPolicy` | `clone` | [Swapchain buffering](../reference/window/swapchain.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.CompositeAlphaPolicy.html#method.clone) |
+| `vmnl_graphics::CompositeAlphaPolicy` | `default` | [Swapchain buffering](../reference/window/swapchain.md) | [`default`](../../../target/doc/vmnl_graphics/enum.CompositeAlphaPolicy.html#method.default) |
+| `vmnl_graphics::CompositeAlphaPolicy` | `eq` | [Swapchain buffering](../reference/window/swapchain.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.CompositeAlphaPolicy.html#method.eq) |
+| `vmnl_graphics::CompositeAlphaPolicy` | `fmt` | [Swapchain buffering](../reference/window/swapchain.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.CompositeAlphaPolicy.html#method.fmt) |
 | `vmnl_graphics::Context` | `builder` | [Context](../reference/context.md) | [`builder`](../../../target/doc/vmnl_graphics/struct.Context.html#method.builder) |
 | `vmnl_graphics::Context` | `clone` | [Context](../reference/context.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.Context.html#method.clone) |
 | `vmnl_graphics::Context` | `collect_texture_retirements` | [Context](../reference/context.md) | [`collect_texture_retirements`](../../../target/doc/vmnl_graphics/struct.Context.html#method.collect_texture_retirements) |
@@ -223,6 +230,10 @@
 | `vmnl_graphics::PresentMode` | `eq` | [PresentMode](../reference/window/present_mode.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.PresentMode.html#method.eq) |
 | `vmnl_graphics::PresentMode` | `fmt` | [PresentMode](../reference/window/present_mode.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.PresentMode.html#method.fmt) |
 | `vmnl_graphics::PresentMode` | `hash` | [PresentMode](../reference/window/present_mode.md) | [`hash`](../../../target/doc/vmnl_graphics/enum.PresentMode.html#method.hash) |
+| `vmnl_graphics::PresentModeRequest` | `clone` | [Swapchain buffering](../reference/window/swapchain.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.PresentModeRequest.html#method.clone) |
+| `vmnl_graphics::PresentModeRequest` | `default` | [Swapchain buffering](../reference/window/swapchain.md) | [`default`](../../../target/doc/vmnl_graphics/enum.PresentModeRequest.html#method.default) |
+| `vmnl_graphics::PresentModeRequest` | `eq` | [Swapchain buffering](../reference/window/swapchain.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.PresentModeRequest.html#method.eq) |
+| `vmnl_graphics::PresentModeRequest` | `fmt` | [Swapchain buffering](../reference/window/swapchain.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.PresentModeRequest.html#method.fmt) |
 | `vmnl_graphics::RenderMode` | `clone` | [RenderMode](../reference/window/rendering/render_mode.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.RenderMode.html#method.clone) |
 | `vmnl_graphics::RenderMode` | `default` | [RenderMode](../reference/window/rendering/render_mode.md) | [`default`](../../../target/doc/vmnl_graphics/enum.RenderMode.html#method.default) |
 | `vmnl_graphics::RenderMode` | `eq` | [RenderMode](../reference/window/rendering/render_mode.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.RenderMode.html#method.eq) |
@@ -310,6 +321,29 @@
 | `vmnl_graphics::SurfaceColorSpace` | `clone` | [Surface color](../reference/window/surface_color.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.SurfaceColorSpace.html#method.clone) |
 | `vmnl_graphics::SurfaceColorSpace` | `eq` | [Surface color](../reference/window/surface_color.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.SurfaceColorSpace.html#method.eq) |
 | `vmnl_graphics::SurfaceColorSpace` | `fmt` | [Surface color](../reference/window/surface_color.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.SurfaceColorSpace.html#method.fmt) |
+| `vmnl_graphics::SwapchainConfig` | `clone` | [Swapchain buffering](../reference/window/swapchain.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.SwapchainConfig.html#method.clone) |
+| `vmnl_graphics::SwapchainConfig` | `composite_alpha` | [Swapchain buffering](../reference/window/swapchain.md) | [`composite_alpha`](../../../target/doc/vmnl_graphics/struct.SwapchainConfig.html#method.composite_alpha) |
+| `vmnl_graphics::SwapchainConfig` | `composite_alpha_value` | [Swapchain buffering](../reference/window/swapchain.md) | [`composite_alpha_value`](../../../target/doc/vmnl_graphics/struct.SwapchainConfig.html#method.composite_alpha_value) |
+| `vmnl_graphics::SwapchainConfig` | `default` | [Swapchain buffering](../reference/window/swapchain.md) | [`default`](../../../target/doc/vmnl_graphics/struct.SwapchainConfig.html#method.default) |
+| `vmnl_graphics::SwapchainConfig` | `eq` | [Swapchain buffering](../reference/window/swapchain.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.SwapchainConfig.html#method.eq) |
+| `vmnl_graphics::SwapchainConfig` | `fmt` | [Swapchain buffering](../reference/window/swapchain.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.SwapchainConfig.html#method.fmt) |
+| `vmnl_graphics::SwapchainConfig` | `image_count` | [Swapchain buffering](../reference/window/swapchain.md) | [`image_count`](../../../target/doc/vmnl_graphics/struct.SwapchainConfig.html#method.image_count) |
+| `vmnl_graphics::SwapchainConfig` | `image_count_value` | [Swapchain buffering](../reference/window/swapchain.md) | [`image_count_value`](../../../target/doc/vmnl_graphics/struct.SwapchainConfig.html#method.image_count_value) |
+| `vmnl_graphics::SwapchainConfig` | `validate` | [Swapchain buffering](../reference/window/swapchain.md) | [`validate`](../../../target/doc/vmnl_graphics/struct.SwapchainConfig.html#method.validate) |
+| `vmnl_graphics::SwapchainImageCount` | `clone` | [Swapchain buffering](../reference/window/swapchain.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.SwapchainImageCount.html#method.clone) |
+| `vmnl_graphics::SwapchainImageCount` | `default` | [Swapchain buffering](../reference/window/swapchain.md) | [`default`](../../../target/doc/vmnl_graphics/enum.SwapchainImageCount.html#method.default) |
+| `vmnl_graphics::SwapchainImageCount` | `eq` | [Swapchain buffering](../reference/window/swapchain.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.SwapchainImageCount.html#method.eq) |
+| `vmnl_graphics::SwapchainImageCount` | `fmt` | [Swapchain buffering](../reference/window/swapchain.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.SwapchainImageCount.html#method.fmt) |
+| `vmnl_graphics::SwapchainInfo` | `clone` | [Swapchain buffering](../reference/window/swapchain.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html#method.clone) |
+| `vmnl_graphics::SwapchainInfo` | `composite_alpha` | [Swapchain buffering](../reference/window/swapchain.md) | [`composite_alpha`](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html#method.composite_alpha) |
+| `vmnl_graphics::SwapchainInfo` | `creation_minimum` | [Swapchain buffering](../reference/window/swapchain.md) | [`creation_minimum`](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html#method.creation_minimum) |
+| `vmnl_graphics::SwapchainInfo` | `eq` | [Swapchain buffering](../reference/window/swapchain.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html#method.eq) |
+| `vmnl_graphics::SwapchainInfo` | `fmt` | [Swapchain buffering](../reference/window/swapchain.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html#method.fmt) |
+| `vmnl_graphics::SwapchainInfo` | `image_count` | [Swapchain buffering](../reference/window/swapchain.md) | [`image_count`](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html#method.image_count) |
+| `vmnl_graphics::SwapchainInfo` | `present_mode` | [Swapchain buffering](../reference/window/swapchain.md) | [`present_mode`](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html#method.present_mode) |
+| `vmnl_graphics::SwapchainInfo` | `present_request` | [Swapchain buffering](../reference/window/swapchain.md) | [`present_request`](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html#method.present_request) |
+| `vmnl_graphics::SwapchainInfo` | `requested` | [Swapchain buffering](../reference/window/swapchain.md) | [`requested`](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html#method.requested) |
+| `vmnl_graphics::SwapchainInfo` | `used_present_fallback` | [Swapchain buffering](../reference/window/swapchain.md) | [`used_present_fallback`](../../../target/doc/vmnl_graphics/struct.SwapchainInfo.html#method.used_present_fallback) |
 | `vmnl_graphics::VMNLError` | `fmt` | [VMNLError](../reference/errors/vmnl_error.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.VMNLError.html#method.fmt) |
 | `vmnl_graphics::VMNLError` | `kind` | [VMNLError](../reference/errors/vmnl_error.md) | [`kind`](../../../target/doc/vmnl_graphics/struct.VMNLError.html#method.kind) |
 | `vmnl_graphics::VMNLError` | `location` | [VMNLError](../reference/errors/vmnl_error.md) | [`location`](../../../target/doc/vmnl_graphics/struct.VMNLError.html#method.location) |
@@ -424,6 +458,7 @@
 | `vmnl_graphics::Window` | `show` | [Window lifecycle](../reference/window/lifecycle.md) | [`show`](../../../target/doc/vmnl_graphics/struct.Window.html#method.show) |
 | `vmnl_graphics::Window` | `surface_color_info` | [Window](../reference/window/window.md) | [`surface_color_info`](../../../target/doc/vmnl_graphics/struct.Window.html#method.surface_color_info) |
 | `vmnl_graphics::Window` | `surface_color_pairs` | [Window](../reference/window/window.md) | [`surface_color_pairs`](../../../target/doc/vmnl_graphics/struct.Window.html#method.surface_color_pairs) |
+| `vmnl_graphics::Window` | `swapchain_info` | [Window](../reference/window/window.md) | [`swapchain_info`](../../../target/doc/vmnl_graphics/struct.Window.html#method.swapchain_info) |
 | `vmnl_graphics::Window` | `unconfigure_window_polling` | [Window polling](../reference/window/polling.md) | [`unconfigure_window_polling`](../../../target/doc/vmnl_graphics/struct.Window.html#method.unconfigure_window_polling) |
 | `vmnl_graphics::Window` | `unset_error_callback` | [Events and timers](../reference/window/events/event_processing_and_timers.md) | [`unset_error_callback`](../../../target/doc/vmnl_graphics/struct.Window.html#method.unset_error_callback) |
 | `vmnl_graphics::Window` | `wait_events` | [Events and timers](../reference/window/events/event_processing_and_timers.md) | [`wait_events`](../../../target/doc/vmnl_graphics/struct.Window.html#method.wait_events) |
@@ -445,6 +480,8 @@
 | `vmnl_graphics::WindowBuilder` | `size_limit` | [WindowBuilder](../reference/window/window_builder.md) | [`size_limit`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.size_limit) |
 | `vmnl_graphics::WindowBuilder` | `surface_color` | [WindowBuilder](../reference/window/window_builder.md) | [`surface_color`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.surface_color) |
 | `vmnl_graphics::WindowBuilder` | `surface_color_value` | [WindowBuilder](../reference/window/window_builder.md) | [`surface_color_value`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.surface_color_value) |
+| `vmnl_graphics::WindowBuilder` | `swapchain` | [WindowBuilder](../reference/window/window_builder.md) | [`swapchain`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.swapchain) |
+| `vmnl_graphics::WindowBuilder` | `swapchain_value` | [WindowBuilder](../reference/window/window_builder.md) | [`swapchain_value`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.swapchain_value) |
 | `vmnl_graphics::WindowBuilder` | `title` | [WindowBuilder](../reference/window/window_builder.md) | [`title`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.title) |
 | `vmnl_graphics::WindowBuilder` | `unset_configure_window_polling` | [WindowBuilder](../reference/window/window_builder.md) | [`unset_configure_window_polling`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.unset_configure_window_polling) |
 | `vmnl_graphics::WindowBuilder` | `vertex_shader` | [WindowBuilder](../reference/window/window_builder.md) | [`vertex_shader`](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html#method.vertex_shader) |
