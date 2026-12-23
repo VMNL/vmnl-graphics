@@ -23,6 +23,7 @@ Configures a native window, default 2D shaders, clear color, event polling, size
 | `set_clear_color(color)` | Set normalized framebuffer clear color from `Into<Rgba>`. |
 | `present_mode(mode)` | Require an explicit supported mode, or automatic selection. |
 | `preferred_present_mode(mode)` | Prefer a mode and fall back to automatic selection. |
+| `swapchain(config)` / `swapchain_value()` | Set and inspect image-count and alpha policies. |
 | `render_target(config)` | Replace optional depth-attachment configuration; defaults to color only. |
 | `render_target_value()` | Inspect the requested configuration without GPU work. |
 | `build(&Context)` | Validate and allocate a `Window`. |
@@ -36,6 +37,8 @@ The type implements `Default`.
 `SurfaceColorConfig::legacy_auto()`. `build` reports `SurfaceColorUnavailable` for an unmatched policy.
 
 Defaults: title `VMNL Window`, size `800x600`, common public event delivery enabled, joystick event delivery and joystick state tracking disabled, default left/right `StickConfig`, no size limits, built-in 2D shaders, opaque black clear color, `PresentMode::Auto`, and color-only `RenderTargetConfig` with clear depth `1.0`. Both initial dimensions must be at least 64. Minimum limits cannot exceed corresponding maximum limits. Joystick event delivery and state tracking are independent. Stick configs affect processed `JoystickState` views; mapped `GamepadState` axes remain raw.
+
+`SwapchainConfig::default()` preserves the historical image-count and alpha policies. See [swapchain buffering and composition](swapchain.md) for explicit policies and validation.
 
 ## Units, coordinates, and valid ranges
 

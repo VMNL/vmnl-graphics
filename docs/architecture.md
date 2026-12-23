@@ -121,6 +121,11 @@ compatibility baseline; their present behavior remains documented in the API boo
 
 ## Current Implementation Boundaries
 
+- `WindowBuilder::swapchain(SwapchainConfig)` configures image-count and composition policies.
+  `Window::swapchain_info()` snapshots requested and installed buffering, alpha and presentation
+  values. Exact image counts are verified after creation; a mismatch during recreation retires
+  the window and requires rebuilding it. Surface color policy remains independent.
+
 - `WindowBuilder::surface_color` selects a surface's format and presentation color space together.
   The window exposes the request and resolved pair and keeps the pair across swapchain recreation.
 

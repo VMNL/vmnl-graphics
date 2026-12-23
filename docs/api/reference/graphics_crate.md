@@ -11,6 +11,7 @@ The graphics crate is the supported dependency boundary for VMNL clients. It hid
 ## Public API
 
 Root re-exports: `Context`, `ContextBuilder`, `DeviceConfig`, `DeviceFeature`, `LineWidthLimits`, `Window`, `WindowBuilder`, `FrameRenderer`, `RenderMode`, `PresentMode`,
+`SwapchainConfig`, `SwapchainImageCount`, `SwapchainInfo`, `CompositeAlphaPolicy`, `CompositeAlphaMode`, `PresentModeRequest`,
 `Event`, `EventKind`, `Cursor`, `CursorBuilder`, `CursorMode`, `StandardCursor`,
 `StandardCursorBuilder`, `Input`, `Key`, `KeyboardState`, `Modifiers`, `MouseButton`, `MouseState`,
 `InputRuntime`, `InputRuntimeBuilder`, `InputRuntimeConfig`, `Monitors`, `MonitorInfo`, `VideoMode`,

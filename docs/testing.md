@@ -1058,6 +1058,23 @@ result. They check that these failures preserve the current swapchain, then exer
 submission when the pair or framebuffer extent is available again. After simulated surface loss,
 a new window renders on the same context.
 
+A framebuffer-retry regression injects a FIFO-only present-mode report, then restores the real
+inventory and checks that the preferred mode replaces the pending swapchain and updates its public
+snapshot. It requires a surface with a non-FIFO mode and reports when that scenario is unavailable.
+
+`window::swapchain_config` unit tests cover capability resolution and exact-count post-creation
+validation without a driver. The headless API test checks public builder policy inspection.
+Ignored GPU swapchain tests compare the public snapshot with created properties across resize and
+exercise injected exact-count mismatches after real initial creation and native replacement.
+Weak references verify that rejected candidates and images are released. Replacement tests check
+native retirement, retention of the installed snapshot, framebuffers and completion owner, and
+rejection of subsequent rendering. A native error is modeled after actual retirement; this does
+not inject a failure inside the driver's `vkCreateSwapchainKHR` implementation. Another test
+injects the pinned Vulkano cached-mode rejection and exercises the native retry with fresh support;
+unsupported modes and unrelated validation errors remain rejected. It does not simulate a physical
+monitor transition. Native presentation and compositor alpha still require a compatible GPU/display
+and operator observation.
+
 The mixed-draw test in `tests/gpu/tests/raw_pipeline.rs` submits a single frame with color-only,
 managed textured, and raw draws on a reported sRGB attachment with nonlinear sRGB presentation.
 On a reported UNORM attachment with the same presentation space, it checks

@@ -5,6 +5,7 @@
 | [`Window`](window.md) | Root window handle and method partition |
 | [`WindowBuilder`](window_builder.md) | Creation options and validation |
 | [`PresentMode`](present_mode.md) | Swapchain presentation selection |
+| [Swapchain buffering and composition](swapchain.md) | Image count, composition and resolved presentation |
 | [`RenderTargetInfo`](render_target_info.md) / [`ColorFormat`](color_format.md) | Resolved attachments and pipeline target preflight |
 | [Surface color selection](surface_color.md) | Exact and preferred format/color-space pairs, inspection and resize |
 | [`RenderTargetConfig`](render_target_config.md) / [`DepthFormat`](depth_format.md) | Optional depth attachments and per-frame clear |

@@ -33,6 +33,7 @@ Builder creation is infallible. Build can fail if the window has no swapchain im
 
 If swapchain recreation changes the actual image count, rebuild the affected `FrameUniform`
 values and the [`Resources`](../resources/resources.md) that bind them before submitting again.
+Inspect `Window::swapchain_info().image_count()` after recreation to compare with the count used to build these values. This is the actual count, which can exceed the Vulkan creation minimum.
 
 ## Allocation, transfers, synchronization, and GPU cost
 

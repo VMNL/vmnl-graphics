@@ -11,6 +11,7 @@
 | `Timer` | No `Default`; construction requires an explicit strictly positive duration and `TimerMode`, and starts unpaused with elapsed `Duration::ZERO` |
 | `WindowBuilder` | title `VMNL Window`, `800x600`, common event delivery enabled, joystick event delivery/tracking disabled, zero-dead-zone `Math2D` left/right sticks, built-in 2D shaders, opaque black clear, no size limits, automatic present mode |
 | `PresentMode` | `Auto`: `Mailbox` → `Immediate` → `FifoRelaxed` → `Fifo` among supported modes |
+| `SwapchainConfig` | `LegacyAuto` images: start at 2 then clamp to surface limits, preserving the last creation minimum on recreation; `LegacyAuto` alpha: first supported backend flag |
 | Resolved window attachments | one color attachment, one sample per pixel; no MSAA selection |
 | `SurfaceColorConfig` | `legacy_auto`: prefer `B8G8R8A8_SRGB / SRGB_NON_LINEAR`, then the first recognized pair with `SRGB_NON_LINEAR`, then the first recognized pair with an enabled color space. `prefer` skips formats without blending support and defaults to `Reject` if no pair qualifies |
 | `RenderTargetConfig` / `WindowBuilder::render_target` | color only; no depth image; clear depth `1.0` |
