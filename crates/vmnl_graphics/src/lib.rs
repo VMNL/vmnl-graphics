@@ -54,11 +54,13 @@ pub use exception::{VMNLError, VMNLErrorKind, VMNLErrorLocation, VMNLResult};
 pub use glfw_runtime::{InputRuntime, InputRuntimeBuilder, InputRuntimeConfig};
 pub use vmnl_instance::{Context, ContextBuilder, DeviceConfig, DeviceFeature, LineWidthLimits};
 pub use window::{
-    ColorFormat, Cursor, CursorBuilder, CursorMode, DepthFormat, Event, EventKind, FrameRenderer,
-    GamepadAxis, GamepadButton, GamepadState, Input, JoystickButtonState, JoystickHatState,
-    JoystickId, JoystickSample, JoystickState, JoystickStatus, Key, KeyboardState, Modifiers,
-    MonitorInfo, Monitors, MouseButton, MouseState, PresentMode, RenderMode, RenderTargetConfig,
-    RenderTargetInfo, Scancode, StandardCursor, StandardCursorBuilder, StickAngleConvention,
-    StickConfig, StickState, SurfaceColorConfig, SurfaceColorFallback, SurfaceColorInfo,
-    SurfaceColorPair, SurfaceColorSelection, SurfaceColorSpace, VideoMode, Window, WindowBuilder,
+    ColorFormat, CompositeAlphaMode, CompositeAlphaPolicy, Cursor, CursorBuilder, CursorMode,
+    DepthFormat, Event, EventKind, FrameRenderer, GamepadAxis, GamepadButton, GamepadState, Input,
+    JoystickButtonState, JoystickHatState, JoystickId, JoystickSample, JoystickState,
+    JoystickStatus, Key, KeyboardState, Modifiers, MonitorInfo, Monitors, MouseButton, MouseState,
+    PresentMode, PresentModeRequest, RenderMode, RenderTargetConfig, RenderTargetInfo, Scancode,
+    StandardCursor, StandardCursorBuilder, StickAngleConvention, StickConfig, StickState,
+    SurfaceColorConfig, SurfaceColorFallback, SurfaceColorInfo, SurfaceColorPair,
+    SurfaceColorSelection, SurfaceColorSpace, SwapchainConfig, SwapchainImageCount, SwapchainInfo,
+    VideoMode, Window, WindowBuilder,
 };

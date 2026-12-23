@@ -96,7 +96,7 @@ impl VMNLWindow {
             u32::try_from(frame_buffer_height)
                 .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanSwapchainCreationFailed))?,
         ];
-        let ((swapchain, images), surface_color_info) =
+        let ((swapchain, images), surface_color_info, swapchain_info) =
             Self::create_swapchain(&vmnl_instance.device, &surface, framebuffer_extent, options)?;
         let image_views: Vec<Arc<ImageView>> = Self::create_image_views(&images)?;
         let render_pass: Arc<RenderPass> =
@@ -158,6 +158,7 @@ impl VMNLWindow {
                 render_target: options.render_target,
                 render_target_info,
                 surface_color_info,
+                swapchain_info,
             },
         };
 

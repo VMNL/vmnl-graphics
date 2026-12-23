@@ -97,6 +97,32 @@ pub enum VMNLErrorKind {
     },
     /// Vulkan swapchain creation failed.
     VulkanSwapchainCreationFailed,
+    /// A zero image count was requested.
+    InvalidSwapchainImageCount {
+        /// Invalid requested count.
+        requested: u32,
+    },
+    /// The surface limits cannot satisfy this image-count policy.
+    SwapchainImageCountUnavailable {
+        /// Original request.
+        requested: crate::SwapchainImageCount,
+        /// Surface minimum.
+        minimum: u32,
+        /// Surface maximum, or no maximum.
+        maximum: Option<u32>,
+    },
+    /// The driver created a different number of images than an exact request.
+    SwapchainImageCountMismatch {
+        /// Exact count requested by the caller.
+        requested: u32,
+        /// Count returned by the driver.
+        actual: u32,
+    },
+    /// The surface does not support the requested composition mode.
+    CompositeAlphaUnavailable {
+        /// Original composition policy.
+        requested: crate::CompositeAlphaPolicy,
+    },
     /// Swapchain replacement failed after retirement. The window must be rebuilt.
     SwapchainRecreationRequiresNewWindow,
     /// Vulkan shader module creation failed.
@@ -363,6 +389,10 @@ impl fmt::Display for VMNLError {
             VMNLErrorKind::VulkanSwapchainCreationFailed => {
                 f.write_str("vulkan swapchain creation failed")
             }
+            VMNLErrorKind::InvalidSwapchainImageCount { requested } => write!(f, "invalid swapchain image count {requested}"),
+            VMNLErrorKind::SwapchainImageCountUnavailable { requested, minimum, maximum } => write!(f, "swapchain image request {requested:?} is outside surface limits {minimum}..={maximum:?}"),
+            VMNLErrorKind::SwapchainImageCountMismatch { requested, actual } => write!(f, "requested exactly {requested} swapchain images, driver created {actual}"),
+            VMNLErrorKind::CompositeAlphaUnavailable { requested } => write!(f, "surface does not support composite alpha request {requested:?}"),
             VMNLErrorKind::SwapchainRecreationRequiresNewWindow => {
                 f.write_str("swapchain recreation failed after retirement; rebuild the window")
             }
