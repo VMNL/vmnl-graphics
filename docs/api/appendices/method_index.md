@@ -9,7 +9,9 @@
 | `vmnl_graphics::Context` | `builder` | [Context](../reference/context.md) | [`builder`](../../../target/doc/vmnl_graphics/struct.Context.html#method.builder) |
 | `vmnl_graphics::Context` | `clone` | [Context](../reference/context.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.Context.html#method.clone) |
 | `vmnl_graphics::Context` | `collect_texture_retirements` | [Context](../reference/context.md) | [`collect_texture_retirements`](../../../target/doc/vmnl_graphics/struct.Context.html#method.collect_texture_retirements) |
+| `vmnl_graphics::Context` | `device_id` | [Context](../reference/context.md) | [`device_id`](../../../target/doc/vmnl_graphics/struct.Context.html#method.device_id) |
 | `vmnl_graphics::Context` | `device_name` | [Context](../reference/context.md) | [`device_name`](../../../target/doc/vmnl_graphics/struct.Context.html#method.device_name) |
+| `vmnl_graphics::Context` | `enumerate_gpu_candidates` | [Context](../reference/context.md) | [`enumerate_gpu_candidates`](../../../target/doc/vmnl_graphics/struct.Context.html#method.enumerate_gpu_candidates) |
 | `vmnl_graphics::Context` | `get_key_name` | [Context](../reference/context.md) | [`get_key_name`](../../../target/doc/vmnl_graphics/struct.Context.html#method.get_key_name) |
 | `vmnl_graphics::Context` | `get_key_scancode` | [Context](../reference/context.md) | [`get_key_scancode`](../../../target/doc/vmnl_graphics/struct.Context.html#method.get_key_scancode) |
 | `vmnl_graphics::Context` | `get_scancode_name` | [Context](../reference/context.md) | [`get_scancode_name`](../../../target/doc/vmnl_graphics/struct.Context.html#method.get_scancode_name) |
@@ -18,6 +20,8 @@
 | `vmnl_graphics::Context` | `is_raw_mouse_motion_supported` | [Context](../reference/context.md) | [`is_raw_mouse_motion_supported`](../../../target/doc/vmnl_graphics/struct.Context.html#method.is_raw_mouse_motion_supported) |
 | `vmnl_graphics::Context` | `line_width_limits` | [Context](../reference/context.md) | [`line_width_limits`](../../../target/doc/vmnl_graphics/struct.Context.html#method.line_width_limits) |
 | `vmnl_graphics::Context` | `new` | [Context](../reference/context.md) | [`new`](../../../target/doc/vmnl_graphics/struct.Context.html#method.new) |
+| `vmnl_graphics::Context` | `queue_family_index` | [Context](../reference/context.md) | [`queue_family_index`](../../../target/doc/vmnl_graphics/struct.Context.html#method.queue_family_index) |
+| `vmnl_graphics::Context` | `queue_family_info` | [Context](../reference/context.md) | [`queue_family_info`](../../../target/doc/vmnl_graphics/struct.Context.html#method.queue_family_info) |
 | `vmnl_graphics::Context` | `raw_color_blend_config` | [Context](../reference/context.md) | [`raw_color_blend_config`](../../../target/doc/vmnl_graphics/struct.Context.html#method.raw_color_blend_config) |
 | `vmnl_graphics::Context` | `raw_color_blend_defaults` | [Context](../reference/context.md) | [`raw_color_blend_defaults`](../../../target/doc/vmnl_graphics/struct.Context.html#method.raw_color_blend_defaults) |
 | `vmnl_graphics::Context` | `texture_defaults` | [Context](../reference/context.md) | [`texture_defaults`](../../../target/doc/vmnl_graphics/struct.Context.html#method.texture_defaults) |
@@ -50,9 +54,13 @@
 | `vmnl_graphics::DeviceConfig` | `clone` | [DeviceConfig](../reference/device_config.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.DeviceConfig.html#method.clone) |
 | `vmnl_graphics::DeviceConfig` | `default` | [DeviceConfig](../reference/device_config.md) | [`default`](../../../target/doc/vmnl_graphics/struct.DeviceConfig.html#method.default) |
 | `vmnl_graphics::DeviceConfig` | `fmt` | [DeviceConfig](../reference/device_config.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.DeviceConfig.html#method.fmt) |
+| `vmnl_graphics::DeviceConfig` | `gpu_selection` | [DeviceConfig](../reference/device_config.md) | [`gpu_selection`](../../../target/doc/vmnl_graphics/struct.DeviceConfig.html#method.gpu_selection) |
+| `vmnl_graphics::DeviceConfig` | `queue_selection` | [DeviceConfig](../reference/device_config.md) | [`queue_selection`](../../../target/doc/vmnl_graphics/struct.DeviceConfig.html#method.queue_selection) |
 | `vmnl_graphics::DeviceConfig` | `require_feature` | [DeviceConfig](../reference/device_config.md) | [`require_feature`](../../../target/doc/vmnl_graphics/struct.DeviceConfig.html#method.require_feature) |
 | `vmnl_graphics::DeviceConfig` | `require_features` | [DeviceConfig](../reference/device_config.md) | [`require_features`](../../../target/doc/vmnl_graphics/struct.DeviceConfig.html#method.require_features) |
 | `vmnl_graphics::DeviceConfig` | `required_features` | [DeviceConfig](../reference/device_config.md) | [`required_features`](../../../target/doc/vmnl_graphics/struct.DeviceConfig.html#method.required_features) |
+| `vmnl_graphics::DeviceConfig` | `with_gpu_selection` | [DeviceConfig](../reference/device_config.md) | [`with_gpu_selection`](../../../target/doc/vmnl_graphics/struct.DeviceConfig.html#method.with_gpu_selection) |
+| `vmnl_graphics::DeviceConfig` | `with_queue_selection` | [DeviceConfig](../reference/device_config.md) | [`with_queue_selection`](../../../target/doc/vmnl_graphics/struct.DeviceConfig.html#method.with_queue_selection) |
 | `vmnl_graphics::DeviceFeature` | `clone` | [DeviceFeature](../reference/device_feature.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.DeviceFeature.html#method.clone) |
 | `vmnl_graphics::DeviceFeature` | `eq` | [DeviceFeature](../reference/device_feature.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.DeviceFeature.html#method.eq) |
 | `vmnl_graphics::DeviceFeature` | `fmt` | [DeviceFeature](../reference/device_feature.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.DeviceFeature.html#method.fmt) |
@@ -88,6 +96,31 @@
 | `vmnl_graphics::GamepadState` | `eq` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.GamepadState.html#method.eq) |
 | `vmnl_graphics::GamepadState` | `fmt` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.GamepadState.html#method.fmt) |
 | `vmnl_graphics::GamepadState` | `name` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [`name`](../../../target/doc/vmnl_graphics/struct.GamepadState.html#method.name) |
+| `vmnl_graphics::GpuCandidate` | `clone` | [GpuCandidate](../reference/gpu_candidate.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.GpuCandidate.html#method.clone) |
+| `vmnl_graphics::GpuCandidate` | `eq` | [GpuCandidate](../reference/gpu_candidate.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.GpuCandidate.html#method.eq) |
+| `vmnl_graphics::GpuCandidate` | `fmt` | [GpuCandidate](../reference/gpu_candidate.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.GpuCandidate.html#method.fmt) |
+| `vmnl_graphics::GpuCandidate` | `gpu_type` | [GpuCandidate](../reference/gpu_candidate.md) | [`gpu_type`](../../../target/doc/vmnl_graphics/struct.GpuCandidate.html#method.gpu_type) |
+| `vmnl_graphics::GpuCandidate` | `id` | [GpuCandidate](../reference/gpu_candidate.md) | [`id`](../../../target/doc/vmnl_graphics/struct.GpuCandidate.html#method.id) |
+| `vmnl_graphics::GpuCandidate` | `name` | [GpuCandidate](../reference/gpu_candidate.md) | [`name`](../../../target/doc/vmnl_graphics/struct.GpuCandidate.html#method.name) |
+| `vmnl_graphics::GpuCandidate` | `queue_families` | [GpuCandidate](../reference/gpu_candidate.md) | [`queue_families`](../../../target/doc/vmnl_graphics/struct.GpuCandidate.html#method.queue_families) |
+| `vmnl_graphics::GpuCandidate` | `queue_family` | [GpuCandidate](../reference/gpu_candidate.md) | [`queue_family`](../../../target/doc/vmnl_graphics/struct.GpuCandidate.html#method.queue_family) |
+| `vmnl_graphics::GpuId` | `clone` | [GpuId](../reference/gpu_id.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.GpuId.html#method.clone) |
+| `vmnl_graphics::GpuId` | `device_id` | [GpuId](../reference/gpu_id.md) | [`device_id`](../../../target/doc/vmnl_graphics/struct.GpuId.html#method.device_id) |
+| `vmnl_graphics::GpuId` | `device_uuid` | [GpuId](../reference/gpu_id.md) | [`device_uuid`](../../../target/doc/vmnl_graphics/struct.GpuId.html#method.device_uuid) |
+| `vmnl_graphics::GpuId` | `eq` | [GpuId](../reference/gpu_id.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.GpuId.html#method.eq) |
+| `vmnl_graphics::GpuId` | `fmt` | [GpuId](../reference/gpu_id.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.GpuId.html#method.fmt) |
+| `vmnl_graphics::GpuId` | `from_parts` | [GpuId](../reference/gpu_id.md) | [`from_parts`](../../../target/doc/vmnl_graphics/struct.GpuId.html#method.from_parts) |
+| `vmnl_graphics::GpuId` | `hash` | [GpuId](../reference/gpu_id.md) | [`hash`](../../../target/doc/vmnl_graphics/struct.GpuId.html#method.hash) |
+| `vmnl_graphics::GpuId` | `vendor_id` | [GpuId](../reference/gpu_id.md) | [`vendor_id`](../../../target/doc/vmnl_graphics/struct.GpuId.html#method.vendor_id) |
+| `vmnl_graphics::GpuSelection` | `clone` | [GpuSelection](../reference/gpu_selection.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.GpuSelection.html#method.clone) |
+| `vmnl_graphics::GpuSelection` | `default` | [GpuSelection](../reference/gpu_selection.md) | [`default`](../../../target/doc/vmnl_graphics/enum.GpuSelection.html#method.default) |
+| `vmnl_graphics::GpuSelection` | `eq` | [GpuSelection](../reference/gpu_selection.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.GpuSelection.html#method.eq) |
+| `vmnl_graphics::GpuSelection` | `fmt` | [GpuSelection](../reference/gpu_selection.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.GpuSelection.html#method.fmt) |
+| `vmnl_graphics::GpuSelection` | `hash` | [GpuSelection](../reference/gpu_selection.md) | [`hash`](../../../target/doc/vmnl_graphics/enum.GpuSelection.html#method.hash) |
+| `vmnl_graphics::GpuType` | `clone` | [GpuType](../reference/gpu_type.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.GpuType.html#method.clone) |
+| `vmnl_graphics::GpuType` | `eq` | [GpuType](../reference/gpu_type.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.GpuType.html#method.eq) |
+| `vmnl_graphics::GpuType` | `fmt` | [GpuType](../reference/gpu_type.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.GpuType.html#method.fmt) |
+| `vmnl_graphics::GpuType` | `hash` | [GpuType](../reference/gpu_type.md) | [`hash`](../../../target/doc/vmnl_graphics/enum.GpuType.html#method.hash) |
 | `vmnl_graphics::Input` | `default` | [Input](../reference/window/input/input.md) | [`default`](../../../target/doc/vmnl_graphics/struct.Input.html#method.default) |
 | `vmnl_graphics::Input` | `joystick` | [Input](../reference/window/input/input.md) | [`joystick`](../../../target/doc/vmnl_graphics/struct.Input.html#method.joystick) |
 | `vmnl_graphics::Input` | `keyboard` | [Input](../reference/window/input/input.md) | [`keyboard`](../../../target/doc/vmnl_graphics/struct.Input.html#method.keyboard) |
@@ -224,6 +257,20 @@
 | `vmnl_graphics::PresentMode` | `eq` | [PresentMode](../reference/window/present_mode.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.PresentMode.html#method.eq) |
 | `vmnl_graphics::PresentMode` | `fmt` | [PresentMode](../reference/window/present_mode.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.PresentMode.html#method.fmt) |
 | `vmnl_graphics::PresentMode` | `hash` | [PresentMode](../reference/window/present_mode.md) | [`hash`](../../../target/doc/vmnl_graphics/enum.PresentMode.html#method.hash) |
+| `vmnl_graphics::QueueFamilyInfo` | `clone` | [QueueFamilyInfo](../reference/queue_family_info.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.QueueFamilyInfo.html#method.clone) |
+| `vmnl_graphics::QueueFamilyInfo` | `eq` | [QueueFamilyInfo](../reference/queue_family_info.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.QueueFamilyInfo.html#method.eq) |
+| `vmnl_graphics::QueueFamilyInfo` | `fmt` | [QueueFamilyInfo](../reference/queue_family_info.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.QueueFamilyInfo.html#method.fmt) |
+| `vmnl_graphics::QueueFamilyInfo` | `index` | [QueueFamilyInfo](../reference/queue_family_info.md) | [`index`](../../../target/doc/vmnl_graphics/struct.QueueFamilyInfo.html#method.index) |
+| `vmnl_graphics::QueueFamilyInfo` | `queue_count` | [QueueFamilyInfo](../reference/queue_family_info.md) | [`queue_count`](../../../target/doc/vmnl_graphics/struct.QueueFamilyInfo.html#method.queue_count) |
+| `vmnl_graphics::QueueFamilyInfo` | `supports_compute` | [QueueFamilyInfo](../reference/queue_family_info.md) | [`supports_compute`](../../../target/doc/vmnl_graphics/struct.QueueFamilyInfo.html#method.supports_compute) |
+| `vmnl_graphics::QueueFamilyInfo` | `supports_graphics` | [QueueFamilyInfo](../reference/queue_family_info.md) | [`supports_graphics`](../../../target/doc/vmnl_graphics/struct.QueueFamilyInfo.html#method.supports_graphics) |
+| `vmnl_graphics::QueueFamilyInfo` | `supports_transfer` | [QueueFamilyInfo](../reference/queue_family_info.md) | [`supports_transfer`](../../../target/doc/vmnl_graphics/struct.QueueFamilyInfo.html#method.supports_transfer) |
+| `vmnl_graphics::QueueFamilyInfo` | `timestamp_valid_bits` | [QueueFamilyInfo](../reference/queue_family_info.md) | [`timestamp_valid_bits`](../../../target/doc/vmnl_graphics/struct.QueueFamilyInfo.html#method.timestamp_valid_bits) |
+| `vmnl_graphics::QueueFamilySelection` | `clone` | [QueueFamilySelection](../reference/queue_family_selection.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.QueueFamilySelection.html#method.clone) |
+| `vmnl_graphics::QueueFamilySelection` | `default` | [QueueFamilySelection](../reference/queue_family_selection.md) | [`default`](../../../target/doc/vmnl_graphics/enum.QueueFamilySelection.html#method.default) |
+| `vmnl_graphics::QueueFamilySelection` | `eq` | [QueueFamilySelection](../reference/queue_family_selection.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.QueueFamilySelection.html#method.eq) |
+| `vmnl_graphics::QueueFamilySelection` | `fmt` | [QueueFamilySelection](../reference/queue_family_selection.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.QueueFamilySelection.html#method.fmt) |
+| `vmnl_graphics::QueueFamilySelection` | `hash` | [QueueFamilySelection](../reference/queue_family_selection.md) | [`hash`](../../../target/doc/vmnl_graphics/enum.QueueFamilySelection.html#method.hash) |
 | `vmnl_graphics::RenderMode` | `clone` | [RenderMode](../reference/window/rendering/render_mode.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.RenderMode.html#method.clone) |
 | `vmnl_graphics::RenderMode` | `default` | [RenderMode](../reference/window/rendering/render_mode.md) | [`default`](../../../target/doc/vmnl_graphics/enum.RenderMode.html#method.default) |
 | `vmnl_graphics::RenderMode` | `eq` | [RenderMode](../reference/window/rendering/render_mode.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.RenderMode.html#method.eq) |

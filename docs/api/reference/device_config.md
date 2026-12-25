@@ -10,11 +10,11 @@ Stores reusable CPU-side feature requirements passed to `ContextBuilder::device`
 
 ## Public API
 
-`require_feature(DeviceFeature) -> Self`, `require_features(impl IntoIterator<Item = DeviceFeature>) -> Self`, and `required_features() -> &[DeviceFeature]`. Implements `Default`; derives `Clone` and `Debug`. Fields are private.
+`require_feature(DeviceFeature) -> Self`, `require_features(impl IntoIterator<Item = DeviceFeature>) -> Self`, and `required_features() -> &[DeviceFeature]`. GPU and queue policies: `with_gpu_selection(GpuSelection) -> Self`, `gpu_selection() -> GpuSelection`, `with_queue_selection(QueueFamilySelection) -> Self`, and `queue_selection() -> QueueFamilySelection`. Implements `Default`; derives `Clone` and `Debug`. Fields are private.
 
 ## Construction, defaults, and validation
 
-Default requirements are empty. Both setters accumulate requirements without duplicates, preserving first-request order. They do not probe hardware. Hardware validation and activation occur when the owning `ContextBuilder` builds. Every requested feature is mandatory; a new default config can replace a previous requirement set through `ContextBuilder::device`.
+Default requirements are empty and both selection policies are automatic. Feature setters accumulate requirements without duplicates, preserving first-request order. The selection setters are independent: setting one never rewrites the other. They do not probe hardware. Hardware validation and activation occur when the owning `ContextBuilder` builds. Every requested feature is mandatory; a new default config can replace a previous requirement set through `ContextBuilder::device`. An exact GPU or queue family is revalidated at build time and fails with a structured error instead of falling back.
 
 ## Units, coordinates, and valid ranges
 
@@ -26,7 +26,7 @@ Owns a feature list without backend handles. Setters consume and return it. Clon
 
 ## Errors, panics, and failure conditions
 
-Configuration itself returns no hardware error. A later build can reject requirements with `DeviceRequirementsNotMet` or fail during initialization.
+Configuration itself returns no hardware error. A later build can reject requirements with `DeviceRequirementsNotMet`, reject an exact GPU with `UnknownGpuSelection` or `IncompatibleGpuSelection`, reject an exact queue family with `UnsupportedQueueFamilySelection`, or fail during initialization.
 
 ## Allocation, transfers, synchronization, and GPU cost
 
@@ -40,14 +40,16 @@ Configuration is headless. Activation requires an operational graphics context a
 
 ```rust
 # extern crate vmnl_graphics;
-use vmnl_graphics::{Context, DeviceConfig, DeviceFeature};
+use vmnl_graphics::{Context, DeviceConfig, DeviceFeature, GpuId, GpuSelection, QueueFamilySelection};
 
 let config = DeviceConfig::default()
     .require_features([DeviceFeature::WideLines, DeviceFeature::LargePoints])
-    .require_feature(DeviceFeature::WideLines);
+    .require_feature(DeviceFeature::WideLines)
+    .with_gpu_selection(GpuSelection::Exact(GpuId::from_parts(0x10de, 0x2684, None)));
 assert_eq!(config.required_features(), &[DeviceFeature::WideLines, DeviceFeature::LargePoints]);
+assert_eq!(config.queue_selection(), QueueFamilySelection::Automatic);
 let builder = Context::builder().device(config);
 assert_eq!(builder.device_config().required_features().len(), 2);
 ```
 
-Related: [`ContextBuilder`](context_builder.md), [`Context`](context.md), and [`DeviceFeature`](device_feature.md).
+Related: [`ContextBuilder`](context_builder.md), [`Context`](context.md), [`DeviceFeature`](device_feature.md), [`GpuSelection`](gpu_selection.md), and [`QueueFamilySelection`](queue_family_selection.md).

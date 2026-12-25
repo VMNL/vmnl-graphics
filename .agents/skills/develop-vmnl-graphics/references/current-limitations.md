@@ -4,17 +4,15 @@ Treat these as implementation snapshots, not permanent contracts. Verify the ref
 
 ## Device and Queue Selection
 
-`Context::new()` currently ranks compatible physical devices and selects the first graphics queue. Equal-rank devices follow backend enumeration order.
+`Context::new()` ranks compatible physical devices and selects the first graphics queue. Equal-rank devices follow backend enumeration order. `DeviceConfig` can instead request an exact GPU (`GpuSelection::Exact`) and graphics queue family (`QueueFamilySelection::Exact`), revalidated at build time with structured errors and no fallback.
 
 Consequences:
 
-- selection is not caller-controlled;
-- equal-rank selection is not strictly deterministic across backends or machines;
-- new APIs must not describe this path as fully explicit or deterministic;
-- this automatic-only path does not yet satisfy the target replaceability contract in
-  `docs/architecture.md`;
-- preserve current behavior unless the task intentionally adds an explicit selection path while
-  retaining the documented default.
+- automatic selection remains the default and is not strictly deterministic across backends or machines when ranks tie;
+- new APIs must not describe the automatic path as fully deterministic;
+- exact selection is deterministic by identity but still depends on the enumerated device set;
+- allocator selection remains automatic;
+- preserve the documented automatic default unless a task intentionally changes it.
 
 ## GLFW Initialization Lock
 

@@ -125,7 +125,7 @@ compatibility baseline; their present behavior remains documented in the API boo
   The window exposes the request and resolved pair and keeps the pair across swapchain recreation.
 
 - `vmnl_graphics` is the public dependency and import boundary.
-- `ContextBuilder::device(DeviceConfig)` configures required device features and exposes support/activation inspection through `Context`; GPU identity, queue and allocator selection remain automatic.
+- `ContextBuilder::device(DeviceConfig)` configures required device features plus optional exact GPU identity and graphics queue family selection, and exposes support/activation inspection and the resolved device/queue through `Context`; allocator selection remains automatic.
 - `vmnl_graphics` owns rendering, windowing, input, and GPU resource behavior.
 - `InputRuntime` and `Context` share the same GLFW owner; standalone input access does not create a
   Vulkan instance or window.

@@ -2120,6 +2120,53 @@ impl core::marker::Unpin for vmnl_graphics::GamepadButton
 impl core::marker::UnsafeUnpin for vmnl_graphics::GamepadButton
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::GamepadButton
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::GamepadButton
+pub enum vmnl_graphics::GpuSelection
+pub vmnl_graphics::GpuSelection::Automatic
+pub vmnl_graphics::GpuSelection::Exact(vmnl_graphics::GpuId)
+impl core::clone::Clone for vmnl_graphics::GpuSelection
+pub fn vmnl_graphics::GpuSelection::clone(&self) -> vmnl_graphics::GpuSelection
+impl core::cmp::Eq for vmnl_graphics::GpuSelection
+impl core::cmp::PartialEq for vmnl_graphics::GpuSelection
+pub fn vmnl_graphics::GpuSelection::eq(&self, &vmnl_graphics::GpuSelection) -> bool
+impl core::default::Default for vmnl_graphics::GpuSelection
+pub fn vmnl_graphics::GpuSelection::default() -> vmnl_graphics::GpuSelection
+impl core::fmt::Debug for vmnl_graphics::GpuSelection
+pub fn vmnl_graphics::GpuSelection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for vmnl_graphics::GpuSelection
+pub fn vmnl_graphics::GpuSelection::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for vmnl_graphics::GpuSelection
+impl core::marker::StructuralPartialEq for vmnl_graphics::GpuSelection
+impl core::marker::Freeze for vmnl_graphics::GpuSelection
+impl core::marker::Send for vmnl_graphics::GpuSelection
+impl core::marker::Sync for vmnl_graphics::GpuSelection
+impl core::marker::Unpin for vmnl_graphics::GpuSelection
+impl core::marker::UnsafeUnpin for vmnl_graphics::GpuSelection
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::GpuSelection
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::GpuSelection
+#[non_exhaustive] pub enum vmnl_graphics::GpuType
+pub vmnl_graphics::GpuType::Cpu
+pub vmnl_graphics::GpuType::Discrete
+pub vmnl_graphics::GpuType::Integrated
+pub vmnl_graphics::GpuType::Other
+pub vmnl_graphics::GpuType::Virtual
+impl core::clone::Clone for vmnl_graphics::GpuType
+pub fn vmnl_graphics::GpuType::clone(&self) -> vmnl_graphics::GpuType
+impl core::cmp::Eq for vmnl_graphics::GpuType
+impl core::cmp::PartialEq for vmnl_graphics::GpuType
+pub fn vmnl_graphics::GpuType::eq(&self, &vmnl_graphics::GpuType) -> bool
+impl core::fmt::Debug for vmnl_graphics::GpuType
+pub fn vmnl_graphics::GpuType::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for vmnl_graphics::GpuType
+pub fn vmnl_graphics::GpuType::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for vmnl_graphics::GpuType
+impl core::marker::StructuralPartialEq for vmnl_graphics::GpuType
+impl core::marker::Freeze for vmnl_graphics::GpuType
+impl core::marker::Send for vmnl_graphics::GpuType
+impl core::marker::Sync for vmnl_graphics::GpuType
+impl core::marker::Unpin for vmnl_graphics::GpuType
+impl core::marker::UnsafeUnpin for vmnl_graphics::GpuType
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::GpuType
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::GpuType
 pub enum vmnl_graphics::JoystickButtonState
 pub vmnl_graphics::JoystickButtonState::Other(u8)
 pub vmnl_graphics::JoystickButtonState::Pressed
@@ -2401,6 +2448,29 @@ impl core::marker::Unpin for vmnl_graphics::PresentMode
 impl core::marker::UnsafeUnpin for vmnl_graphics::PresentMode
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::PresentMode
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::PresentMode
+pub enum vmnl_graphics::QueueFamilySelection
+pub vmnl_graphics::QueueFamilySelection::Automatic
+pub vmnl_graphics::QueueFamilySelection::Exact(u32)
+impl core::clone::Clone for vmnl_graphics::QueueFamilySelection
+pub fn vmnl_graphics::QueueFamilySelection::clone(&self) -> vmnl_graphics::QueueFamilySelection
+impl core::cmp::Eq for vmnl_graphics::QueueFamilySelection
+impl core::cmp::PartialEq for vmnl_graphics::QueueFamilySelection
+pub fn vmnl_graphics::QueueFamilySelection::eq(&self, &vmnl_graphics::QueueFamilySelection) -> bool
+impl core::default::Default for vmnl_graphics::QueueFamilySelection
+pub fn vmnl_graphics::QueueFamilySelection::default() -> vmnl_graphics::QueueFamilySelection
+impl core::fmt::Debug for vmnl_graphics::QueueFamilySelection
+pub fn vmnl_graphics::QueueFamilySelection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for vmnl_graphics::QueueFamilySelection
+pub fn vmnl_graphics::QueueFamilySelection::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for vmnl_graphics::QueueFamilySelection
+impl core::marker::StructuralPartialEq for vmnl_graphics::QueueFamilySelection
+impl core::marker::Freeze for vmnl_graphics::QueueFamilySelection
+impl core::marker::Send for vmnl_graphics::QueueFamilySelection
+impl core::marker::Sync for vmnl_graphics::QueueFamilySelection
+impl core::marker::Unpin for vmnl_graphics::QueueFamilySelection
+impl core::marker::UnsafeUnpin for vmnl_graphics::QueueFamilySelection
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::QueueFamilySelection
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::QueueFamilySelection
 pub enum vmnl_graphics::RenderMode
 pub vmnl_graphics::RenderMode::Batched
 pub vmnl_graphics::RenderMode::PerObject
@@ -2559,6 +2629,9 @@ pub vmnl_graphics::VMNLErrorKind::GlfwUnknownError
 pub vmnl_graphics::VMNLErrorKind::GlfwUnsupportedPlatform
 pub vmnl_graphics::VMNLErrorKind::GlfwVersionMismatch
 pub vmnl_graphics::VMNLErrorKind::GlfwWindowCreationFailed
+pub vmnl_graphics::VMNLErrorKind::IncompatibleGpuSelection
+pub vmnl_graphics::VMNLErrorKind::IncompatibleGpuSelection::missing_features: alloc::vec::Vec<vmnl_graphics::DeviceFeature>
+pub vmnl_graphics::VMNLErrorKind::IncompatibleGpuSelection::requested: vmnl_graphics::GpuId
 pub vmnl_graphics::VMNLErrorKind::InvalidGamepadMapping(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth
 pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth::max: f32
@@ -2575,8 +2648,13 @@ pub vmnl_graphics::VMNLErrorKind::TextureCpuAllocationFailed(alloc::string::Stri
 pub vmnl_graphics::VMNLErrorKind::TextureDecodeFailed(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::TextureSourceReadFailed(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::TextureUploadFailed(alloc::string::String)
+pub vmnl_graphics::VMNLErrorKind::UnknownGpuSelection
+pub vmnl_graphics::VMNLErrorKind::UnknownGpuSelection::requested: vmnl_graphics::GpuId
 pub vmnl_graphics::VMNLErrorKind::UnsupportedManagedColorTarget
 pub vmnl_graphics::VMNLErrorKind::UnsupportedManagedColorTarget::pair: vmnl_graphics::SurfaceColorPair
+pub vmnl_graphics::VMNLErrorKind::UnsupportedQueueFamilySelection
+pub vmnl_graphics::VMNLErrorKind::UnsupportedQueueFamilySelection::gpu: vmnl_graphics::GpuId
+pub vmnl_graphics::VMNLErrorKind::UnsupportedQueueFamilySelection::requested_family: u32
 pub vmnl_graphics::VMNLErrorKind::UnsupportedTextureSource(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::VulkanCommandBufferCreationFailed
 pub vmnl_graphics::VMNLErrorKind::VulkanDescriptorPoolCreationFailed
@@ -2674,7 +2752,9 @@ pub struct vmnl_graphics::Context
 impl vmnl_graphics::Context
 pub fn vmnl_graphics::Context::builder() -> vmnl_graphics::ContextBuilder
 pub fn vmnl_graphics::Context::collect_texture_retirements(&self) -> vmnl_graphics::VMNLResult<usize>
+pub fn vmnl_graphics::Context::device_id(&self) -> vmnl_graphics::GpuId
 pub fn vmnl_graphics::Context::device_name(&self) -> &str
+pub fn vmnl_graphics::Context::enumerate_gpu_candidates() -> vmnl_graphics::VMNLResult<alloc::vec::Vec<vmnl_graphics::GpuCandidate>>
 pub fn vmnl_graphics::Context::get_key_name(&self, vmnl_graphics::Key) -> core::option::Option<alloc::string::String>
 pub fn vmnl_graphics::Context::get_key_scancode(&self, vmnl_graphics::Key) -> core::option::Option<vmnl_graphics::Scancode>
 pub fn vmnl_graphics::Context::get_scancode_name(&self, vmnl_graphics::Scancode) -> core::option::Option<alloc::string::String>
@@ -2683,6 +2763,8 @@ pub fn vmnl_graphics::Context::is_device_feature_supported(&self, vmnl_graphics:
 pub fn vmnl_graphics::Context::is_raw_mouse_motion_supported(&self) -> bool
 pub fn vmnl_graphics::Context::line_width_limits(&self) -> vmnl_graphics::LineWidthLimits
 pub fn vmnl_graphics::Context::new() -> vmnl_graphics::VMNLResult<Self>
+pub fn vmnl_graphics::Context::queue_family_index(&self) -> u32
+pub fn vmnl_graphics::Context::queue_family_info(&self) -> vmnl_graphics::QueueFamilyInfo
 pub fn vmnl_graphics::Context::raw_color_blend_config(&self) -> vmnl_graphics::common::ColorBlendConfig
 pub fn vmnl_graphics::Context::raw_color_blend_defaults(&self) -> vmnl_graphics::common::ColorBlendOverrides
 pub fn vmnl_graphics::Context::texture_defaults(&self) -> vmnl_graphics::texture::TextureDefaults
@@ -2749,9 +2831,13 @@ impl<'pixels> core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::CursorB
 impl<'pixels> core::panic::unwind_safe::UnwindSafe for vmnl_graphics::CursorBuilder<'pixels>
 pub struct vmnl_graphics::DeviceConfig
 impl vmnl_graphics::DeviceConfig
+pub const fn vmnl_graphics::DeviceConfig::gpu_selection(&self) -> vmnl_graphics::GpuSelection
+pub const fn vmnl_graphics::DeviceConfig::queue_selection(&self) -> vmnl_graphics::QueueFamilySelection
 pub fn vmnl_graphics::DeviceConfig::require_feature(self, vmnl_graphics::DeviceFeature) -> Self
 pub fn vmnl_graphics::DeviceConfig::require_features(self, impl core::iter::traits::collect::IntoIterator<Item = vmnl_graphics::DeviceFeature>) -> Self
 pub fn vmnl_graphics::DeviceConfig::required_features(&self) -> &[vmnl_graphics::DeviceFeature]
+pub fn vmnl_graphics::DeviceConfig::with_gpu_selection(self, vmnl_graphics::GpuSelection) -> Self
+pub fn vmnl_graphics::DeviceConfig::with_queue_selection(self, vmnl_graphics::QueueFamilySelection) -> Self
 impl core::clone::Clone for vmnl_graphics::DeviceConfig
 pub fn vmnl_graphics::DeviceConfig::clone(&self) -> vmnl_graphics::DeviceConfig
 impl core::default::Default for vmnl_graphics::DeviceConfig
@@ -2821,6 +2907,52 @@ impl core::marker::Unpin for vmnl_graphics::GamepadState
 impl core::marker::UnsafeUnpin for vmnl_graphics::GamepadState
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::GamepadState
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::GamepadState
+pub struct vmnl_graphics::GpuCandidate
+impl vmnl_graphics::GpuCandidate
+pub const fn vmnl_graphics::GpuCandidate::gpu_type(&self) -> vmnl_graphics::GpuType
+pub const fn vmnl_graphics::GpuCandidate::id(&self) -> vmnl_graphics::GpuId
+pub fn vmnl_graphics::GpuCandidate::name(&self) -> &str
+pub fn vmnl_graphics::GpuCandidate::queue_families(&self) -> &[vmnl_graphics::QueueFamilyInfo]
+pub fn vmnl_graphics::GpuCandidate::queue_family(&self, u32) -> core::option::Option<&vmnl_graphics::QueueFamilyInfo>
+impl core::clone::Clone for vmnl_graphics::GpuCandidate
+pub fn vmnl_graphics::GpuCandidate::clone(&self) -> vmnl_graphics::GpuCandidate
+impl core::cmp::Eq for vmnl_graphics::GpuCandidate
+impl core::cmp::PartialEq for vmnl_graphics::GpuCandidate
+pub fn vmnl_graphics::GpuCandidate::eq(&self, &vmnl_graphics::GpuCandidate) -> bool
+impl core::fmt::Debug for vmnl_graphics::GpuCandidate
+pub fn vmnl_graphics::GpuCandidate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for vmnl_graphics::GpuCandidate
+impl core::marker::Freeze for vmnl_graphics::GpuCandidate
+impl core::marker::Send for vmnl_graphics::GpuCandidate
+impl core::marker::Sync for vmnl_graphics::GpuCandidate
+impl core::marker::Unpin for vmnl_graphics::GpuCandidate
+impl core::marker::UnsafeUnpin for vmnl_graphics::GpuCandidate
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::GpuCandidate
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::GpuCandidate
+pub struct vmnl_graphics::GpuId
+impl vmnl_graphics::GpuId
+pub const fn vmnl_graphics::GpuId::device_id(&self) -> u32
+pub const fn vmnl_graphics::GpuId::device_uuid(&self) -> core::option::Option<[u8; 16]>
+pub const fn vmnl_graphics::GpuId::from_parts(u32, u32, core::option::Option<[u8; 16]>) -> Self
+pub const fn vmnl_graphics::GpuId::vendor_id(&self) -> u32
+impl core::clone::Clone for vmnl_graphics::GpuId
+pub fn vmnl_graphics::GpuId::clone(&self) -> vmnl_graphics::GpuId
+impl core::cmp::Eq for vmnl_graphics::GpuId
+impl core::cmp::PartialEq for vmnl_graphics::GpuId
+pub fn vmnl_graphics::GpuId::eq(&self, &vmnl_graphics::GpuId) -> bool
+impl core::fmt::Debug for vmnl_graphics::GpuId
+pub fn vmnl_graphics::GpuId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for vmnl_graphics::GpuId
+pub fn vmnl_graphics::GpuId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for vmnl_graphics::GpuId
+impl core::marker::StructuralPartialEq for vmnl_graphics::GpuId
+impl core::marker::Freeze for vmnl_graphics::GpuId
+impl core::marker::Send for vmnl_graphics::GpuId
+impl core::marker::Sync for vmnl_graphics::GpuId
+impl core::marker::Unpin for vmnl_graphics::GpuId
+impl core::marker::UnsafeUnpin for vmnl_graphics::GpuId
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::GpuId
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::GpuId
 pub struct vmnl_graphics::Input
 impl vmnl_graphics::Input
 pub const fn vmnl_graphics::Input::joystick(&self, vmnl_graphics::JoystickId) -> &vmnl_graphics::JoystickState
@@ -3119,6 +3251,29 @@ impl core::marker::Unpin for vmnl_graphics::MouseState
 impl core::marker::UnsafeUnpin for vmnl_graphics::MouseState
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::MouseState
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::MouseState
+pub struct vmnl_graphics::QueueFamilyInfo
+impl vmnl_graphics::QueueFamilyInfo
+pub const fn vmnl_graphics::QueueFamilyInfo::index(&self) -> u32
+pub const fn vmnl_graphics::QueueFamilyInfo::queue_count(&self) -> u32
+pub const fn vmnl_graphics::QueueFamilyInfo::supports_compute(&self) -> bool
+pub const fn vmnl_graphics::QueueFamilyInfo::supports_graphics(&self) -> bool
+pub const fn vmnl_graphics::QueueFamilyInfo::supports_transfer(&self) -> bool
+pub const fn vmnl_graphics::QueueFamilyInfo::timestamp_valid_bits(&self) -> core::option::Option<u32>
+impl core::clone::Clone for vmnl_graphics::QueueFamilyInfo
+pub fn vmnl_graphics::QueueFamilyInfo::clone(&self) -> vmnl_graphics::QueueFamilyInfo
+impl core::cmp::Eq for vmnl_graphics::QueueFamilyInfo
+impl core::cmp::PartialEq for vmnl_graphics::QueueFamilyInfo
+pub fn vmnl_graphics::QueueFamilyInfo::eq(&self, &vmnl_graphics::QueueFamilyInfo) -> bool
+impl core::fmt::Debug for vmnl_graphics::QueueFamilyInfo
+pub fn vmnl_graphics::QueueFamilyInfo::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for vmnl_graphics::QueueFamilyInfo
+impl core::marker::Freeze for vmnl_graphics::QueueFamilyInfo
+impl core::marker::Send for vmnl_graphics::QueueFamilyInfo
+impl core::marker::Sync for vmnl_graphics::QueueFamilyInfo
+impl core::marker::Unpin for vmnl_graphics::QueueFamilyInfo
+impl core::marker::UnsafeUnpin for vmnl_graphics::QueueFamilyInfo
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::QueueFamilyInfo
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::QueueFamilyInfo
 pub struct vmnl_graphics::RenderTargetConfig
 impl vmnl_graphics::RenderTargetConfig
 pub const fn vmnl_graphics::RenderTargetConfig::clear_depth(self, f32) -> Self

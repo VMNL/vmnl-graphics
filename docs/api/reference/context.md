@@ -22,6 +22,10 @@ keyboard metadata queries.
 | `Context::raw_color_blend_config()` | Copy the complete context blend configuration resolved against the opaque preset. |
 | `Context::line_width_limits()` | Copy the selected GPU's line-width range and granularity; this does not activate `WideLines`. |
 | `Context::device_name()` | Borrow the selected GPU's diagnostic name, without allocation. |
+| `Context::device_id()` | Copy the resolved [`GpuId`](gpu_id.md) of the selected GPU. |
+| `Context::queue_family_index()` | Copy the resolved graphics queue family index within the selected GPU. |
+| `Context::queue_family_info()` | Copy the resolved family's [`QueueFamilyInfo`](queue_family_info.md) capabilities. |
+| `Context::enumerate_gpu_candidates()` | List all physical GPUs with capabilities through a temporary GLFW/Vulkan instance. |
 | `Context::is_device_feature_supported(DeviceFeature)` | Read feature support on the selected physical device. |
 | `Context::is_device_feature_enabled(DeviceFeature)` | Read activation on the context's logical device. |
 | `Context::collect_texture_retirements()` | Poll and release completed `DeferToContext` texture resources; return the collected count or an observed upload error. |
@@ -37,10 +41,14 @@ keyboard metadata queries.
 required by VMNL. `Context::new()` is equivalent to `Context::builder().build()` and requests no
 optional device features. A `DeviceConfig` passed to `ContextBuilder::device` constrains candidates
 to GPUs supporting every required feature, then enables those features on the selected logical
-device. No requirement is silently dropped. Clients cannot currently select an explicit GPU or
-queue. When candidates have equal rank,
+device. No requirement is silently dropped. `DeviceConfig` can additionally request an exact GPU
+([`GpuSelection::Exact`](gpu_selection.md)) and an exact graphics queue family
+([`QueueFamilySelection::Exact`](queue_family_selection.md)); both are revalidated at build time and
+fail with a structured error instead of falling back. Under automatic selection, when candidates
+have equal rank,
 selection follows backend enumeration order and is therefore not deterministic across equal-ranked
-devices. Keyboard queries are uncached and use the active layout at call time. `Key::Unknown`,
+devices. The resolved GPU identity and queue family are inspectable through `device_id`,
+`queue_family_index`, and `queue_family_info`. Keyboard queries are uncached and use the active layout at call time. `Key::Unknown`,
 non-printable values, invalid scancodes, and unsupported mappings return `None`. On Wayland, name
 queries also return `None` until `Window::poll_events` observes the first keyboard event; this
 avoids calling the bundled GLFW XKB path before its state is initialized. Scancode queries remain
@@ -68,10 +76,12 @@ allocator setup. Errors are returned as `VMNLResult`; no public panic contract i
 Keyboard queries expose GLFW's null or unknown
 sentinel as `None`; backend failures are reported through the configured GLFW error callback.
 
-Nonempty requirements with no compatible GPU produce `DeviceRequirementsNotMet` carrying the
-complete requested feature list. Empty defaults preserve `VulkanUnsupportedFeature` when no
-compatible GPU exists. Capability filtering occurs after instance creation but before device
-creation; initialization objects are released on failure.
+Nonempty requirements with no compatible GPU under automatic selection produce
+`DeviceRequirementsNotMet` carrying the complete requested feature list. Empty defaults preserve
+`VulkanUnsupportedFeature` when no compatible GPU exists. An exact GPU request produces
+`UnknownGpuSelection` or `IncompatibleGpuSelection`; an exact queue family request produces
+`UnsupportedQueueFamilySelection`. Capability filtering occurs after instance creation but before
+device creation; initialization objects are released on failure.
 
 ## Allocation, transfers, synchronization, and GPU cost
 
