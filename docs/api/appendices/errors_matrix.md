@@ -5,7 +5,7 @@
 | `InputRuntime::acquire` / builder | GLFW initialization failure; explicit active-config conflict; active runtime owned by another thread | Use the resolved active setting or acquire/drop handles on the GLFW thread |
 | `InputRuntime::sample_joystick` / mapping update | Backend callback/query failure (`GlfwInputOperationFailed`); rejected mapping bytes (`InvalidGamepadMapping`) | Check slot/backend state or correct the mapping text |
 | `Context::new` | Vulkan initialization/device/queue/allocator categories | Abort graphics initialization or retry after environment change |
-| `ContextBuilder::build` | initialization categories; `DeviceRequirementsNotMet` with the complete feature list for an unsatisfied nonempty request | Require a compatible GPU or explicitly change the requested configuration; requirements are never silently dropped |
+| `ContextBuilder::build` | initialization categories; `DeviceRequirementsNotMet` with the complete feature list for an unsatisfied nonempty request under automatic GPU selection; `UnknownGpuSelection`/`IncompatibleGpuSelection` for a rejected exact GPU; `UnsupportedQueueFamilySelection` for a rejected exact queue family | Require a compatible GPU or explicitly change the requested configuration; requirements and exact selections are never silently dropped or substituted |
 | `WindowBuilder::build` | invalid size; GLFW/surface/swapchain/shader/render-target failures; unsupported strict present mode | Fix configuration or environment; choose preferred/portable present mode |
 | Surface color policy or recreation | `InvalidState` for invalid preferences; `SurfaceColorUnavailable` for no matching pair; `VulkanSurfaceColorQueryFailed` for enumeration failure; `SurfaceColorPairLost` if the selected pair disappears; `SwapchainRecreationRequiresNewWindow` after failed native replacement that retired the old swapchain | Correct or inspect the requested pairs; retry if the required pair returns; rebuild the window after unrecoverable retirement |
 | Managed textured 2D output | `UnsupportedManagedColorTarget` for a target outside the managed sRGB route | Select a BGRA8 or RGBA8 sRGB attachment with `SRGB_NON_LINEAR` to build the textured shape |
@@ -30,5 +30,7 @@
 | GLFW callbacks/infallible setters | No typed result; routed through callback/default backend handling | Log/classify callback and reconcile observed state |
 | `time::Clock` reads and transitions | Infallible; interval and accumulation arithmetic saturates at zero/`Duration::MAX` instead of wrapping or panicking | None |
 | `time::Timer::new` | `InvalidState` with message `timer duration must be strictly positive` for a zero duration in either mode | Supply a strictly positive `Duration` |
+| `Transform2D` constructors, `map_point`, `inverse`, `then` | `InvalidState` on NaN/infinite inputs or out-of-`f32`-range results; singular inverse | Correct the values; no state is modified on failure |
+| 2D draw on a legacy-interface window | `InvalidState` before submission when the effective transform is non-identity | Use `vertex_shader_with_transform` or an identity transform |
 
 `VMNLErrorKind` is non-exhaustive. This table groups public behavior; exact per-item variants remain in Rustdoc/reference pages.

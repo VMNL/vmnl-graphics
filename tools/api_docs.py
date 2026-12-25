@@ -408,9 +408,26 @@ def row_by_symbol(rows: Iterable[CoverageRow]) -> dict[str, CoverageRow]:
     return result
 
 
+def choose_trait_anchor(name: str, html_content: str | None) -> str:
+    """Rustdoc anchors required trait methods as `tymethod.` but provided (defaulted)
+    trait methods as `method.`; probe the built page when available."""
+    if html_content is not None:
+        escaped = html.escape(f"method.{name}", quote=True)
+        if f'id="{escaped}"' in html_content or f"id='{escaped}'" in html_content:
+            return f"method.{name}"
+    return f"tymethod.{name}"
+
+
 def method_anchor(row: CoverageRow, method: PublicMethod) -> str:
-    prefix = "tymethod" if row.item.kind == "trait" else "method"
-    return f"{prefix}.{method.name}"
+    if row.item.kind != "trait":
+        return f"method.{method.name}"
+    resolved = local_target(MATRIX_PATH.parent, row.rustdoc_target)
+    content = None
+    if resolved is not None:
+        rustdoc, _ = resolved
+        if rustdoc.is_file():
+            content = rustdoc.read_text(encoding="utf-8")
+    return choose_trait_anchor(method.name, content)
 
 
 def method_page(row: CoverageRow, method: PublicMethod) -> tuple[str, str]:
@@ -511,8 +528,20 @@ def validate_method_anchors(surface: Surface, rows: Iterable[CoverageRow]) -> No
             raise ApiDocsError(f"missing Rustdoc page for {method.owner}::{method.name}: {rustdoc}")
         anchor = method_anchor(row, method)
         content = rustdoc.read_text(encoding="utf-8")
-        escaped = html.escape(anchor, quote=True)
-        if f'id="{escaped}"' not in content and f"id='{escaped}'" not in content:
+        # Provided trait methods may render under `method.` instead of `tymethod.`.
+        candidates = [anchor]
+        if row.item.kind == "trait":
+            alternative = (
+                f"method.{method.name}"
+                if anchor.startswith("tymethod.")
+                else f"tymethod.{method.name}"
+            )
+            candidates.append(alternative)
+        if not any(
+            f'id="{html.escape(candidate, quote=True)}"' in content
+            or f"id='{html.escape(candidate, quote=True)}'" in content
+            for candidate in candidates
+        ):
             raise ApiDocsError(
                 f"missing Rustdoc method anchor #{anchor} for {method.owner}::{method.name}"
             )

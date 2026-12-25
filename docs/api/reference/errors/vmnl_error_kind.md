@@ -18,6 +18,7 @@ Classifies initialization, windowing, Vulkan, validation, and client-state failu
 | Client/state | `InvalidWindowSize`, `InvalidGamepadMapping(String)`, `InvalidState(String)` |
 | Texture source and upload | `TextureDecodeFailed(String)`, `TextureCpuAllocationFailed(String)`, `TextureSourceReadFailed(String)`, `TextureUploadFailed(String)`, `UnsupportedTextureSource(String)` |
 | Device requirements | `DeviceRequirementsNotMet { required_features: Vec<DeviceFeature> }` |
+| GPU/queue selection | `UnknownGpuSelection { requested: GpuId }`, `IncompatibleGpuSelection { requested: GpuId, missing_features: Vec<DeviceFeature> }`, `UnsupportedQueueFamilySelection { gpu: GpuId, requested_family: u32 }` |
 | Pipeline rasterization | `DeviceFeatureNotEnabled { feature: DeviceFeature }`, `InvalidLineWidth { value: f32, min: f32, max: f32 }` |
 | Surface color and recreation | `VulkanSurfaceColorQueryFailed`, `SurfaceColorUnavailable { requested: SurfaceColorConfig }`, `SurfaceColorPairLost { pair: SurfaceColorPair }`, `SwapchainRecreationRequiresNewWindow` |
 | Managed textured 2D output | `UnsupportedManagedColorTarget { pair: SurfaceColorPair }` |
@@ -31,6 +32,12 @@ Variants are constructed directly. `GlfwInputOperationFailed` owns the operation
 detail. There is no default and no validator.
 
 `DeviceRequirementsNotMet` carries all requested features in first-request order when no baseline-compatible GPU supports their combination; individual features may still be supported separately on different devices.
+
+`UnknownGpuSelection` reports an exact GPU identity that no enumerated device carries.
+`IncompatibleGpuSelection` reports the exactly selected GPU and only the required features it
+lacks; an empty list means the GPU fails the baseline extension or graphics-queue requirement.
+`UnsupportedQueueFamilySelection` reports the GPU and the requested family index that is absent or
+lacks graphics support. Exact selections never fall back to another candidate.
 
 `DeviceFeatureNotEnabled` identifies a feature not activated on the pipeline's device. `InvalidLineWidth` retains the requested value (including NaN/infinity) and the device range. These are build-time errors before shader compilation.
 
@@ -48,7 +55,7 @@ Line widths and their range are in framebuffer units. Valid pipeline requests mu
 
 Unit variants own no resources. Message-bearing variants own their strings; the initialization
 conflict carries two booleans and owns no heap data.
-`DeviceRequirementsNotMet` owns a feature vector.
+`DeviceRequirementsNotMet` and `IncompatibleGpuSelection` own feature vectors; the selection variants own a `GpuId` copy and a `u32`.
 
 ## Errors, panics, and failure conditions
 

@@ -42,6 +42,10 @@ pub(crate) struct WindowHandle {
     pub(crate) pipeline_2d_opaque: Arc<GraphicsPipeline>,
     /// Preconfigured alpha-blended 2D Vulkan graphics pipeline used to render into the framebuffer.
     pub(crate) pipeline_2d_alpha: Arc<GraphicsPipeline>,
+    /// Vertex shader interface requested through the window builder.
+    pub(crate) requested_vertex_shader_interface: crate::window::VertexShaderInterface,
+    /// Vertex shader interface effectively used by the created 2D pipelines.
+    pub(crate) vertex_shader_interface: crate::window::VertexShaderInterface,
     /// Synchronization primitive representing the completion of the previous frame.
     pub(crate) previous_frame_end: Option<Box<dyn GpuFuture + Send + Sync>>,
     /// Uploads of textures sampled by the last submitted frame, without extending their lifetime.

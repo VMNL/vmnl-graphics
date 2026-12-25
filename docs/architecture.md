@@ -125,7 +125,7 @@ compatibility baseline; their present behavior remains documented in the API boo
   The window exposes the request and resolved pair and keeps the pair across swapchain recreation.
 
 - `vmnl_graphics` is the public dependency and import boundary.
-- `ContextBuilder::device(DeviceConfig)` configures required device features and exposes support/activation inspection through `Context`; GPU identity, queue and allocator selection remain automatic.
+- `ContextBuilder::device(DeviceConfig)` configures required device features plus optional exact GPU identity and graphics queue family selection, and exposes support/activation inspection and the resolved device/queue through `Context`; allocator selection remains automatic.
 - `vmnl_graphics` owns rendering, windowing, input, and GPU resource behavior.
 - `InputRuntime` and `Context` share the same GLFW owner; standalone input access does not create a
   Vulkan instance or window.
@@ -144,7 +144,7 @@ backend independence, and native qualification remain separate from the version 
 | Area | Maturity | Scope |
 |------|----------|-------|
 | `window` and input | Available | Window lifecycle, events, monitors, keyboard, and mouse. |
-| `d2` | Available | 2D shapes and rendering primitives. |
+| `d2` | Available, dynamic transforms accepted for 0.2.0 | 2D shapes and rendering primitives; `Transform2D` plus per-draw `Draw2D` overrides move geometry without rebuilding it. |
 | `raw` | Available within limits | Lower-level pipeline and geometry control; backend-coupled traits remain unstable. |
 | `time` | Accepted for 0.2.0 | Owned elapsed-time `Clock` on `std::time::Instant`, caller-advanced one-shot/repeating `Timer`, and the standard `Duration` re-export; no window, GPU, or backend dependency. |
 
@@ -173,7 +173,7 @@ workflow. Broader engine facilities require a concrete use case and remain optio
 ## Development Order
 
 1. Maintain the current `0.1.0` window/input, raw graphics, and 2D baseline, including its documented limits.
-2. Add textures and the accepted `time` API (`Clock` elapsed-time measurement and caller-advanced `Timer`) for `0.2.0` without breaking the published `0.1.0` contracts.
+2. Add textures, the accepted `time` API (`Clock` elapsed-time measurement and caller-advanced `Timer`), and accepted dynamic 2D transforms (`d2::Transform2D`, `d2::Draw2D`, managed vertex shader interface) for `0.2.0` without breaking the published `0.1.0` contracts.
 3. Develop text and batching from the public graphics primitives.
 4. Add optional graphics composition helpers from existing public primitives.
 5. Complete the stable Rust surface, C ABI, C++ wrapper, platform qualification, and reference

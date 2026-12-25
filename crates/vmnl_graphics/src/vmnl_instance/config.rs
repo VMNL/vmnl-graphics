@@ -3,7 +3,7 @@
 
 //! CPU-side context configuration and device feature requirements.
 
-use super::{Context, VMNLInstance};
+use super::{Context, GpuSelection, QueueFamilySelection, VMNLInstance};
 use crate::{common::ColorBlendOverrides, texture::TextureDefaults, VMNLResult};
 use std::rc::Rc;
 use vulkano::device::DeviceFeatures;
@@ -75,18 +75,21 @@ impl DeviceFeature {
 
 /// CPU-side requirements for the logical device created by a [`ContextBuilder`].
 ///
-/// The default requests no optional features. Requirements accumulate without
+/// The default requests no optional features and uses automatic GPU and
+/// graphics queue family selection. Requirements accumulate without
 /// duplicates, in first-request order. No GPU or GLFW initialization occurs
 /// while configuring this value; its requirement list may allocate CPU memory.
 ///
 /// # Example
 ///
 /// ```rust
-/// use vmnl_graphics::{DeviceConfig, DeviceFeature};
+/// use vmnl_graphics::{DeviceConfig, DeviceFeature, GpuId, GpuSelection, QueueFamilySelection};
 ///
 /// let device = DeviceConfig::default()
 ///     .require_feature(DeviceFeature::WideLines)
-///     .require_features([DeviceFeature::WideLines, DeviceFeature::FillModeNonSolid]);
+///     .require_features([DeviceFeature::WideLines, DeviceFeature::FillModeNonSolid])
+///     .with_gpu_selection(GpuSelection::Exact(GpuId::from_parts(0x10de, 0x2684, None)))
+///     .with_queue_selection(QueueFamilySelection::Exact(0));
 /// assert_eq!(
 ///     device.required_features(),
 ///     &[DeviceFeature::WideLines, DeviceFeature::FillModeNonSolid],
@@ -95,6 +98,8 @@ impl DeviceFeature {
 #[derive(Clone, Debug, Default)]
 pub struct DeviceConfig {
     required_features: Vec<DeviceFeature>,
+    gpu_selection: GpuSelection,
+    queue_selection: QueueFamilySelection,
 }
 
 impl DeviceConfig {
@@ -146,6 +151,65 @@ impl DeviceConfig {
         &self.required_features
     }
 
+    /// Sets the policy for choosing the physical GPU.
+    ///
+    /// The default is [`GpuSelection::Automatic`]. An exact request is
+    /// revalidated when the owning [`ContextBuilder`] builds and fails with a
+    /// structured error instead of falling back to another GPU.
+    ///
+    /// # Arguments
+    ///
+    /// - `selection` supplies the GPU selection policy. See [`GpuSelection`].
+    ///
+    /// # Example
+    ///
+    /// See [`with_gpu_selection` in the shared example](Self#example).
+    #[must_use]
+    pub fn with_gpu_selection(mut self, selection: GpuSelection) -> Self {
+        self.gpu_selection = selection;
+        self
+    }
+
+    /// Returns the requested GPU selection policy.
+    ///
+    /// # Example
+    ///
+    /// See [`with_gpu_selection` in the shared example](Self#example).
+    #[must_use]
+    pub const fn gpu_selection(&self) -> GpuSelection {
+        self.gpu_selection
+    }
+
+    /// Sets the policy for choosing the graphics queue family on the selected GPU.
+    ///
+    /// The default is [`QueueFamilySelection::Automatic`]. The family index is
+    /// resolved against the GPU chosen by [`GpuSelection`], so setting one
+    /// policy never rewrites the other.
+    ///
+    /// # Arguments
+    ///
+    /// - `selection` supplies the queue family selection policy. See
+    ///   [`QueueFamilySelection`].
+    ///
+    /// # Example
+    ///
+    /// See [`with_queue_selection` in the shared example](Self#example).
+    #[must_use]
+    pub fn with_queue_selection(mut self, selection: QueueFamilySelection) -> Self {
+        self.queue_selection = selection;
+        self
+    }
+
+    /// Returns the requested graphics queue family selection policy.
+    ///
+    /// # Example
+    ///
+    /// See [`with_queue_selection` in the shared example](Self#example).
+    #[must_use]
+    pub const fn queue_selection(&self) -> QueueFamilySelection {
+        self.queue_selection
+    }
+
     /// Translates the recorded VMNL device requests into the features passed to logical device
     /// creation.
     pub(super) fn enabled_features(&self) -> DeviceFeatures {
@@ -172,11 +236,13 @@ impl DeviceConfig {
     }
 }
 
-/// Builder for a graphics [`Context`], with automatic device and queue selection.
+/// Builder for a graphics [`Context`], with configurable device and queue selection.
 ///
 /// Construction and configuration are CPU-only. The default preserves
 /// [`Context::new`]'s automatic selection policy and requests no optional device
-/// features. No Vulkan objects or GLFW lifetime are acquired until [`Self::build`].
+/// features; [`DeviceConfig`] can instead request an exact GPU and graphics
+/// queue family. No Vulkan objects or GLFW lifetime are acquired until
+/// [`Self::build`].
 ///
 /// # Example
 ///
@@ -282,21 +348,29 @@ impl ContextBuilder {
 
     /// Builds the complete context, enabling every requested device feature.
     ///
-    /// This initializes GLFW and a Vulkan instance, filters physical devices by
-    /// the baseline extensions/graphics queue and all requested features, then
-    /// creates the selected logical device, queue and allocators. Existing
-    /// device-type ranking and backend-dependent tie ordering are preserved.
-    /// Requested features are never silently dropped. Temporary initialization
-    /// objects are released on failure; clones of the result share one device.
+    /// This initializes GLFW and a Vulkan instance, then resolves the GPU and
+    /// graphics queue family from [`DeviceConfig`]'s selection policies: an
+    /// exact request is revalidated against the enumerated devices and fails
+    /// with a structured error instead of falling back, while the automatic
+    /// default filters physical devices by the baseline extensions/graphics
+    /// queue and all requested features, then applies the existing device-type
+    /// ranking and backend-dependent tie ordering. Finally it creates the
+    /// selected logical device, queue and allocators. Requested features are
+    /// never silently dropped. Temporary initialization objects are released
+    /// on failure; clones of the result share one device.
     ///
     /// # Errors
     ///
     /// Returns `DeviceRequirementsNotMet` if no compatible GPU satisfies a
-    /// nonempty feature request. An empty request preserves the existing
-    /// `VulkanUnsupportedFeature` category when no compatible GPU exists.
-    /// GLFW, instance enumeration/creation and device-creation failures retain
-    /// their existing categories. Capability checks require the Vulkan instance;
-    /// failure can occur after instance creation but before device creation.
+    /// nonempty feature request under automatic selection. An empty request
+    /// preserves the existing `VulkanUnsupportedFeature` category when no
+    /// compatible GPU exists. An exact GPU request returns
+    /// `UnknownGpuSelection` or `IncompatibleGpuSelection`; an exact queue
+    /// family request returns `UnsupportedQueueFamilySelection`. GLFW,
+    /// instance enumeration/creation and device-creation failures retain
+    /// their existing categories. Capability checks require the Vulkan
+    /// instance; failure can occur after instance creation but before device
+    /// creation.
     ///
     /// # Example
     ///

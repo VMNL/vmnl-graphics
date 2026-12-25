@@ -11,6 +11,7 @@ just build <example>
 
 | Example | Command | Covers |
 | --- | --- | --- |
+| [`d2_dynamic_transforms`](d2/dynamic_transforms/src/main.rs) | `just run d2_dynamic_transforms` | Animate a pivoted shape with `Transform2D` and draw two placements of one geometry in a single frame via `Draw2D` overrides, without rebuilding geometry. |
 | [`d2_alpha_order`](d2/alpha_order/src/main.rs) | `just run d2_alpha_order` | Start with blue drawn over red. Press Space to reverse the two translucent passes. Only the overlap changes color. |
 | [`d2_arc`](d2/arc/src/main.rs) | `just run d2_arc` | Two equal elliptical arcs. The left has flat ends and the right has round ends. |
 | [`d2_circle`](d2/circle/src/main.rs) | `just run d2_circle` | Both setter orders give identical cyan discs in the top row and identical yellow outlines in the lower row. |
@@ -26,6 +27,7 @@ just build <example>
 | [`d2_rounded_rectangle`](d2/rounded_rectangle/src/main.rs) | `just run d2_rounded_rectangle` | Compare uniform, asymmetric, rotated and partially rounded corners. |
 | [`d2_sector`](d2/sector/src/main.rs) | `just run d2_sector` | A green filled quarter-circle appears, with two straight radial edges. |
 | [`d2_textured_color`](d2/textured_color/src/main.rs) | `just run d2_textured_color` | Compare straight and premultiplied panels over black and white before and after resize. The output shows the source encoding, blend factors and selected attachment. [Color modes, errors and regression checks](../docs/api/workflows/verify_texture_color.md). Escape closes. |
+| [`d2_textured_transforms`](d2/textured_transforms/src/main.rs) | `just run d2_textured_transforms` | One textured quad built once, drawn twice per frame (orbiting + spinning via the stored `Transform2D`, mirrored + scaled via a `Draw2D` override) without rebuilding geometry. Escape closes. |
 | [`d2_triangle`](d2/triangle/src/main.rs) | `just run d2_triangle` | Equivalent triangles show the same three-color gradient through the two triangle constructors. |
 | [`input_cursor`](input/cursor/src/main.rs) | `just run input_cursor` | Press S for the standard pointing hand, U for a custom cross and O for the backend default. |
 | [`input_cursor_modes`](input/cursor_modes/src/main.rs) | `just run input_cursor_modes` | Move the mouse and press N/V/D/G to change modes. Press P to center it on supported backends. In Disabled mode, M toggles raw motion where supported. |

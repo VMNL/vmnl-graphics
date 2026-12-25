@@ -18,6 +18,10 @@
 | enum | `vmnl_graphics::GamepadAxis` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.GamepadAxis.html) |
 | enum | `vmnl_graphics::GamepadButton` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.GamepadButton.html) |
 | struct | `vmnl_graphics::GamepadState` | [Joystick and gamepad samples](../reference/joystick_gamepad.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.GamepadState.html) |
+| struct | `vmnl_graphics::GpuCandidate` | [GpuCandidate](../reference/gpu_candidate.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.GpuCandidate.html) |
+| struct | `vmnl_graphics::GpuId` | [GpuId](../reference/gpu_id.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.GpuId.html) |
+| enum | `vmnl_graphics::GpuSelection` | [GpuSelection](../reference/gpu_selection.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.GpuSelection.html) |
+| enum | `vmnl_graphics::GpuType` | [GpuType](../reference/gpu_type.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.GpuType.html) |
 | struct | `vmnl_graphics::Input` | [Input](../reference/window/input/input.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.Input.html) |
 | struct | `vmnl_graphics::InputRuntime` | [InputRuntime](../reference/input_runtime.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.InputRuntime.html) |
 | struct | `vmnl_graphics::InputRuntimeBuilder` | [InputRuntime](../reference/input_runtime.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.InputRuntimeBuilder.html) |
@@ -37,6 +41,8 @@
 | enum | `vmnl_graphics::MouseButton` | [MouseButton](../reference/window/input/mouse_button.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.MouseButton.html) |
 | struct | `vmnl_graphics::MouseState` | [MouseState](../reference/window/input/mouse_state.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.MouseState.html) |
 | enum | `vmnl_graphics::PresentMode` | [PresentMode](../reference/window/present_mode.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.PresentMode.html) |
+| struct | `vmnl_graphics::QueueFamilyInfo` | [QueueFamilyInfo](../reference/queue_family_info.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.QueueFamilyInfo.html) |
+| enum | `vmnl_graphics::QueueFamilySelection` | [QueueFamilySelection](../reference/queue_family_selection.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.QueueFamilySelection.html) |
 | enum | `vmnl_graphics::RenderMode` | [RenderMode](../reference/window/rendering/render_mode.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.RenderMode.html) |
 | struct | `vmnl_graphics::RenderTargetConfig` | [RenderTargetConfig](../reference/window/render_target_config.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.RenderTargetConfig.html) |
 | struct | `vmnl_graphics::RenderTargetInfo` | [RenderTargetInfo](../reference/window/render_target_info.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.RenderTargetInfo.html) |
@@ -56,6 +62,7 @@
 | enum | `vmnl_graphics::VMNLErrorKind` | [VMNLErrorKind](../reference/errors/vmnl_error_kind.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.VMNLErrorKind.html) |
 | struct | `vmnl_graphics::VMNLErrorLocation` | [VMNLErrorLocation](../reference/errors/vmnl_error_location.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.VMNLErrorLocation.html) |
 | alias | `vmnl_graphics::VMNLResult` | [VMNLResult](../reference/errors/vmnl_result.md) | [Rustdoc](../../../target/doc/vmnl_graphics/type.VMNLResult.html) |
+| enum | `vmnl_graphics::VertexShaderInterface` | [VertexShaderInterface](../reference/window/vertex_shader_interface.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.VertexShaderInterface.html) |
 | struct | `vmnl_graphics::VideoMode` | [VideoMode](../reference/window/monitors/video_mode.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.VideoMode.html) |
 | struct | `vmnl_graphics::Window` | [Window](../reference/window/window.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.Window.html) |
 | struct | `vmnl_graphics::WindowBuilder` | [WindowBuilder](../reference/window/window_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.WindowBuilder.html) |
@@ -68,6 +75,7 @@
 | enum | `vmnl_graphics::common::ShaderSource` | [ShaderSource](../reference/common/shader_source.md) | [Rustdoc](../../../target/doc/vmnl_graphics/common/enum.ShaderSource.html) |
 | enum | `vmnl_graphics::d2::Anchor` | [Anchor](../reference/d2/shapes/anchor.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/enum.Anchor.html) |
 | struct | `vmnl_graphics::d2::CornerRadii` | [CornerRadii](../reference/d2/shapes/corner_radii.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.CornerRadii.html) |
+| struct | `vmnl_graphics::d2::Draw2D` | [Draw2D](../reference/d2/draw2d.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Draw2D.html) |
 | trait | `vmnl_graphics::d2::Drawable2D` | [Drawable2D](../reference/d2/drawable_2d.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/trait.Drawable2D.html) |
 | struct | `vmnl_graphics::d2::IndexedShapeBuilder` | [IndexedShapeBuilder](../reference/d2/shapes/indexed_shape_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.IndexedShapeBuilder.html) |
 | struct | `vmnl_graphics::d2::LineBuilder` | [LineBuilder](../reference/d2/shapes/line_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.LineBuilder.html) |
@@ -81,6 +89,7 @@
 | struct | `vmnl_graphics::d2::TexturedShape` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TexturedShape.html) |
 | struct | `vmnl_graphics::d2::TexturedShapeBuilder` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TexturedShapeBuilder.html) |
 | struct | `vmnl_graphics::d2::TexturedVertex2D` | [Indexed textured shapes](../reference/d2/textured_shape.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TexturedVertex2D.html) |
+| struct | `vmnl_graphics::d2::Transform2D` | [Transform2D](../reference/d2/transform2d.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Transform2D.html) |
 | struct | `vmnl_graphics::d2::TriangleBuilder` | [TriangleBuilder](../reference/d2/shapes/triangle_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.TriangleBuilder.html) |
 | struct | `vmnl_graphics::d2::Vector2f` | [Vector2f](../reference/d2/vector_2f.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Vector2f.html) |
 | struct | `vmnl_graphics::d2::Vertex2D` | [Vertex2D](../reference/d2/vertex_2d.md) | [Rustdoc](../../../target/doc/vmnl_graphics/d2/struct.Vertex2D.html) |

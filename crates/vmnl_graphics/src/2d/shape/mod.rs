@@ -14,8 +14,8 @@ mod textured;
 mod triangle;
 mod validation;
 
-use super::render_item::{ColorDraw, Draw2D};
-use super::{Drawable2D, GpuVertex2D, RenderItem2D, Vector2f, Vertex2D};
+use super::render_item::{ColorDraw, Draw2DKind};
+use super::{Drawable2D, GpuVertex2D, RenderItem2D, Transform2D, Vector2f, Vertex2D};
 use crate::{
     common::{BlendMode, GpuGeometry, GraphicsResourceFactory, MaterialKey, PipelineKey},
     d2::shape::circle::CircleBuilder,
@@ -93,6 +93,10 @@ pub struct Shape {
     pub(crate) blend_mode: BlendMode,
     /// GPU geometry used by the 2D backend.
     pub(crate) geometry: GpuGeometry<GpuVertex2D>,
+    /// Stored default transform applied when a draw does not override it.
+    pub(crate) transform: Transform2D,
+    /// Local-axis-aligned bounding box of the CPU vertex positions at build time.
+    pub(crate) local_bounds: [Vector2f; 2],
 }
 
 impl AsRef<Self> for Shape {
@@ -106,7 +110,7 @@ impl Drawable2D for Shape {
     /// Convert the shape into a 2D backend draw item.
     fn render_item_2d(&self) -> RenderItem2D {
         RenderItem2D {
-            draw: Draw2D::Color(ColorDraw {
+            draw: Draw2DKind::Color(ColorDraw {
                 pipeline_key: PipelineKey::Color2D,
                 material_key: MaterialKey::VertexColor,
                 blend_mode: self.blend_mode,
@@ -115,13 +119,84 @@ impl Drawable2D for Shape {
                 vertex_count: self.geometry.vertex_count,
                 index_count: self.geometry.index_count,
             }),
+            transform: self.transform,
+            bounds: self.local_bounds,
         }
+    }
+
+    fn transform_2d(&self) -> Transform2D {
+        self.transform
     }
 }
 
 impl GraphicsResourceFactory for Shape {}
 
 impl Shape {
+    /// Returns the stored default transform of this shape.
+    ///
+    /// The transform is applied at draw time; it does not modify the geometry buffers.
+    /// The default is [`Transform2D::IDENTITY`].
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # use vmnl_graphics::Context;
+    /// # use vmnl_graphics::d2::{Shape, Transform2D};
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// # let context = Context::new()?;
+    /// let rect = Shape::rect(40.0, 20.0).build(&context)?;
+    /// assert!(rect.transform().is_identity());
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[must_use]
+    pub fn transform(&self) -> Transform2D {
+        self.transform
+    }
+
+    /// Replaces the stored default transform of this shape.
+    ///
+    /// The geometry buffers are not rebuilt or reuploaded; the new value is captured by
+    /// value into each [`RenderItem2D`] queued afterwards. A
+    /// [`Draw2D`](crate::d2::Draw2D) override still replaces this value per draw.
+    /// Since [`Transform2D`] constructors are validated, an invalid transform can never be
+    /// stored here and the previous transform is left unchanged on a failed construction.
+    ///
+    /// # Arguments
+    ///
+    /// - `transform`: New stored default transform, for example from
+    ///   [`Transform2D::from_trs`] or [`Transform2D::from_translation`].
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # use vmnl_graphics::Context;
+    /// # use vmnl_graphics::d2::{Shape, Transform2D, Vector2f};
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// # let context = Context::new()?;
+    /// let mut rect = Shape::rect(40.0, 20.0).build(&context)?;
+    /// rect.set_transform(Transform2D::from_translation(Vector2f { x: 120.0, y: 80.0 })?);
+    /// assert_eq!(
+    ///     rect.transform().map_point(Vector2f { x: 0.0, y: 0.0 })?,
+    ///     Vector2f { x: 120.0, y: 80.0 }
+    /// );
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn set_transform(&mut self, transform: Transform2D) {
+        self.transform = transform;
+    }
+
+    /// Returns the local bounding box (min, max) of the geometry in its own coordinates.
+    ///
+    /// Computed once from the CPU vertex positions at build time; used by the render
+    /// preflight to reject transforms whose mapped/projection arithmetic would leave the
+    /// finite domain, without reading back the vertex buffer.
+    #[must_use]
+    pub fn local_bounds(&self) -> [Vector2f; 2] {
+        self.local_bounds
+    }
+
     /// Creates a circle builder with a required radius.
     ///
     /// The circle center defaults to `(0, 0)` and its color defaults to white.
@@ -202,6 +277,25 @@ impl Shape {
     #[must_use]
     pub fn circle(radius: f32) -> CircleBuilder {
         CircleBuilder::new(radius)
+    }
+
+    /// Computes the local AABB (min, max) of the given vertex positions.
+    pub(crate) fn local_bounds_from_vertices(vertices: &[Vertex2D]) -> [Vector2f; 2] {
+        let mut min = Vector2f {
+            x: f32::INFINITY,
+            y: f32::INFINITY,
+        };
+        let mut max = Vector2f {
+            x: f32::NEG_INFINITY,
+            y: f32::NEG_INFINITY,
+        };
+        for vertex in vertices {
+            min.x = min.x.min(vertex.position.x);
+            min.y = min.y.min(vertex.position.y);
+            max.x = max.x.max(vertex.position.x);
+            max.y = max.y.max(vertex.position.y);
+        }
+        [min, max]
     }
 
     pub(crate) fn blend_mode_from_vertices(vertices: &[Vertex2D]) -> BlendMode {
