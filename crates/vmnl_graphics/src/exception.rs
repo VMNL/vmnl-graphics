@@ -154,6 +154,31 @@ pub enum VMNLErrorKind {
         /// Feature that must be requested through `DeviceConfig` before context creation.
         feature: DeviceFeature,
     },
+    /// An exact GPU selection does not match any physical device visible to the Vulkan instance.
+    UnknownGpuSelection {
+        /// The requested GPU identity.
+        requested: crate::GpuId,
+    },
+    /// The exactly selected GPU lacks the baseline extensions, a graphics queue
+    /// family, or a required feature.
+    ///
+    /// The feature list contains only the required features the GPU does not
+    /// support; an empty list means the GPU fails the baseline extension or
+    /// graphics-queue requirement instead.
+    IncompatibleGpuSelection {
+        /// The requested GPU identity.
+        requested: crate::GpuId,
+        /// Required features missing on the selected GPU, in first-request order.
+        missing_features: Vec<DeviceFeature>,
+    },
+    /// The exactly selected queue family is absent on the selected GPU or does
+    /// not support graphics operations.
+    UnsupportedQueueFamilySelection {
+        /// Identity of the GPU on which the family was requested.
+        gpu: crate::GpuId,
+        /// The requested queue family index.
+        requested_family: u32,
+    },
     /// A line width is non-finite, non-positive or outside the selected GPU's range.
     InvalidLineWidth {
         /// Requested width, in framebuffer units.
@@ -428,6 +453,23 @@ impl fmt::Display for VMNLError {
             VMNLErrorKind::DeviceFeatureNotEnabled { feature } => {
                 write!(f, "device feature is not enabled: {feature:?}")
             }
+            VMNLErrorKind::UnknownGpuSelection { requested } => {
+                write!(f, "unknown GPU selection: {requested:?}")
+            }
+            VMNLErrorKind::IncompatibleGpuSelection {
+                requested,
+                missing_features,
+            } => write!(
+                f,
+                "selected GPU {requested:?} is incompatible; missing features: {missing_features:?}"
+            ),
+            VMNLErrorKind::UnsupportedQueueFamilySelection {
+                gpu,
+                requested_family,
+            } => write!(
+                f,
+                "queue family {requested_family} is absent or lacks graphics support on GPU {gpu:?}"
+            ),
             VMNLErrorKind::InvalidLineWidth { value, min, max } => {
                 write!(
                     f,

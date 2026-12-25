@@ -6,7 +6,10 @@
 //! This module exposes the `Context` wrapper around the internal Vulkan
 //! instance state.
 
-use super::{ContextBuilder, DeviceFeature, LineWidthLimits, VMNLInstance};
+use super::{
+    ContextBuilder, DeviceFeature, GpuCandidate, GpuId, LineWidthLimits, QueueFamilyInfo,
+    VMNLInstance,
+};
 use crate::{
     common::{ColorBlendConfig, ColorBlendOverrides},
     texture::TextureDefaults,
@@ -42,11 +45,15 @@ fn wayland_scancode_name(
 /// It is responsible for initializing and managing the Vulkan resources required for rendering operations
 /// and provides a high-level interface for the graphical part of the library.
 ///
-/// Device and queue selection are automatic. [`ContextBuilder`] can require
-/// optional device features; VMNL ranks only candidates meeting all requirements.
-/// Explicit GPU/queue selection is not exposed. When multiple candidates
-/// have equal rank, the selected device follows backend enumeration order and
-/// is therefore not deterministic across equal-ranked devices.
+/// Device and queue selection default to automatic. [`ContextBuilder`] can
+/// require optional device features and can request an exact GPU and graphics
+/// queue family through [`DeviceConfig`](super::DeviceConfig); VMNL ranks only
+/// candidates meeting all requirements. Under automatic selection, when
+/// multiple candidates have equal rank, the selected device follows backend
+/// enumeration order and is therefore not deterministic across equal-ranked
+/// devices. The resolved GPU identity and queue family are inspectable through
+/// [`Context::device_id`], [`Context::queue_family_index`], and
+/// [`Context::queue_family_info`].
 ///
 /// Clones share the same internal Vulkan state through `Rc`; they do not create
 /// another device. Consequently `Context` is intentionally single-threaded.
@@ -153,6 +160,109 @@ impl Context {
     #[must_use]
     pub fn device_name(&self) -> &str {
         &self.inner.physical_device.properties().device_name
+    }
+
+    /// Returns the identity of the GPU selected when this context was built.
+    ///
+    /// Compare against a [`GpuCandidate::id`] from [`Context::enumerate_gpu_candidates`]
+    /// or the [`GpuSelection::Exact`](super::GpuSelection::Exact) request to confirm that an exact selection
+    /// was honored. The identity remains valid for the lifetime of this context's
+    /// Vulkan instance.
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// use vmnl_graphics::{Context, DeviceConfig, GpuSelection};
+    ///
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// let candidates = Context::enumerate_gpu_candidates()?;
+    /// let id = candidates[0].id();
+    /// let context = Context::builder()
+    ///     .device(DeviceConfig::default().with_gpu_selection(GpuSelection::Exact(id)))
+    ///     .build()?;
+    /// assert_eq!(context.device_id(), id);
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[must_use]
+    pub fn device_id(&self) -> GpuId {
+        self.inner.gpu_id
+    }
+
+    /// Returns the index of the graphics queue family selected for this context.
+    ///
+    /// The index addresses the family within the GPU returned by
+    /// [`Context::device_id`]; use [`Context::queue_family_info`] for its
+    /// capabilities.
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// use vmnl_graphics::Context;
+    ///
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// let context = Context::new()?;
+    /// let family = context.queue_family_info();
+    /// assert_eq!(family.index(), context.queue_family_index());
+    /// assert!(family.supports_graphics());
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[must_use]
+    pub fn queue_family_index(&self) -> u32 {
+        self.inner.graphics_queue_family_index
+    }
+
+    /// Returns the capabilities of the graphics queue family selected for this context.
+    ///
+    /// # Example
+    ///
+    /// See [`queue_family_index` in the shared example](Self::queue_family_index).
+    #[must_use]
+    pub fn queue_family_info(&self) -> QueueFamilyInfo {
+        let index = self.inner.graphics_queue_family_index as usize;
+        QueueFamilyInfo::from_queue_family_properties(
+            self.inner.graphics_queue_family_index,
+            &self.inner.physical_device.queue_family_properties()[index],
+        )
+    }
+
+    /// Lists the physical GPU candidates visible to a fresh Vulkan instance.
+    ///
+    /// This acquires the shared GLFW runtime and creates a temporary Vulkan
+    /// instance, so it requires native initialization and can fail before any
+    /// candidate is returned; the temporary objects are released before this
+    /// returns. Identities in the result are valid for the lifetime of that
+    /// temporary instance and are revalidated by
+    /// [`ContextBuilder::build`](super::ContextBuilder) when an exact
+    /// [`GpuSelection`](super::GpuSelection) is requested. Candidates include every enumerated
+    /// physical device; a GPU without the baseline device extensions or a
+    /// graphics queue family is still listed but cannot be selected.
+    ///
+    /// # Errors
+    ///
+    /// Returns the GLFW or Vulkan initialization error when the temporary
+    /// runtime or instance cannot be created.
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// use vmnl_graphics::Context;
+    ///
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// for candidate in Context::enumerate_gpu_candidates()? {
+    ///     println!("{} {:?} ({:?})", candidate.name(), candidate.gpu_type(), candidate.id());
+    ///     for family in candidate.queue_families() {
+    ///         if family.supports_graphics() {
+    ///             println!("  graphics family {} with {} queues", family.index(), family.queue_count());
+    ///         }
+    ///     }
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn enumerate_gpu_candidates() -> VMNLResult<Vec<GpuCandidate>> {
+        VMNLInstance::enumerate_gpu_candidates()
     }
 
     /// Returns the selected GPU's line-width range and granularity without allocating.

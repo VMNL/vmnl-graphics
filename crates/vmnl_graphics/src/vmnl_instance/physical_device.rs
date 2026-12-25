@@ -6,7 +6,7 @@
 //! This module ranks and selects a Vulkan physical device compatible with the
 //! required extensions, graphics queue support, and requested device features.
 
-use super::{DeviceConfig, DeviceFeature, VMNLInstance};
+use super::{DeviceConfig, DeviceFeature, GpuId, GpuSelection, VMNLInstance};
 use crate::{VMNLError, VMNLErrorKind, VMNLResult};
 use std::sync::Arc;
 use vulkano::{
@@ -54,29 +54,76 @@ impl VMNLInstance {
         required_extensions: &DeviceExtensions,
         device_config: &DeviceConfig,
     ) -> VMNLResult<Arc<PhysicalDevice>> {
-        let candidates = instance
+        let devices: Vec<Arc<PhysicalDevice>> = instance
             .enumerate_physical_devices()
             .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanInitFailed))?
-            .filter(|physical_device| {
-                physical_device
-                    .supported_extensions()
-                    .contains(required_extensions)
-            })
-            .filter(|physical_device| {
-                physical_device
+            .collect();
+        let baseline = |physical_device: &&Arc<PhysicalDevice>| {
+            physical_device
+                .supported_extensions()
+                .contains(required_extensions)
+                && physical_device
                     .queue_family_properties()
                     .iter()
                     .any(|queue| queue.queue_flags.contains(QueueFlags::GRAPHICS))
-            });
+        };
+        let supports = |physical_device: &&Arc<PhysicalDevice>, feature: DeviceFeature| {
+            feature.is_set_in(physical_device.supported_features())
+        };
 
-        Self::select_device_for_requirements(
-            candidates,
-            device_config,
-            |physical_device, feature| feature.is_set_in(physical_device.supported_features()),
-            |physical_device| {
-                Self::physical_device_priority(physical_device.properties().device_type)
-            },
-        )
+        match device_config.gpu_selection() {
+            GpuSelection::Automatic => Self::select_device_for_requirements(
+                devices.iter().filter(|device| baseline(device)),
+                device_config,
+                supports,
+                |physical_device| {
+                    Self::physical_device_priority(physical_device.properties().device_type)
+                },
+            )
+            .map(std::clone::Clone::clone),
+            GpuSelection::Exact(requested) => Self::select_exact_device_for_requirements(
+                devices.iter(),
+                requested,
+                device_config,
+                |device| GpuId::from_physical_device(device),
+                baseline,
+                supports,
+            )
+            .map(std::clone::Clone::clone),
+        }
+    }
+
+    /// Resolves an exact GPU request against enumerated candidates.
+    ///
+    /// The request fails with a structured error when no candidate carries the
+    /// requested identity, or when the identified GPU fails the baseline
+    /// extension/graphics-queue requirement or a requested feature. It never
+    /// falls back to another candidate.
+    pub(super) fn select_exact_device_for_requirements<T>(
+        candidates: impl IntoIterator<Item = T>,
+        requested: GpuId,
+        device_config: &DeviceConfig,
+        id_of: impl Fn(&T) -> GpuId,
+        baseline_ok: impl Fn(&T) -> bool,
+        supports: impl Fn(&T, DeviceFeature) -> bool,
+    ) -> VMNLResult<T> {
+        let exact = candidates
+            .into_iter()
+            .find(|candidate| id_of(candidate) == requested)
+            .ok_or_else(|| VMNLError::new(VMNLErrorKind::UnknownGpuSelection { requested }))?;
+        let missing_features: Vec<DeviceFeature> = device_config
+            .required_features()
+            .iter()
+            .copied()
+            .filter(|&feature| !supports(&exact, feature))
+            .collect();
+        if !baseline_ok(&exact) || !missing_features.is_empty() {
+            return Err(VMNLError::new(VMNLErrorKind::IncompatibleGpuSelection {
+                requested,
+                missing_features,
+            }));
+        }
+        Ok(exact)
     }
 
     /// Ranks candidates that satisfy the complete requested feature set.

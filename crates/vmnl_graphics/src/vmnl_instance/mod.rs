@@ -15,6 +15,7 @@ mod context;
 mod device;
 mod physical_device;
 mod queue;
+mod selection;
 mod vulkan_instance;
 
 #[cfg(test)]
@@ -24,10 +25,13 @@ use crate::{
     common::ColorBlendOverrides,
     glfw_runtime::GlfwRuntime,
     texture::{TextureDefaults, TextureRetirementRegistry},
-    VMNLResult,
+    VMNLError, VMNLErrorKind, VMNLResult,
 };
 pub use config::{ContextBuilder, DeviceConfig, DeviceFeature, LineWidthLimits};
 pub use context::Context;
+pub use selection::{
+    GpuCandidate, GpuId, GpuSelection, GpuType, QueueFamilyInfo, QueueFamilySelection,
+};
 use std::{cell::Cell, rc::Rc, sync::Arc};
 use vulkano::{
     command_buffer::allocator::StandardCommandBufferAllocator,
@@ -48,6 +52,8 @@ pub(crate) struct VMNLInstance {
     pub(crate) instance: Arc<Instance>,
     /// Selected physical device (GPU).
     pub(crate) physical_device: Arc<PhysicalDevice>,
+    /// Identity of the selected physical device, resolved at creation.
+    pub(crate) gpu_id: GpuId,
     /// Logical device representing the application's interface to the GPU.
     pub(crate) device: Arc<Device>,
     /// Device queue used for submitting GPU work.
@@ -99,14 +105,18 @@ impl VMNLInstance {
         };
         let physical_device: Arc<PhysicalDevice> =
             Self::select_physical_device(&instance, &device_extensions, device_config)?;
+        let gpu_id = GpuId::from_physical_device(&physical_device);
         let properties = physical_device.properties();
         log::debug!(
             "selected physical device: {} ({:?})",
             properties.device_name,
             properties.device_type
         );
-        let graphics_queue_family_index: u32 =
-            Self::select_graphics_queue_family_index(&physical_device)?;
+        let graphics_queue_family_index: u32 = Self::select_graphics_queue_family_index(
+            &physical_device,
+            device_config.queue_selection(),
+            gpu_id,
+        )?;
         log::debug!("selected graphics queue family: {graphics_queue_family_index}");
         let (device, graphics_queue): (Arc<Device>, Arc<Queue>) = Self::create_device(
             &physical_device,
@@ -122,6 +132,7 @@ impl VMNLInstance {
         Ok(Self {
             instance,
             physical_device,
+            gpu_id,
             device,
             graphics_queue,
             graphics_queue_family_index,
@@ -134,6 +145,26 @@ impl VMNLInstance {
             texture_defaults,
             raw_color_blend_defaults,
         })
+    }
+
+    /// Enumerates the physical GPU candidates visible to a fresh Vulkan instance.
+    ///
+    /// This acquires the shared GLFW runtime and creates a temporary Vulkan
+    /// instance to list devices and their queue families, then releases both.
+    /// Returned identifiers are valid for the lifetime of that temporary
+    /// instance; [`ContextBuilder::build`](super::ContextBuilder::build)
+    /// revalidates an exact request against the devices visible to its own
+    /// instance. Enumeration therefore requires native GLFW and Vulkan
+    /// initialization and can fail before any candidate is returned.
+    pub(crate) fn enumerate_gpu_candidates() -> VMNLResult<Vec<GpuCandidate>> {
+        let glfw = GlfwRuntime::acquire(None)?;
+        let instance: Arc<Instance> = Self::create_instance(glfw.glfw())?;
+        let candidates = instance
+            .enumerate_physical_devices()
+            .map_err(|_| VMNLError::new(VMNLErrorKind::VulkanInitFailed))?
+            .map(|device| GpuCandidate::from_physical_device(&device))
+            .collect();
+        Ok(candidates)
     }
 }
 
