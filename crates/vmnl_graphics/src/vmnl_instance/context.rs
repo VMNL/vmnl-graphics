@@ -217,7 +217,17 @@ impl Context {
     ///
     /// # Example
     ///
-    /// See [`queue_family_index` in the shared example](Self::queue_family_index).
+    /// ```rust,no_run
+    /// use vmnl_graphics::Context;
+    ///
+    /// # fn main() -> vmnl_graphics::VMNLResult<()> {
+    /// let context = Context::new()?;
+    /// let family = context.queue_family_info();
+    /// assert_eq!(family.index(), context.queue_family_index());
+    /// assert!(family.supports_graphics());
+    /// # Ok(())
+    /// # }
+    /// ```
     #[must_use]
     pub fn queue_family_info(&self) -> QueueFamilyInfo {
         let index = self.inner.graphics_queue_family_index as usize;
