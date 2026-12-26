@@ -128,6 +128,7 @@ class InputTestPrerequisiteTests(unittest.TestCase):
                                "executable": "C:/target/vmnl-input-client.exe"})
         with tempfile.TemporaryDirectory() as directory:
             report = Path(directory) / "report.json"
+            resolved_report = report.resolve()
             with (
                 patch.dict(input_test.os.environ, {"VMNL_INPUT_REPORT": str(report),
                     "DISPLAY": ":99", "XDG_SESSION_TYPE": "wayland", "WAYLAND_SOCKET": "42"}),
@@ -145,12 +146,25 @@ class InputTestPrerequisiteTests(unittest.TestCase):
             self.assertIn("vmnl_public_native_windows_keyboard_and_mouse", command)
             self.assertIn("--exact", command)
             environment = run.call_args.kwargs["env"]
-            self.assertEqual(environment["VMNL_INPUT_REPORT"], str(report))
+            self.assertEqual(environment["VMNL_INPUT_REPORT"], str(resolved_report))
             self.assertEqual(environment["VMNL_INPUT_CLIENT"], "C:/target/vmnl-input-client.exe")
             self.assertTrue(all(key not in environment for key in ("DISPLAY", "XDG_SESSION_TYPE", "WAYLAND_SOCKET")))
-            manifest = json.loads(report.with_suffix(".manifest.json").read_text())
+            manifest = json.loads(resolved_report.with_suffix(".manifest.json").read_text())
             self.assertIs(manifest["qualified"], False)
             self.assertEqual(manifest["preflight"]["status"], "PASS")
+
+    def test_win32_public_path_resolves_temporary_directory_aliases(self) -> None:
+        original_resolve = input_test.Path.resolve
+
+        def resolve_alias(path: Path, *args, **kwargs) -> Path:
+            resolved = original_resolve(path, *args, **kwargs)
+            if path.name == "report.json" and resolved.parent.name != "resolved-directory":
+                return resolved.parent / "resolved-directory" / path.name
+            return resolved
+
+        # Model Windows short names and macOS temporary-directory aliases on every host.
+        with patch.object(input_test.Path, "resolve", new=resolve_alias):
+            self.test_win32_public_path_preserves_manifest_and_selects_only_the_win32_driver()
 
     def test_win32_preflight_failure_is_preserved_without_building_or_injecting(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
