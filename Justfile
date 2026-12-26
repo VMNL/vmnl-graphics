@@ -74,7 +74,7 @@ test-platform-x11:
 input-test backend:
     python3 tools/input_test.py {{ quote(backend) }}
 
-# Run the public VMNL input path on a Vulkan-capable X11 desktop.
+# Run public input on an X11/Win32 Vulkan desktop; Win32 reports pending qualification gaps.
 input-test-vmnl backend:
     python3 tools/input_test.py --vmnl {{ quote(backend) }}
 
@@ -135,7 +135,7 @@ _test-report suite:
             suite_name='GPU'
             suite_scope='Vulkan + GLFW display required'
             suite_kind='tests'
-            test_command=(cargo "${color_args[@]}" test -p vmnl_graphics -p vmnl-gpu-tests -- --ignored --skip vmnl_public_native_keyboard_and_mouse_events_update_input --skip vmnl_public_native_focus_preparation --skip public_windows_observe_virtual_joystick --skip public_windows_observe_physical_joystick)
+            test_command=(cargo "${color_args[@]}" test -p vmnl_graphics -p vmnl-gpu-tests -- --ignored --skip vmnl_public_native_keyboard_and_mouse_events_update_input --skip vmnl_public_native_focus_preparation --skip vmnl_public_native_windows_keyboard_and_mouse --skip public_windows_observe_virtual_joystick --skip public_windows_observe_physical_joystick)
             ;;
         gpu-compile)
             suite_name='GPU'

@@ -10,7 +10,7 @@ inventory checks.
 - [`keyboard_capability_matrix.md`](keyboard_capability_matrix.md) tracks GLFW keyboard
   capabilities through their VMNL contracts, deterministic evidence, and native qualification.
 - [`input_test_capability_matrix.md`](input_test_capability_matrix.md) tracks the cross-platform
-  keyboard and mouse input coverage required by issue #91.
+  keyboard and mouse input coverage required by issue #91 and the public Windows follow-up #105.
 - [`joystick_capability_matrix.md`](joystick_capability_matrix.md) tracks GLFW joystick/gamepad
   capabilities through their VMNL contracts, deterministic evidence, and native qualification.
 

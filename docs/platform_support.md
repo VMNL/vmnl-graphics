@@ -61,6 +61,13 @@ package-manager paths. CI invokes Cargo directly and never invokes the bootstrap
 
 ## Public input client qualification
 
+The [Windows public-input preparation](testing.md#public-win32-input-preparation-issue-105) adds a Win32 SendInput driver
+through the existing public client and an experimental CI evidence step. That step prepares a
+pinned portable Vulkan loader and Mesa lavapipe software profile with an explicit preflight;
+software evidence does not qualify a hardware GPU. It has no native
+execution qualification; joystick suppliers and other retained NOT RUN scenarios remain blockers.
+These changes do not promote Windows beyond its current experimental status.
+
 On 2026-10-14, the separate public VMNL client completed three consecutive automatic local
 X11/Vulkan protocol-3 runs on the Fedora/Hyprland/Xwayland stack: 848 checks, 828 passes,
 20 explicit exclusions and no failures or unexecuted checks. In addition to 118 named keys,

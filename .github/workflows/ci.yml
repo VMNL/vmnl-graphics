@@ -124,6 +124,29 @@ jobs:
         run: python3 tools/check_graphics_consumer.py
       - name: Run portable platform tests
         run: cargo test -p vmnl-platform-tests --locked
+      - name: Test public Win32 input inventory and launcher
+        shell: bash
+        run: |
+          python3 -m unittest discover -s tools/tests -p test_input_test.py -k win32
+          python3 -m unittest discover -s tools/tests -p test_windows_vulkan.py
+          cargo test -p vmnl-gpu-tests --locked --test native_input_win32
+      - name: Experimental public Win32 input qualification
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          VMNL_INPUT_REPORT: ${{ github.workspace }}/target/input-win32/report.json
+        run: |
+          New-Item -ItemType Directory -Force target/input-win32 | Out-Null
+          python3 tools/windows_vulkan.py --directory "$env:RUNNER_TEMP/vmnl-vulkan" --artifacts target/input-win32 -- python3 tools/input_test.py --vmnl win32 2>&1 | Tee-Object -FilePath target/input-win32/driver.log
+          exit $LASTEXITCODE
+      - name: Upload public Win32 input preparation evidence
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v4.6.2
+        with:
+          name: input-win32-${{ matrix.toolchain }}-${{ github.run_attempt }}
+          path: target/input-win32/
+          if-no-files-found: warn
       - name: Test Wayland under Weston/Xvfb with Pixman
         if: runner.os == 'Linux'
         env:

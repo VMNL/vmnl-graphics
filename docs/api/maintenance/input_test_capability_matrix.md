@@ -5,6 +5,8 @@ Qualification of crates.io `glfw 0.63.0` starts separately; the Win32/Cocoa cons
 count restarts.
 
 Tracks issue [#91](https://github.com/VMNL/vmnl-graphics/issues/91) at baseline `4caa319`.
+The [Windows follow-up](#public-win32-preparation-issue-105) tracks the prepared public path for
+issue #105 separately from that baseline's native results.
 The matrix records checked-in assertions separately from test execution and from evidence
 through a native GLFW backend or the public VMNL path. No test result is inferred from source
 presence or successful compilation.
@@ -112,6 +114,35 @@ Openbox profile removes the bare Print binding and is loaded by absolute path; P
 on both Linux backends. Win32 Num Lock uses virtual-key injection so both toggle phases are
 observable. Win32/Cocoa remain experimental pending ten consecutive qualified runs of the current
 injector, schema, workload, and image. Existing schema-1 CI links above qualify only earlier cases.
+
+## Public Win32 preparation (issue #105)
+
+The prepared public Windows driver uses the existing standalone VMNL input client and shared
+process/report protocol. Its executable plan is `tests/gpu/src/win32_input_plan.rs`; source
+presence and portable plan tests do not qualify native delivery. Every named row remains in the
+report. Missing fixtures are `NOT RUN` with reasons; only demonstrated mapping limits are
+`EXCLUDED`. Joystick controls have their own [Windows preparation matrix](joystick_capability_matrix.md#windows-virtual-fixture-preparation-issue-105).
+
+| Inventory / scenario | Supplier and public observation | Prepared status / remaining gap |
+| --- | --- | --- |
+| All 120 named keys | Independent literal Win32 scancode fixtures; public press/release, snapshot flags and queried-versus-observed scancode consistency. | Prepared for 115 keys. World1 and F25 have no GLFW Win32 mapping and stay excluded. LeftSuper/RightSuper remain NOT RUN: bare release opens Start and a focus-preserving fixture is unqualified. PrintScreen remains NOT RUN: GLFW synthesizes a press/release pair for VK_SNAPSHOT, requiring a paired-event oracle rather than held-key assertions. Pause, right Shift and Num Lock retain their existing special injection paths. |
+| `Unknown` | Must originate from an independently specified native scancode fixture and preserve the unknown event. | NOT RUN; no such fixture is prepared. Existing deterministic Unknown tests are separate evidence. |
+| Eight mouse buttons | Shared native left/right/middle/XBUTTON1/XBUTTON2 injector; public events and snapshot flags. | Five prepared; GLFW Win32 has no mapping for buttons 6–8, which remain excluded. |
+| Pointer and scroll | Native client-to-screen movement, leave/enter/hover and signed wheel input; public cursor position and finite scroll direction. | Prepared. No assumption of one event or unit scroll magnitude. DPI/display profiles remain unqualified. |
+| Text | `KEYEVENTF_UNICODE` with UTF-16 surrogate pairs; public text and legacy modifier events. | ASCII `a`, accented `é` and non-BMP `🦀` prepared. Text injection does not qualify physical key translation or IME composition. |
+| Modifiers / locks | Separate left/right Shift, Control and Alt; modified A/left-button events; Caps/Num toggle and reporting mode. | Prepared subset. Alt+A, AltGr and Super/chord combinations need an independently specified layout-aware native profile. |
+| Same-batch and held input | Tap, non-consuming queries, empty poll, explicit transition clearing and disabled delivery with continued state tracking. | Prepared for A and the left button. |
+| Focus loss | Two owned public VMNL windows; hold A/left, observe synthetic release before native cleanup, then restore focus. | Prepared; cleanup cannot satisfy the focus-loss oracle. |
+| Repeat / cursor modes | Held hardware repeat; Normal/Hidden/Disabled/Captured and raw-motion capability/error behavior. | NOT RUN. SendInput key-down alone does not establish hardware auto-repeat; cursor-mode scenarios remain to be ported. |
+
+The source evidence for mapping exclusions is the resolved glfw-sys bundled
+`glfw/src/win32_init.c` key table and `win32_window.c` mouse message handler. The public key
+inventory is checked against the exhaustive match in `tests/support/input_keys.rs`.
+Portable tests retain every row and prevent unprepared fixtures from qualifying a report.
+The existing Win32 NoApi results above remain separate from public VMNL execution.
+
+Commands, report interpretation and CI behavior belong to the
+[public Win32 testing procedure](../../testing.md#public-win32-input-preparation-issue-105).
 
 ## Public VMNL runtime evidence (stage 5)
 

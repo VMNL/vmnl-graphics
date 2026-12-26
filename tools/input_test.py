@@ -201,11 +201,33 @@ def run_input_test(backend: str) -> int:
 
 
 def run_vmnl_input_test(backend: str) -> int:
-    if backend != "x11":
+    if backend not in ("x11", "win32"):
         raise PrerequisiteError(
-            "the public VMNL input scenario currently supports only X11"
+            "the public VMNL input scenario currently supports only X11 and Win32"
         )
-    check_prerequisites(backend)
+    environment = os.environ.copy()
+    if backend == "win32":
+        report = Path(environment.get("VMNL_INPUT_REPORT", ROOT / "target/input-win32/report.json")).resolve()
+        report.parent.mkdir(parents=True, exist_ok=True)
+        # Never mistake a report from an earlier invocation for this execution's evidence.
+        manifest_path = report.with_suffix(".manifest.json")
+        if report.exists() or manifest_path.exists():
+            raise PrerequisiteError(f"report already exists at {report}; select a fresh VMNL_INPUT_REPORT path")
+        environment["VMNL_INPUT_REPORT"] = str(report)
+        manifest = windows_input_manifest()
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        try:
+            check_prerequisites(backend)
+        except PrerequisiteError as error:
+            manifest["preflight"] = {"status": "FAIL", "reason": str(error)}
+            manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            raise
+        manifest["preflight"] = {"status": "PASS", "scope": "interactive input desktop access only"}
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        for variable in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XDG_SESSION_TYPE", "WAYLAND_DEBUG"):
+            environment.pop(variable, None)
+    else:
+        check_prerequisites(backend)
     command = [
         "cargo",
         "test",
@@ -213,7 +235,8 @@ def run_vmnl_input_test(backend: str) -> int:
         "vmnl-gpu-tests",
         "--locked",
         "--test",
-        "native_input",
+        "native_input_win32" if backend == "win32" else "native_input",
+        "vmnl_public_native_windows_keyboard_and_mouse" if backend == "win32" else
         "vmnl_public_native_keyboard_and_mouse_events_update_input",
         "--",
         "--ignored",
@@ -221,25 +244,52 @@ def run_vmnl_input_test(backend: str) -> int:
         "--nocapture",
     ]
     print(
-        "Running the public VMNL input scenario on X11; Vulkan and XTEST are also required.",
+        f"Running public VMNL input on {backend}; Vulkan/display support is required.",
         flush=True,
     )
     try:
         build = subprocess.run(
-            ["cargo", "build", "-p", "vmnl-input-client", "--locked",
+            ["cargo", "build", "-p", "vmnl-input-client", "--bin", "vmnl-input-client", "--locked",
              "--message-format=json-render-diagnostics"],
             cwd=ROOT, check=False, stdout=subprocess.PIPE, text=True,
         )
         if build.returncode != 0:
             return build.returncode
         executable = vmnl_client_executable(build.stdout)
-        environment = os.environ.copy()
         environment["VMNL_INPUT_CLIENT"] = executable
         result = subprocess.run(command, cwd=ROOT, env=environment, check=False)
     except OSError as error:
         print(f"could not start the VMNL native input test: {error}", file=sys.stderr)
         return 1
     return result.returncode
+
+
+def windows_input_manifest() -> dict[str, object]:
+    """Record source/host identity even if native preflight fails before Rust starts."""
+    def capture(command: list[str]) -> dict[str, object]:
+        try:
+            result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+                                    check=False, timeout=15)
+            return {"exit_code": result.returncode,
+                    "stdout": result.stdout[:32768], "stderr": result.stderr[:32768]}
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return {"error": str(error)}
+
+    return {
+        "schema_version": 1, "workload_version": 1, "requested_backend": "win32",
+        "qualified": False, "evidence": "preparation-only",
+        "source_commit": capture(["git", "rev-parse", "HEAD"]),
+        "worktree_status": capture(["git", "status", "--porcelain=v1", "--untracked-files=normal"]),
+        "os": platform.platform(), "architecture": platform.machine(),
+        "runner": {name: os.environ.get(name) for name in
+                   ("RUNNER_OS", "RUNNER_ARCH", "ImageOS", "ImageVersion")},
+        "rustc": capture(["rustc", "--version"]),
+        "vulkan_profile": os.environ.get("VMNL_VULKAN_PROFILE", "system"),
+        "vulkan_loader_summary": capture(["vulkaninfo", "--summary"]),
+        "preflight": {"status": "NOT RUN"},
+        "limitations": ["Vulkan summary does not identify the client's selected GPU",
+                        "virtual joystick supplier and physical-controller evidence are pending"],
+    }
 
 
 def vmnl_client_executable(cargo_output: str, target: str = "vmnl-input-client") -> str:
