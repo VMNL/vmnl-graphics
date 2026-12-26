@@ -150,70 +150,7 @@ fn post(action: &Value) -> Result<(), String> {
 
 #[cfg(target_os = "windows")]
 fn post(action: &Value) -> Result<(), String> {
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY,
-        KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE, KEYEVENTF_UNICODE, MOUSEEVENTF_LEFTDOWN,
-        MOUSEEVENTF_LEFTUP, MOUSEINPUT,
-    };
-    let code = action["code"]
-        .as_u64()
-        .and_then(|n| u16::try_from(n).ok())
-        .ok_or("Win32 code out of range")?;
-    let down = action["down"] == true;
-    let input = if action["kind"] == "mouse" {
-        INPUT {
-            r#type: INPUT_MOUSE,
-            Anonymous: INPUT_0 {
-                mi: MOUSEINPUT {
-                    dwFlags: if down {
-                        MOUSEEVENTF_LEFTDOWN
-                    } else {
-                        MOUSEEVENTF_LEFTUP
-                    },
-                    ..MOUSEINPUT::default()
-                },
-            },
-        }
-    } else {
-        let unicode = action["kind"] == "text";
-        let pause = action["pause"] == true;
-        // Scan-only injection can leave right Shift's side state and Num Lock's toggle
-        // state unchanged even when GLFW receives the corresponding key callbacks.
-        let virtual_key = (!unicode).then(|| win32_input::virtual_key(code)).flatten();
-        let flags = if unicode {
-            KEYEVENTF_UNICODE
-        } else if pause || virtual_key.is_some() {
-            0
-        } else {
-            KEYEVENTF_SCANCODE
-        } | if !unicode && !pause && code & 0x100 != 0 {
-            KEYEVENTF_EXTENDEDKEY
-        } else {
-            0
-        } | if down { 0 } else { KEYEVENTF_KEYUP };
-        INPUT {
-            r#type: INPUT_KEYBOARD,
-            Anonymous: INPUT_0 {
-                ki: KEYBDINPUT {
-                    wVk: if pause {
-                        0x13
-                    } else {
-                        virtual_key.unwrap_or(0)
-                    },
-                    wScan: if unicode { code } else { code & 0xff },
-                    dwFlags: flags,
-                    ..KEYBDINPUT::default()
-                },
-            },
-        }
-    };
-    let size = i32::try_from(std::mem::size_of::<INPUT>()).map_err(|e| e.to_string())?;
-    // SAFETY: One initialized INPUT is live for the call and `size` is its exact ABI size.
-    if unsafe { SendInput(1, &raw const input, size) } == 1 {
-        Ok(())
-    } else {
-        Err(format!("SendInput: {}", std::io::Error::last_os_error()))
-    }
+    win32_input::post(action)
 }
 
 #[cfg(target_os = "macos")]

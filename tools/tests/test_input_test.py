@@ -122,6 +122,83 @@ class InputTestPrerequisiteTests(unittest.TestCase):
         with self.assertRaisesRegex(input_test.PrerequisiteError, "currently supports only X11"):
             input_test.run_vmnl_input_test("wayland")
 
+    def test_win32_public_path_preserves_manifest_and_selects_only_the_win32_driver(self) -> None:
+        artifact = json.dumps({"reason": "compiler-artifact",
+                               "target": {"name": "vmnl-input-client"},
+                               "executable": "C:/target/vmnl-input-client.exe"})
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "report.json"
+            with (
+                patch.dict(input_test.os.environ, {"VMNL_INPUT_REPORT": str(report),
+                    "DISPLAY": ":99", "XDG_SESSION_TYPE": "wayland", "WAYLAND_SOCKET": "42"}),
+                patch.object(input_test, "windows_input_manifest", return_value={"qualified": False}),
+                patch.object(input_test, "check_prerequisites") as check,
+                patch.object(input_test.subprocess, "run", side_effect=[
+                    SimpleNamespace(returncode=0, stdout=artifact), SimpleNamespace(returncode=101),
+                ]) as run,
+                patch("builtins.print"),
+            ):
+                self.assertEqual(input_test.run_vmnl_input_test("win32"), 101)
+            check.assert_called_once_with("win32")
+            command = run.call_args.args[0]
+            self.assertIn("native_input_win32", command)
+            self.assertIn("vmnl_public_native_windows_keyboard_and_mouse", command)
+            self.assertIn("--exact", command)
+            environment = run.call_args.kwargs["env"]
+            self.assertEqual(environment["VMNL_INPUT_REPORT"], str(report))
+            self.assertEqual(environment["VMNL_INPUT_CLIENT"], "C:/target/vmnl-input-client.exe")
+            self.assertTrue(all(key not in environment for key in ("DISPLAY", "XDG_SESSION_TYPE", "WAYLAND_SOCKET")))
+            manifest = json.loads(report.with_suffix(".manifest.json").read_text())
+            self.assertIs(manifest["qualified"], False)
+            self.assertEqual(manifest["preflight"]["status"], "PASS")
+
+    def test_win32_preflight_failure_is_preserved_without_building_or_injecting(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "report.json"
+            with (
+                patch.dict(input_test.os.environ, {"VMNL_INPUT_REPORT": str(report)}),
+                patch.object(input_test, "windows_input_manifest", return_value={"qualified": False}),
+                patch.object(input_test, "check_prerequisites", side_effect=input_test.PrerequisiteError("desktop unavailable")),
+                patch.object(input_test.subprocess, "run") as run,
+            ):
+                with self.assertRaisesRegex(input_test.PrerequisiteError, "desktop unavailable"):
+                    input_test.run_vmnl_input_test("win32")
+            run.assert_not_called()
+            manifest = json.loads(report.with_suffix(".manifest.json").read_text())
+            self.assertEqual(manifest["preflight"], {"status": "FAIL", "reason": "desktop unavailable"})
+            self.assertFalse(report.exists())
+
+    def test_win32_refuses_previous_run_evidence(self) -> None:
+        for suffix in (".json", ".manifest.json"):
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as directory:
+                report = Path(directory) / "report.json"
+                existing = report.with_suffix(suffix)
+                existing.write_text("old evidence")
+                with (
+                    patch.dict(input_test.os.environ, {"VMNL_INPUT_REPORT": str(report)}),
+                    patch.object(input_test.subprocess, "run") as run,
+                ):
+                    with self.assertRaisesRegex(input_test.PrerequisiteError, "fresh VMNL_INPUT_REPORT"):
+                        input_test.run_vmnl_input_test("win32")
+                run.assert_not_called()
+                self.assertEqual(existing.read_text(), "old evidence")
+
+    def test_win32_manifest_preserves_source_and_marks_missing_vulkan_diagnostics(self) -> None:
+        calls = [SimpleNamespace(returncode=0, stdout="commit-sha\n", stderr=""),
+                 SimpleNamespace(returncode=0, stdout=" M tests/example.rs\n", stderr=""),
+                 SimpleNamespace(returncode=0, stdout="rustc version\n", stderr=""),
+                 FileNotFoundError("vulkaninfo is unavailable")]
+        with (
+            patch.object(input_test.subprocess, "run", side_effect=calls),
+            patch.object(input_test.platform, "platform", return_value="Windows-test"),
+            patch.object(input_test.platform, "machine", return_value="AMD64"),
+        ):
+            manifest = input_test.windows_input_manifest()
+        self.assertEqual(manifest["source_commit"]["stdout"], "commit-sha\n")
+        self.assertIn(" M tests/example.rs", manifest["worktree_status"]["stdout"])
+        self.assertIn("vulkaninfo is unavailable", manifest["vulkan_loader_summary"]["error"])
+        self.assertIs(manifest["qualified"], False)
+
     def test_runs_only_the_public_vmnl_gpu_scenario(self) -> None:
         artifact = json.dumps({
             "reason": "compiler-artifact", "target": {"name": "vmnl-input-client"},

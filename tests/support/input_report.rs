@@ -21,6 +21,7 @@ struct Check {
     input: String,
     name: String,
     status: Status,
+    not_run_reason: Option<String>,
 }
 
 #[derive(Default)]
@@ -39,6 +40,7 @@ impl InputTestReport {
                 input: input.into(),
                 name: (*name).into(),
                 status: Status::NotRun,
+                not_run_reason: None,
             });
         }
     }
@@ -73,8 +75,14 @@ impl InputTestReport {
     }
 
     pub(crate) fn exclude(&mut self, section: &str, input: &str, name: &str, reason: &str) {
-        assert!(!reason.trim().is_empty());
+        assert_ne!(reason.trim(), "");
         self.pending_check(section, input, name).status = Status::Excluded(reason.into());
+    }
+
+    #[allow(dead_code)] // Qualification plans retain unsupported or unprepared scenarios.
+    pub(crate) fn defer(&mut self, section: &str, input: &str, name: &str, reason: &str) {
+        assert_ne!(reason.trim(), "");
+        self.pending_check(section, input, name).not_run_reason = Some(reason.into());
     }
 
     fn pending_check(&mut self, section: &str, input: &str, name: &str) -> &mut Check {
@@ -138,7 +146,15 @@ impl InputTestReport {
                 }
                 Status::NotRun => {
                     not_run += 1;
-                    ("NOT RUN", Some("scenario stopped before this check"))
+                    (
+                        "NOT RUN",
+                        Some(
+                            check
+                                .not_run_reason
+                                .as_deref()
+                                .unwrap_or("scenario stopped before this check"),
+                        ),
+                    )
                 }
             };
             let _ = write!(output, "    {}: {status}", check.name);
@@ -169,12 +185,19 @@ impl InputTestReport {
             "scenario": scenario,
             "evidence": "linux-uinput",
             "qualified": self.is_complete(),
+            "totals": {
+                "checks": self.checks.len(),
+                "passed": self.checks.iter().filter(|c| c.status == Status::Pass).count(),
+                "failed": self.checks.iter().filter(|c| matches!(c.status, Status::Fail(_))).count(),
+                "excluded": self.checks.iter().filter(|c| matches!(c.status, Status::Excluded(_))).count(),
+                "not_run": self.checks.iter().filter(|c| c.status == Status::NotRun).count(),
+            },
             "checks": self.checks.iter().map(|check| {
                 let (status, reason) = match &check.status {
                     Status::Pass => ("PASS", None),
                     Status::Fail(reason) => ("FAIL", Some(reason.as_str())),
                     Status::Excluded(reason) => ("EXCLUDED", Some(reason.as_str())),
-                    Status::NotRun => ("NOT RUN", None),
+                    Status::NotRun => ("NOT RUN", check.not_run_reason.as_deref()),
                 };
                 serde_json::json!({"section": check.section, "input": check.input,
                     "check": check.name, "status": status, "reason": reason})
@@ -186,6 +209,37 @@ impl InputTestReport {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deferred_native_fixtures_remain_unqualified_with_reasons_and_accurate_totals() {
+        let mut report = InputTestReport::default();
+        report.plan("Windows", "Keyboard", &["Press"]);
+        report.plan("Windows", "Joystick", &["Press"]);
+        assert!(report
+            .run("Windows", "Keyboard", "Press", || Ok::<_, &str>(()))
+            .is_ok());
+        report.defer(
+            "Windows",
+            "Joystick",
+            "Press",
+            "native supplier is not selected",
+        );
+        assert!(!report.is_complete());
+        let json = report.json("win32");
+        assert_eq!(json["qualified"], false);
+        assert_eq!(json["checks"][1]["status"], "NOT RUN");
+        assert_eq!(
+            json["checks"][1]["reason"],
+            "native supplier is not selected"
+        );
+        assert_eq!(
+            json["totals"],
+            serde_json::json!({"checks":2,"passed":1,"failed":0,"excluded":0,"not_run":1})
+        );
+        assert!(report
+            .render_for("WIN32", "SendInput")
+            .contains("Press: NOT RUN — native supplier is not selected"));
+    }
 
     #[test]
     fn groups_checks_and_counts_exclusions_separately() {

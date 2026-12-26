@@ -241,6 +241,11 @@ by this run.
 
 ### Windows/macOS virtual fixture prerequisites
 
+Issue #105 now has a prepared public Win32 keyboard/mouse driver, complete retained qualification
+inventory and an experimental Windows CI evidence step. No native Windows execution is claimed;
+pending fixtures keep the profile unqualified. See the
+[public Win32 testing procedure](#public-win32-input-preparation-issue-105) for exact scenarios, reports and blockers.
+
 Windows/macOS virtual injection is not implemented. Preparing the physical operator protocol
 does not provide a virtual-device supplier. The controlled mapping text in the public client
 now has no `platform:Linux` filter; its deterministic test fixes all 21 button/axis selectors
@@ -768,6 +773,82 @@ An unavailable host backend, display, compositor socket, window manager, or requ
 fails before the input sequence runs. The native contract still fails if XTEST, focus, hover, or
 actual OS-to-GLFW event delivery is unavailable. This command is opt-in and is never part of
 `just test` or `just validate`.
+
+### Public Win32 input preparation (issue #105)
+
+The prepared public Win32 path for [issue #105](https://github.com/VMNL/vmnl-graphics/issues/105)
+remains unqualified. Existing GLFW NoApi probes, portable tests, public VMNL execution,
+virtual-device evidence and physical-controller observations are separate evidence levels.
+The detailed [keyboard/mouse inventory](api/maintenance/input_test_capability_matrix.md#public-win32-preparation-issue-105)
+and [joystick inventory](api/maintenance/joystick_capability_matrix.md#windows-virtual-fixture-preparation-issue-105)
+retain unprepared scenarios and their reasons.
+
+#### Native boundary and prerequisites
+
+`just input-test-vmnl win32` builds the existing standalone `vmnl-input-client`, which depends
+only on `vmnl_graphics`, and selects the ignored `native_input_win32` GPU test. It uses the
+shared `ClientProcess` transport, bounded pipe drains, five-second observation deadlines and
+READY/INJECTED/OBSERVED barriers. The driver checks the child window's title and native PID
+before input injection. A matching foreground HWND is required for named key/button cases.
+The client observes `Window::poll_events()`, `Event` and `Input`; no synthetic VMNL events or
+production input APIs are added. The native Win32 posting adapter is shared with the GLFW probes.
+
+The X11 and Win32 drivers share report planning and lock, poll-batch and focus-loss sequences
+in `tests/gpu/src/common_input_scenarios.rs`. Each adapter owns native key/button mapping,
+pointer preparation and timestamp pacing. Headless protocol fixtures check action ordering,
+missing-fixture exclusions and acknowledgement before focus-loss cleanup; they do not qualify
+native delivery on either OS.
+
+The host must provide an unlocked interactive Windows desktop and a Vulkan loader/ICD with
+window/surface support. Neither driver installation nor host permission changes are performed.
+Microsoft's [SendInput contract](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)
+limits injection to equal/lower-integrity applications and requires attention to already-held
+keys. The launcher checks input-desktop access; the driver rejects already-held native keys and
+buttons. Input-desktop access alone does not prove focus, UIPI eligibility or Vulkan support.
+
+
+#### Reports and CI
+
+Use a fresh report path for each invocation; existing report or manifest files are preserved.
+From an operator PowerShell terminal with the prerequisites already installed:
+
+```powershell
+$env:VMNL_INPUT_REPORT = "$PWD/target/input-win32/run-1.json"
+python3 tools/input_test.py --vmnl win32
+```
+
+The launcher writes `run-1.manifest.json` before preflight, recording schema/workload version 1,
+source commit, dirty/untracked state, OS/architecture, runner image, compiler and available
+`vulkaninfo --summary` output. Missing diagnostics are recorded as errors rather than fabricated
+values. A loader summary does not identify the client's selected GPU; capturing the actual
+selected device/driver remains required for qualification.
+
+Once the Rust driver starts it writes `run-1.json` on returned errors or caught panics as well as
+on scenario completion. It records native window/PID evidence, layout, initial lock states,
+each action's PASS/FAIL/EXCLUDED/NOT RUN result and aggregate counts. Native cleanup releases
+only inputs injected by this run, balances accepted lock toggles and restores saved pointer/focus
+where possible. It reports returned cleanup failures; dropping the transport kills/reaps an
+interrupted client. Lock restoration accounting does not qualify an independently measured OS
+lock state, and abrupt external termination cannot provide a cleanup guarantee.
+
+The current driver deliberately returns failure even when its prepared subset succeeds: pending
+qualification rows remain, `qualified` is false, and `driver_succeeded` distinguishes completed
+prepared scenarios from interruption/failure. Do not remove this guard just to turn CI green.
+
+The existing CI validation matrix runs portable inventory/launcher tests on every OS. Its Windows
+job additionally attempts the public path with a ten-minute step timeout and `continue-on-error`.
+It uploads the manifest, Rust report when available and driver log. It installs no Vulkan ICD or
+virtual-device supplier; an absent ICD/display is a recorded prerequisite failure. This is an
+experimental evidence collection step, not a blocking Windows input guarantee. Promotion requires
+the documented ten consecutive qualified runs of the same injector/schema/workload/runner image;
+preparation runs with NOT RUN rows do not count.
+
+
+Complete the pending inventory rows, independently verify cleanup and capture the actual
+selected Vulkan device before qualifying the profile. Virtual joystick injection requires the
+separately selected supplier described in [Windows/macOS fixture prerequisites](#windowsmacos-virtual-fixture-prerequisites).
+Qualify its runtime path before window snapshots. Physical-controller and human graphical
+observations remain a separate later phase under the [physical operator protocol](#physical-joystick-operator-protocol).
 
 ### Extended public client execution (protocol 3)
 
