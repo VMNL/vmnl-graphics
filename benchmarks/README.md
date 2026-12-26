@@ -1,5 +1,8 @@
 # Benchmark protocol
 
+For a fresh checkout, start with [the Linux build and run procedure](../docs/benchmark/running.md).
+It builds the four client executables before running a review campaign.
+
 Campaign records follow [`VMNL Benchmark Report v1`](../docs/benchmark/standard.md). Its report
 format version is separate from each scenario version (such as `rect-grid-v1`) and the versions of
 the software being measured. The current runner's `schema_version` is a data-schema version, not

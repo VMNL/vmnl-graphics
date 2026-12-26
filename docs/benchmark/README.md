@@ -8,6 +8,8 @@ itself qualify a run; each record identifies the evidence collected and the evid
 
 ## Linux 0.1.0 qualification
 
+For a fresh checkout or a PR review, follow [the Linux build and run procedure](running.md).
+
 The record for issue #125 is [`linux/0.1.0.md`](linux/0.1.0.md). The Intel integrated GPU
 `rect-grid-v1` CPU matrix has been recorded with exact third-party image proofs. Qualification is
 still **blocked** by unresolved presentation and VMNL GPU identity evidence, missing profiling and
