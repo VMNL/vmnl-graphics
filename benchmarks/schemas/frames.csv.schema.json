@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "protocol": "rect-grid-v1",
+  "format": "CSV",
+  "encoding": "UTF-8",
+  "header": true,
+  "columns": [
+    {"name": "client", "type": "string"},
+    {"name": "launch_round", "type": "integer", "minimum": 1, "maximum": 5},
+    {"name": "frame", "type": "integer", "minimum": 1, "maximum": 600},
+    {"name": "loop_ns", "type": "integer", "minimum": 0},
+    {"name": "events_ns", "type": "integer", "minimum": 0},
+    {"name": "begin_ns", "type": "integer", "minimum": 0},
+    {"name": "clear_ns", "type": "integer", "minimum": 0},
+    {"name": "draw_ns", "type": "integer", "minimum": 0},
+    {"name": "terminal_ns", "type": "integer", "minimum": 0}
+  ]
+}

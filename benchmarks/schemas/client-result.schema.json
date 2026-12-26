@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vmnl:benchmarks:client-result-v1",
+  "title": "rect-grid-v1 client result",
+  "type": "object",
+  "required": ["schema_version", "protocol", "client", "path", "n", "gpu_name", "renderer", "window_backend", "framebuffer", "present_requested", "present_observed", "startup_ns", "warmup_frames", "warmup_ns", "sample_count", "samples_ns", "api_timing_ns", "api_scope"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "protocol": {"const": "rect-grid-v1"},
+    "client": {"type": "string", "minLength": 1},
+    "path": {"enum": ["object", "batch"]},
+    "n": {"enum": [0, 1, 256, 4096]},
+    "gpu_name": {"type": "string", "minLength": 1},
+    "renderer": {"type": "string", "minLength": 1},
+    "window_backend": {"type": "string", "minLength": 1},
+    "framebuffer": {"const": [1280, 720]},
+    "present_requested": {"type": "string"},
+    "present_observed": {"type": "string"},
+    "focus_validated": {"type": "boolean"},
+    "image_path": {"type": "string", "minLength": 1},
+    "startup_ns": {"type": "integer", "minimum": 0},
+    "resource_creation_in_startup": {"type": "boolean"},
+    "warmup_frames": {"type": "integer", "minimum": 120},
+    "warmup_ns": {"type": "integer", "minimum": 3000000000},
+    "sample_count": {"const": 600},
+    "samples_ns": {"type": "array", "minItems": 600, "maxItems": 600, "items": {"type": "integer", "minimum": 0}},
+    "api_timing_ns": {
+      "type": "object",
+      "required": ["events", "begin", "clear", "draw", "terminal"],
+      "properties": {
+        "events": {"$ref": "#/$defs/samples"},
+        "begin": {"$ref": "#/$defs/samples"},
+        "clear": {"$ref": "#/$defs/samples"},
+        "draw": {"$ref": "#/$defs/samples"},
+        "terminal": {"$ref": "#/$defs/samples"}
+      },
+      "additionalProperties": false
+    },
+    "api_scope": {
+      "type": "object",
+      "required": ["events", "begin", "clear", "draw", "terminal"],
+      "properties": {
+        "events": {"type": "string"},
+        "begin": {"type": "string"},
+        "clear": {"type": "string"},
+        "draw": {"type": "string"},
+        "terminal": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "samples": {"type": "array", "minItems": 600, "maxItems": 600, "items": {"type": "integer", "minimum": 0}}
+  },
+  "additionalProperties": true
+}

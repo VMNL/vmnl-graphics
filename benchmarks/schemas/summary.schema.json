@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vmnl:benchmarks:summary-v1",
+  "title": "VMNL benchmark aggregate summary v1",
+  "type": "object",
+  "required": ["schema_version", "protocol", "cases"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "protocol": {"const": "rect-grid-v1"},
+    "cases": {"type": "array", "items": {"type": "object", "required": ["case", "clients", "attempts"]}}
+  },
+  "additionalProperties": false
+}

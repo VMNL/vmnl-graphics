@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vmnl:benchmarks:profile-proof-v1",
+  "title": "GPU profiling evidence v1",
+  "type": "object",
+  "required": ["schema_version", "protocol", "client", "method", "scene", "gpu_identity", "renderer", "window_backend", "scope", "draw_calls", "transfers", "artifacts"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "protocol": {"enum": ["rect-grid-v1", "raw-d2-uniform-v1"]},
+    "client": {"type": "string", "minLength": 1},
+    "method": {"enum": ["vulkan-live-timestamps", "opengl-timer-query", "renderdoc-capture-replay"]},
+    "scene": {"type": "object", "required": ["n", "path"], "properties": {"n": {"enum": [0, 1, 256, 4096]}, "path": {"enum": ["object", "batch"]}}},
+    "gpu_identity": {"type": "string", "minLength": 1},
+    "renderer": {"type": "string", "minLength": 1},
+    "window_backend": {"type": "string", "minLength": 1},
+    "scope": {"type": "string", "minLength": 1},
+    "draw_calls": {"type": ["integer", "null"], "minimum": 0},
+    "transfers": {"type": ["integer", "null"], "minimum": 0},
+    "timestamp_valid_bits": {"type": ["integer", "null"], "minimum": 0},
+    "timestamp_period_ns": {"type": ["number", "null"], "exclusiveMinimum": 0},
+    "counter_wrap_handled": {"type": "boolean"},
+    "nonblocking_result_polling": {"type": "boolean"},
+    "artifacts": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "additionalProperties": false
+}

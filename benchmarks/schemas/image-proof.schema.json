@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vmnl:benchmarks:image-proof-v1",
+  "title": "rect-grid-v1 exact image proof",
+  "type": "object",
+  "required": ["schema_version", "protocol", "n", "valid", "expected_white_pixels", "first_mismatched_byte", "image", "format", "origin", "dimensions"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "protocol": {"const": "rect-grid-v1"},
+    "n": {"enum": [0, 1, 256, 4096]},
+    "valid": {"type": "boolean"},
+    "expected_white_pixels": {"type": "integer", "minimum": 0},
+    "first_mismatched_byte": {"type": ["integer", "null"], "minimum": 0},
+    "image": {"type": "string", "minLength": 1},
+    "format": {"const": "RGB8"},
+    "origin": {"const": "top-left"},
+    "dimensions": {"const": [1280, 720]}
+  },
+  "additionalProperties": false
+}

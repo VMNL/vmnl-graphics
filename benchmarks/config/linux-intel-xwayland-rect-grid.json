@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "protocol": "rect-grid-v1",
+  "launches_per_case": 5,
+  "timeout_seconds": 90,
+  "cwd": ".",
+  "environment_remove": [
+    "WAYLAND_DISPLAY"
+  ],
+  "environment": {
+    "GLFW_PLATFORM": "x11"
+  },
+  "verify_images": true,
+  "build_manifest": "target/benchmark-clients/build-manifest.json",
+  "environment_metadata": {
+    "qualification": "exploratory integrated GPU; image proof available for third-party clients; presentation and GPU profiling incomplete",
+    "host": {
+      "os": "Fedora Linux 45 Workstation Edition",
+      "kernel": "7.3.3-300.fc45.x86_64",
+      "architecture": "x86_64",
+      "cpu": "12th Gen Intel Core i5-1235U; 10 cores, 12 threads",
+      "memory_total_bytes": 16368758784,
+      "cpu_frequency_governor": "powersave"
+    },
+    "display": {
+      "session_type": "Wayland",
+      "compositor": "GNOME Shell / Mutter",
+      "x_display": ":0",
+      "x_server": "Xwayland :0, rootless (verified process)",
+      "window_backend": "X11 over Xwayland",
+      "monitor": "LG Display eDP-1",
+      "mode": "1920x1080@60.0204238892 Hz",
+      "scale_factor": 1.0,
+      "vrr": "not reported by Mutter current-state query"
+    },
+    "gpu": {
+      "name": "Intel(R) Graphics (ADL GT2)",
+      "vendor_id": "0x8086",
+      "device_id": "0x4628",
+      "opengl_renderer": "Mesa Intel(R) Graphics (ADL GT2)",
+      "mesa_version": "26.2.6",
+      "software_fallback_present": "llvmpipe; excluded",
+      "discrete_gpu_observed": false
+    },
+    "workload": {
+      "framebuffer": [
+        1280,
+        720
+      ],
+      "present_mode": "synchronized requested: VMNL FIFO, GL/SDL interval 1; raylib/SFML effective interval unverified",
+      "instrumentation": "host loop and API boundaries; exact PPM image readback after timing; no live GPU profiling"
+    },
+    "baseline": {
+      "version": "VMNL Graphics 0.1.0",
+      "git_revision": "faf1cbae00e91051aec9335025902aff89ef4ba4",
+      "toolchain": "Rust 1.95.0 selected per command; default toolchain remains Rust 1.93.1",
+      "build_command": "cargo +1.95.0 build --release --locked -p raw_d2_composition --bin vmnl_bench",
+      "worktree": "target/issue-125-vmnl-0.1.0 (detached tag worktree; only the benchmark src/bin file added)"
+    }
+  },
+  "clients": [
+    {
+      "id": "vmnl-0.1.0",
+      "version": "0.1.0",
+      "source_repository": "https://github.com/VMNL/vmnl-graphics",
+      "source_revision": "faf1cbae00e91051aec9335025902aff89ef4ba4",
+      "renderer": "Vulkan",
+      "window_backend": "X11 (GLFW platform query verified)",
+      "focus_window_title": "VMNL rect-grid-v1",
+      "require_focus_validation": true,
+      "verify_images": false,
+      "build_command": [
+        "cargo",
+        "+1.95.0",
+        "build",
+        "--release",
+        "--locked",
+        "-p",
+        "raw_d2_composition",
+        "--bin",
+        "vmnl_bench"
+      ],
+      "source_files": [
+        "benchmarks/clients/vmnl_bench.rs"
+      ],
+      "command": [
+        "target/issue-125-vmnl-0.1.0/target/release/vmnl_bench",
+        "--n",
+        "{n}",
+        "--path",
+        "{path}"
+      ]
+    },
+    {
+      "id": "raylib-6.2",
+      "version": "6.2",
+      "source_repository": "https://github.com/raysan5/raylib",
+      "source_revision": "02566453880e06bec97f5b8160fa6fe1e98397ca",
+      "renderer": "OpenGL",
+      "window_backend": "X11 via GLFW",
+      "focus_window_title": "raylib 6.2 rect-grid-v1",
+      "build_command": [
+        "python3",
+        "benchmarks/build_linux_clients.py",
+        "--parallel",
+        "4"
+      ],
+      "source_files": [
+        "benchmarks/clients/common.hpp",
+        "benchmarks/clients/raylib_62.cpp"
+      ],
+      "command": [
+        "target/benchmark-clients/raylib_62",
+        "--n",
+        "{n}",
+        "--path",
+        "{path}",
+        "--capture",
+        "{attempt_dir}/image.ppm"
+      ]
+    },
+    {
+      "id": "sfml-3.1.0",
+      "version": "3.1.0",
+      "source_repository": "https://github.com/SFML/SFML",
+      "source_revision": "8835b6b955c96fa1ad1278a8dae6f05c4143effc",
+      "renderer": "OpenGL",
+      "window_backend": "X11",
+      "focus_window_title": "SFML 3.1.0 rect-grid-v1",
+      "build_command": [
+        "python3",
+        "benchmarks/build_linux_clients.py",
+        "--parallel",
+        "4"
+      ],
+      "source_files": [
+        "benchmarks/clients/common.hpp",
+        "benchmarks/clients/sfml_310.cpp"
+      ],
+      "command": [
+        "target/benchmark-clients/sfml_310",
+        "--n",
+        "{n}",
+        "--path",
+        "{path}",
+        "--capture",
+        "{attempt_dir}/image.ppm"
+      ]
+    },
+    {
+      "id": "sdl-3.4.20",
+      "version": "3.4.20",
+      "source_repository": "https://github.com/libsdl-org/SDL",
+      "source_revision": "f00dc919ca35b9756316e86c4777392de442f9b2",
+      "renderer": "Vulkan",
+      "window_backend": "X11",
+      "focus_window_title": "SDL 3.4.20 rect-grid-v1",
+      "build_command": [
+        "python3",
+        "benchmarks/build_linux_clients.py",
+        "--parallel",
+        "4"
+      ],
+      "source_files": [
+        "benchmarks/clients/common.hpp",
+        "benchmarks/clients/sdl_3420.cpp"
+      ],
+      "command": [
+        "target/benchmark-clients/sdl_3420",
+        "--n",
+        "{n}",
+        "--path",
+        "{path}",
+        "--capture",
+        "{attempt_dir}/image.ppm"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "n": 0,
+      "path": "object"
+    },
+    {
+      "n": 0,
+      "path": "batch"
+    },
+    {
+      "n": 1,
+      "path": "object"
+    },
+    {
+      "n": 1,
+      "path": "batch"
+    },
+    {
+      "n": 256,
+      "path": "object"
+    },
+    {
+      "n": 256,
+      "path": "batch"
+    },
+    {
+      "n": 4096,
+      "path": "object"
+    },
+    {
+      "n": 4096,
+      "path": "batch"
+    }
+  ]
+}
