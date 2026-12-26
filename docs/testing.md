@@ -837,8 +837,21 @@ prepared scenarios from interruption/failure. Do not remove this guard just to t
 
 The existing CI validation matrix runs portable inventory/launcher tests on every OS. Its Windows
 job additionally attempts the public path with a ten-minute step timeout and `continue-on-error`.
-It uploads the manifest, Rust report when available and driver log. It installs no Vulkan ICD or
-virtual-device supplier; an absent ICD/display is a recorded prerequisite failure. This is an
+Before launching input, `tools/windows_vulkan.py` downloads SHA-256-pinned LunarG Vulkan runtime
+1.4.370.0 components and Mesa 26.3.3 MSVC binaries, then extracts them under `RUNNER_TEMP` using
+the runner's existing 7-Zip. It performs no system installation or registry change. The child
+environment prepends the portable DLL directories to `PATH` and sets `VK_DRIVER_FILES` to the
+single lavapipe ICD. The manifest identifies this profile as `windows-lavapipe`; it is software
+Vulkan evidence, not hardware GPU qualification. These downloads are CI prerequisites, not new
+Cargo dependencies or requirements for ordinary local builds.
+
+The preflight requires `vulkaninfo --summary` to succeed, enumerate exactly one Mesa CPU device
+and advertise `VK_KHR_surface` and `VK_KHR_win32_surface`. It does not prove surface creation or
+presentation. A failed setup or preflight prevents input execution. The artifact contains
+`vulkan-preflight.json`, `vulkaninfo-summary.log` when the probe starts, the manifest and Rust
+report when available, and `driver.log`. Inspect the preflight first, then the input report;
+preflight PASS alone never qualifies native input. Network, archive, loader, ICD and display
+failures remain explicit prerequisites to resolve. No virtual joystick supplier is installed. This is an
 experimental evidence collection step, not a blocking Windows input guarantee. Promotion requires
 the documented ten consecutive qualified runs of the same injector/schema/workload/runner image;
 preparation runs with NOT RUN rows do not count.

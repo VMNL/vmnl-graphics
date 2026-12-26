@@ -128,6 +128,7 @@ jobs:
         shell: bash
         run: |
           python3 -m unittest discover -s tools/tests -p test_input_test.py -k win32
+          python3 -m unittest discover -s tools/tests -p test_windows_vulkan.py
           cargo test -p vmnl-gpu-tests --locked --test native_input_win32
       - name: Experimental public Win32 input qualification
         if: runner.os == 'Windows'
@@ -137,7 +138,7 @@ jobs:
           VMNL_INPUT_REPORT: ${{ github.workspace }}/target/input-win32/report.json
         run: |
           New-Item -ItemType Directory -Force target/input-win32 | Out-Null
-          python3 tools/input_test.py --vmnl win32 2>&1 | Tee-Object -FilePath target/input-win32/driver.log
+          python3 tools/windows_vulkan.py --directory "$env:RUNNER_TEMP/vmnl-vulkan" --artifacts target/input-win32 -- python3 tools/input_test.py --vmnl win32 2>&1 | Tee-Object -FilePath target/input-win32/driver.log
           exit $LASTEXITCODE
       - name: Upload public Win32 input preparation evidence
         if: always() && runner.os == 'Windows'

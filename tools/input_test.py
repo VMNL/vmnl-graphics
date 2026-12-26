@@ -284,6 +284,7 @@ def windows_input_manifest() -> dict[str, object]:
         "runner": {name: os.environ.get(name) for name in
                    ("RUNNER_OS", "RUNNER_ARCH", "ImageOS", "ImageVersion")},
         "rustc": capture(["rustc", "--version"]),
+        "vulkan_profile": os.environ.get("VMNL_VULKAN_PROFILE", "system"),
         "vulkan_loader_summary": capture(["vulkaninfo", "--summary"]),
         "preflight": {"status": "NOT RUN"},
         "limitations": ["Vulkan summary does not identify the client's selected GPU",
