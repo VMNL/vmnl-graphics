@@ -131,44 +131,42 @@ class WindowsVulkanTests(unittest.TestCase):
             self.assertEqual(run.call_count, 2)
             self.assertIs(run.call_args.kwargs["env"], environment)
 
-    def test_failed_or_timed_out_preflight_never_starts_input_and_retains_diagnostics(self) -> None:
-        failures = [
-            SimpleNamespace(returncode=1, stdout="partial", stderr="driver error"),
-            SimpleNamespace(returncode=0, stdout="no Vulkan extensions", stderr=""),
-            subprocess.TimeoutExpired("vulkaninfo", 60, output=b"partial", stderr=b"driver error"),
+    def test_failure_at_each_preflight_stage_blocks_input_and_preserves_evidence(self) -> None:
+        cases = [
+            ("prepare", ValueError("missing component"), "missing component"),
+            ("probe exit", SimpleNamespace(returncode=1, stdout="partial", stderr="driver error"), "exit code 1"),
+            ("probe extensions", SimpleNamespace(returncode=0, stdout="no Vulkan extensions", stderr=""), "VK_KHR_surface"),
+            ("probe timeout", subprocess.TimeoutExpired("vulkaninfo", 60, output=b"partial", stderr=b"driver error"), "timed out"),
         ]
-        for failure in failures:
+        for stage, failure, reason in cases:
+            setup_failed = stage == "prepare"
             with (
-                self.subTest(failure=failure),
+                self.subTest(stage=stage),
                 tempfile.TemporaryDirectory() as directory,
-                patch.object(vulkan, "prepare", return_value=({"VK_DRIVER_FILES": "fixture"}, Path("vulkaninfo.exe"))),
+                patch.object(vulkan, "prepare", side_effect=failure if setup_failed else None,
+                             return_value=({"VK_DRIVER_FILES": "fixture"}, Path("vulkaninfo.exe"))) as prepare,
                 patch.object(vulkan.subprocess, "run", side_effect=[failure]) as run,
                 patch("builtins.print"),
             ):
                 output = Path(directory) / "evidence"
                 self.assertEqual(vulkan.run(Path(directory) / "setup", output, ["input"]), 2)
-                self.assertEqual(run.call_count, 1)
-                report = json.loads((output / "vulkan-preflight.json").read_text())
+                evidence = output / "vulkan-preflight.json"
+                report = json.loads(evidence.read_text())
                 self.assertEqual(report["status"], "FAIL")
+                self.assertIn(reason, report["reason"])
                 self.assertIs(report["qualified"], False)
                 self.assertNotIn("input_exit_code", report)
-                self.assertTrue((output / "vulkaninfo-summary.log").is_file())
-
-    def test_setup_failure_is_recorded_and_previous_evidence_is_preserved(self) -> None:
-        with (
-            tempfile.TemporaryDirectory() as directory,
-            patch.object(vulkan, "prepare", side_effect=ValueError("missing component")),
-            patch.object(vulkan.subprocess, "run") as run,
-            patch("builtins.print"),
-        ):
-            output = Path(directory) / "evidence"
-            self.assertEqual(vulkan.run(Path(directory) / "setup", output, ["input"]), 2)
-            run.assert_not_called()
-            report = json.loads((output / "vulkan-preflight.json").read_text())
-            self.assertEqual(report["reason"], "missing component")
-            with self.assertRaisesRegex(ValueError, "already exists"):
-                vulkan.run(Path(directory) / "setup", output, ["input"])
-            self.assertEqual(json.loads((output / "vulkan-preflight.json").read_text()), report)
+                summary = output / "vulkaninfo-summary.log"
+                self.assertEqual(summary.is_file(), not setup_failed)
+                if stage in ("probe exit", "probe timeout"):
+                    self.assertIn("partial", summary.read_text())
+                    self.assertIn("driver error", summary.read_text())
+                previous_evidence = evidence.read_bytes()
+                with self.assertRaisesRegex(ValueError, "already exists"):
+                    vulkan.run(Path(directory) / "setup", output, ["input"])
+                prepare.assert_called_once()
+                self.assertEqual(run.call_count, 0 if setup_failed else 1)
+                self.assertEqual(evidence.read_bytes(), previous_evidence)
 
 
 if __name__ == "__main__":
