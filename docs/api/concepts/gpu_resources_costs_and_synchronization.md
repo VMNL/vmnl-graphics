@@ -2,6 +2,8 @@
 
 `build(&Context)` on shapes, raw geometry, uniforms, and descriptor resources may allocate host and/or device resources and perform CPU-to-buffer writes. `BufferMemoryPreference` is a preference; current direct uploads require host-visible sequential-write memory.
 
+Context allocator capacities describe one pool or target block size. They are not global allocation limits or statistics. Vulkano can retry a smaller memory block after an out-of-memory result and can make a dedicated allocation for a resource. Command pools and descriptor pools can grow when full and retain reusable allocations. `AllocatorInfo` reports the configuration applied at context creation, not current reserved or live memory.
+
 `raw::Uniform::write` updates an existing uniform buffer directly. It does not wait for GPU work, rebuild descriptor sets, or allocate a replacement buffer, and it can fail when active CPU or GPU access conflicts with the write.
 
 `texture::Texture2DBuilder::prepare` decodes/copies CPU pixels, allocates an optimal-tiled image,

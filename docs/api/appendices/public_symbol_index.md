@@ -3,6 +3,8 @@
 
 | Kind | Symbol | Canonical page | Rustdoc |
 |---|---|---|---|
+| struct | `vmnl_graphics::AllocatorConfig` | [AllocatorConfig](../reference/allocator_config.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html) |
+| struct | `vmnl_graphics::AllocatorInfo` | [AllocatorInfo](../reference/allocator_info.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.AllocatorInfo.html) |
 | struct | `vmnl_graphics::ColorFormat` | [ColorFormat](../reference/window/color_format.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.ColorFormat.html) |
 | struct | `vmnl_graphics::Context` | [Context](../reference/context.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.Context.html) |
 | struct | `vmnl_graphics::ContextBuilder` | [ContextBuilder](../reference/context_builder.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.ContextBuilder.html) |
@@ -31,6 +33,7 @@
 | enum | `vmnl_graphics::Key` | [Key](../reference/window/input/key.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.Key.html) |
 | struct | `vmnl_graphics::KeyboardState` | [KeyboardState](../reference/window/input/keyboard_state.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.KeyboardState.html) |
 | struct | `vmnl_graphics::LineWidthLimits` | [LineWidthLimits](../reference/line_width_limits.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.LineWidthLimits.html) |
+| enum | `vmnl_graphics::MemoryBlockSize` | [MemoryBlockSize](../reference/memory_block_size.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.MemoryBlockSize.html) |
 | struct | `vmnl_graphics::Modifiers` | [Modifiers](../reference/window/input/modifiers.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.Modifiers.html) |
 | struct | `vmnl_graphics::MonitorInfo` | [MonitorInfo](../reference/window/monitors/monitor_info.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.MonitorInfo.html) |
 | struct | `vmnl_graphics::Monitors` | [Monitors](../reference/window/monitors/monitors.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.Monitors.html) |

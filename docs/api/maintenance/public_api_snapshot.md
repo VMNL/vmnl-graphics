@@ -2292,6 +2292,27 @@ impl core::marker::Unpin for vmnl_graphics::Key
 impl core::marker::UnsafeUnpin for vmnl_graphics::Key
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::Key
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::Key
+pub enum vmnl_graphics::MemoryBlockSize
+pub vmnl_graphics::MemoryBlockSize::Exact(u64)
+pub vmnl_graphics::MemoryBlockSize::LegacyAutomatic
+impl core::clone::Clone for vmnl_graphics::MemoryBlockSize
+pub fn vmnl_graphics::MemoryBlockSize::clone(&self) -> vmnl_graphics::MemoryBlockSize
+impl core::cmp::Eq for vmnl_graphics::MemoryBlockSize
+impl core::cmp::PartialEq for vmnl_graphics::MemoryBlockSize
+pub fn vmnl_graphics::MemoryBlockSize::eq(&self, &vmnl_graphics::MemoryBlockSize) -> bool
+impl core::default::Default for vmnl_graphics::MemoryBlockSize
+pub fn vmnl_graphics::MemoryBlockSize::default() -> vmnl_graphics::MemoryBlockSize
+impl core::fmt::Debug for vmnl_graphics::MemoryBlockSize
+pub fn vmnl_graphics::MemoryBlockSize::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::MemoryBlockSize
+impl core::marker::StructuralPartialEq for vmnl_graphics::MemoryBlockSize
+impl core::marker::Freeze for vmnl_graphics::MemoryBlockSize
+impl core::marker::Send for vmnl_graphics::MemoryBlockSize
+impl core::marker::Sync for vmnl_graphics::MemoryBlockSize
+impl core::marker::Unpin for vmnl_graphics::MemoryBlockSize
+impl core::marker::UnsafeUnpin for vmnl_graphics::MemoryBlockSize
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::MemoryBlockSize
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::MemoryBlockSize
 #[repr(usize)] pub enum vmnl_graphics::MouseButton
 pub vmnl_graphics::MouseButton::Button4
 pub vmnl_graphics::MouseButton::Button5
@@ -2503,6 +2524,7 @@ pub vmnl_graphics::VMNLErrorKind::GlfwUnknownError
 pub vmnl_graphics::VMNLErrorKind::GlfwUnsupportedPlatform
 pub vmnl_graphics::VMNLErrorKind::GlfwVersionMismatch
 pub vmnl_graphics::VMNLErrorKind::GlfwWindowCreationFailed
+pub vmnl_graphics::VMNLErrorKind::InvalidAllocatorConfig(&'static str)
 pub vmnl_graphics::VMNLErrorKind::InvalidGamepadMapping(alloc::string::String)
 pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth
 pub vmnl_graphics::VMNLErrorKind::InvalidLineWidth::max: f32
@@ -2567,6 +2589,56 @@ impl core::marker::Unpin for vmnl_graphics::VMNLErrorKind
 impl core::marker::UnsafeUnpin for vmnl_graphics::VMNLErrorKind
 impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::VMNLErrorKind
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::VMNLErrorKind
+pub struct vmnl_graphics::AllocatorConfig
+impl vmnl_graphics::AllocatorConfig
+pub const fn vmnl_graphics::AllocatorConfig::descriptor_set_count(self) -> usize
+pub const fn vmnl_graphics::AllocatorConfig::memory_block_size(self) -> vmnl_graphics::MemoryBlockSize
+pub const fn vmnl_graphics::AllocatorConfig::primary_buffer_count(self) -> usize
+pub const fn vmnl_graphics::AllocatorConfig::secondary_buffer_count(self) -> usize
+pub const fn vmnl_graphics::AllocatorConfig::with_descriptor_set_count(self, usize) -> Self
+pub const fn vmnl_graphics::AllocatorConfig::with_memory_block_size(self, vmnl_graphics::MemoryBlockSize) -> Self
+pub const fn vmnl_graphics::AllocatorConfig::with_primary_buffer_count(self, usize) -> Self
+pub const fn vmnl_graphics::AllocatorConfig::with_secondary_buffer_count(self, usize) -> Self
+impl core::clone::Clone for vmnl_graphics::AllocatorConfig
+pub fn vmnl_graphics::AllocatorConfig::clone(&self) -> vmnl_graphics::AllocatorConfig
+impl core::cmp::Eq for vmnl_graphics::AllocatorConfig
+impl core::cmp::PartialEq for vmnl_graphics::AllocatorConfig
+pub fn vmnl_graphics::AllocatorConfig::eq(&self, &vmnl_graphics::AllocatorConfig) -> bool
+impl core::default::Default for vmnl_graphics::AllocatorConfig
+pub fn vmnl_graphics::AllocatorConfig::default() -> Self
+impl core::fmt::Debug for vmnl_graphics::AllocatorConfig
+pub fn vmnl_graphics::AllocatorConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for vmnl_graphics::AllocatorConfig
+impl core::marker::StructuralPartialEq for vmnl_graphics::AllocatorConfig
+impl core::marker::Freeze for vmnl_graphics::AllocatorConfig
+impl core::marker::Send for vmnl_graphics::AllocatorConfig
+impl core::marker::Sync for vmnl_graphics::AllocatorConfig
+impl core::marker::Unpin for vmnl_graphics::AllocatorConfig
+impl core::marker::UnsafeUnpin for vmnl_graphics::AllocatorConfig
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::AllocatorConfig
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::AllocatorConfig
+pub struct vmnl_graphics::AllocatorInfo
+impl vmnl_graphics::AllocatorInfo
+pub const fn vmnl_graphics::AllocatorInfo::descriptor_set_count(&self) -> usize
+pub fn vmnl_graphics::AllocatorInfo::memory_block_sizes(&self) -> &[u64]
+pub const fn vmnl_graphics::AllocatorInfo::primary_buffer_count(&self) -> usize
+pub const fn vmnl_graphics::AllocatorInfo::requested(&self) -> vmnl_graphics::AllocatorConfig
+pub const fn vmnl_graphics::AllocatorInfo::secondary_buffer_count(&self) -> usize
+impl core::clone::Clone for vmnl_graphics::AllocatorInfo
+pub fn vmnl_graphics::AllocatorInfo::clone(&self) -> vmnl_graphics::AllocatorInfo
+impl core::cmp::Eq for vmnl_graphics::AllocatorInfo
+impl core::cmp::PartialEq for vmnl_graphics::AllocatorInfo
+pub fn vmnl_graphics::AllocatorInfo::eq(&self, &vmnl_graphics::AllocatorInfo) -> bool
+impl core::fmt::Debug for vmnl_graphics::AllocatorInfo
+pub fn vmnl_graphics::AllocatorInfo::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for vmnl_graphics::AllocatorInfo
+impl core::marker::Freeze for vmnl_graphics::AllocatorInfo
+impl core::marker::Send for vmnl_graphics::AllocatorInfo
+impl core::marker::Sync for vmnl_graphics::AllocatorInfo
+impl core::marker::Unpin for vmnl_graphics::AllocatorInfo
+impl core::marker::UnsafeUnpin for vmnl_graphics::AllocatorInfo
+impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::AllocatorInfo
+impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::AllocatorInfo
 pub struct vmnl_graphics::ColorFormat(_)
 impl vmnl_graphics::ColorFormat
 pub const vmnl_graphics::ColorFormat::B8G8R8A8_SRGB: Self
@@ -2593,6 +2665,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::ColorFormat
 impl core::panic::unwind_safe::UnwindSafe for vmnl_graphics::ColorFormat
 pub struct vmnl_graphics::Context
 impl vmnl_graphics::Context
+pub fn vmnl_graphics::Context::allocator_info(&self) -> &vmnl_graphics::AllocatorInfo
 pub fn vmnl_graphics::Context::builder() -> vmnl_graphics::ContextBuilder
 pub fn vmnl_graphics::Context::collect_texture_retirements(&self) -> vmnl_graphics::VMNLResult<usize>
 pub fn vmnl_graphics::Context::device_name(&self) -> &str
@@ -2618,6 +2691,8 @@ impl !core::panic::unwind_safe::RefUnwindSafe for vmnl_graphics::Context
 impl !core::panic::unwind_safe::UnwindSafe for vmnl_graphics::Context
 pub struct vmnl_graphics::ContextBuilder
 impl vmnl_graphics::ContextBuilder
+pub const fn vmnl_graphics::ContextBuilder::allocator_config(&self) -> vmnl_graphics::AllocatorConfig
+pub const fn vmnl_graphics::ContextBuilder::allocators(self, vmnl_graphics::AllocatorConfig) -> Self
 pub fn vmnl_graphics::ContextBuilder::build(self) -> vmnl_graphics::VMNLResult<vmnl_graphics::Context>
 pub fn vmnl_graphics::ContextBuilder::device(self, vmnl_graphics::DeviceConfig) -> Self
 pub const fn vmnl_graphics::ContextBuilder::device_config(&self) -> &vmnl_graphics::DeviceConfig
