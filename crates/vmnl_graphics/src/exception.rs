@@ -74,6 +74,8 @@ impl VMNLErrorLocation {
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum VMNLErrorKind {
+    /// A context allocator policy cannot be represented or applied.
+    InvalidAllocatorConfig(&'static str),
     /// Vulkan initialization failed.
     VulkanInitFailed,
     /// Vulkan surface creation failed.
@@ -341,6 +343,9 @@ impl fmt::Display for VMNLError {
     #[allow(clippy::too_many_lines)]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.kind {
+            VMNLErrorKind::InvalidAllocatorConfig(message) => {
+                write!(f, "invalid allocator configuration: {message}")
+            }
             VMNLErrorKind::VulkanInitFailed => f.write_str("vulkan initialization failed"),
             VMNLErrorKind::VulkanSurfaceCreationFailed => {
                 f.write_str("vulkan surface creation failed")

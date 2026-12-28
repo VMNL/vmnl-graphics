@@ -3,7 +3,7 @@
 
 //! CPU-side context configuration and device feature requirements.
 
-use super::{Context, VMNLInstance};
+use super::{AllocatorConfig, Context, VMNLInstance};
 use crate::{common::ColorBlendOverrides, texture::TextureDefaults, VMNLResult};
 use std::rc::Rc;
 use vulkano::device::DeviceFeatures;
@@ -198,11 +198,24 @@ impl DeviceConfig {
 #[derive(Clone, Debug, Default)]
 pub struct ContextBuilder {
     device: DeviceConfig,
+    allocators: AllocatorConfig,
     textures: TextureDefaults,
     raw_color_blend: ColorBlendOverrides,
 }
 
 impl ContextBuilder {
+    /// Replaces CPU-side context allocator policies.
+    #[must_use]
+    pub const fn allocators(mut self, config: AllocatorConfig) -> Self {
+        self.allocators = config;
+        self
+    }
+
+    /// Returns the requested allocator policies without initializing Vulkan.
+    #[must_use]
+    pub const fn allocator_config(&self) -> AllocatorConfig {
+        self.allocators
+    }
     /// Replaces the device configuration, including all feature requirements.
     ///
     /// # Arguments
@@ -288,6 +301,8 @@ impl ContextBuilder {
     /// device-type ranking and backend-dependent tie ordering are preserved.
     /// Requested features are never silently dropped. Temporary initialization
     /// objects are released on failure; clones of the result share one device.
+    /// Allocator policies are validated before GLFW initialization where possible.
+    /// GPU-dependent block sizes are resolved after device selection.
     ///
     /// # Errors
     ///
@@ -297,6 +312,7 @@ impl ContextBuilder {
     /// GLFW, instance enumeration/creation and device-creation failures retain
     /// their existing categories. Capability checks require the Vulkan instance;
     /// failure can occur after instance creation but before device creation.
+    /// Invalid allocator capacities or block targets return `InvalidAllocatorConfig`.
     ///
     /// # Example
     ///
@@ -311,9 +327,11 @@ impl ContextBuilder {
     /// # }
     /// ```
     pub fn build(self) -> VMNLResult<Context> {
+        self.allocators.validate()?;
         Ok(Context {
             inner: Rc::new(VMNLInstance::new(
                 &self.device,
+                self.allocators,
                 self.textures,
                 self.raw_color_blend,
             )?),

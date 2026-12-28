@@ -6,7 +6,7 @@
 //! This module exposes the `Context` wrapper around the internal Vulkan
 //! instance state.
 
-use super::{ContextBuilder, DeviceFeature, LineWidthLimits, VMNLInstance};
+use super::{AllocatorInfo, ContextBuilder, DeviceFeature, LineWidthLimits, VMNLInstance};
 use crate::{
     common::{ColorBlendConfig, ColorBlendOverrides},
     texture::TextureDefaults,
@@ -102,6 +102,11 @@ pub struct Context {
 }
 
 impl Context {
+    /// Returns requested and resolved allocator settings shared by context clones.
+    #[must_use]
+    pub fn allocator_info(&self) -> &AllocatorInfo {
+        &self.inner.allocator_info
+    }
     /// Prepares the default CPU-side configuration without initializing GLFW or Vulkan.
     ///
     /// # Example
