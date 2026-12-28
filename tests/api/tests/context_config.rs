@@ -9,8 +9,55 @@ use vmnl_graphics::{
     texture::{
         AlphaMode, ColorEncoding, TextureDefaults, TextureFormat, TextureViewInterpretation,
     },
-    Context, ContextBuilder, DeviceConfig, DeviceFeature, VMNLError, VMNLErrorKind,
+    AllocatorConfig, Context, ContextBuilder, DeviceConfig, DeviceFeature, MemoryBlockSize,
+    VMNLError, VMNLErrorKind,
 };
+
+#[test]
+fn allocator_policies_are_headless_and_independent() {
+    let defaults = Context::builder().allocator_config();
+    assert_eq!(
+        defaults.memory_block_size(),
+        MemoryBlockSize::LegacyAutomatic
+    );
+    assert_eq!(defaults.primary_buffer_count(), 32);
+    assert_eq!(defaults.secondary_buffer_count(), 0);
+    assert_eq!(defaults.descriptor_set_count(), 32);
+
+    let requested = AllocatorConfig::default()
+        .with_memory_block_size(MemoryBlockSize::Exact(8 * 1024 * 1024))
+        .with_primary_buffer_count(2)
+        .with_secondary_buffer_count(3)
+        .with_descriptor_set_count(4);
+    let builder = Context::builder().allocators(requested);
+    assert_eq!(builder.allocator_config(), requested);
+    assert_eq!(builder.clone().allocator_config(), requested);
+    assert_eq!(Context::builder().allocator_config(), defaults);
+}
+
+#[test]
+fn invalid_allocator_requests_fail_before_native_initialization() {
+    let invalid = [
+        AllocatorConfig::default().with_memory_block_size(MemoryBlockSize::Exact(0)),
+        AllocatorConfig::default().with_memory_block_size(MemoryBlockSize::Exact(u64::MAX)),
+        AllocatorConfig::default().with_primary_buffer_count(0),
+        AllocatorConfig::default().with_descriptor_set_count(0),
+        AllocatorConfig::default().with_primary_buffer_count(usize::MAX),
+        AllocatorConfig::default().with_secondary_buffer_count(usize::MAX),
+        AllocatorConfig::default().with_descriptor_set_count(usize::MAX),
+    ];
+    for config in invalid {
+        let error = Context::builder()
+            .allocators(config)
+            .build()
+            .err()
+            .expect("invalid CPU configuration");
+        assert!(matches!(
+            error.kind(),
+            VMNLErrorKind::InvalidAllocatorConfig(_)
+        ));
+    }
+}
 
 #[test]
 fn raw_blend_resolves_each_field_and_preserves_explicit_presets() {
