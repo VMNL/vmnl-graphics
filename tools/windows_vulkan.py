@@ -35,9 +35,15 @@ COMPONENTS = {
 
 def download_verified(component: dict[str, str], destination: Path) -> None:
     """Verify pinned bytes before any extraction or execution."""
-    with urllib.request.urlopen(component["url"], timeout=60) as source:
-        with destination.open("wb") as output:
-            shutil.copyfileobj(source, output)
+    request = urllib.request.Request(component["url"], headers={
+        "User-Agent": "vmnl-graphics-ci/1.0 (+https://github.com/VMNL/vmnl-graphics)",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=60) as source:
+            with destination.open("wb") as output:
+                shutil.copyfileobj(source, output)
+    except OSError as error:
+        raise OSError(f"download failed for {component['url']}: {error}") from error
     actual = hashlib.sha256(destination.read_bytes()).hexdigest()
     if actual != component["sha256"]:
         raise ValueError(f"SHA-256 mismatch for {destination.name}: {actual}")

@@ -9,6 +9,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -34,7 +35,7 @@ class WindowsVulkanTests(unittest.TestCase):
         component = {"url": "https://example.invalid/component", "sha256": hashlib.sha256(b"expected").hexdigest()}
         for payload in [b"expected", b"changed"]:
             with self.subTest(payload=payload), tempfile.TemporaryDirectory() as directory:
-                with patch.object(vulkan.urllib.request, "urlopen", return_value=io.BytesIO(payload)):
+                with patch.object(vulkan.urllib.request, "urlopen", return_value=io.BytesIO(payload)) as download:
                     destination = Path(directory) / "archive"
                     if payload == b"expected":
                         vulkan.download_verified(component, destination)
@@ -42,6 +43,25 @@ class WindowsVulkanTests(unittest.TestCase):
                     else:
                         with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                             vulkan.download_verified(component, destination)
+                    request = download.call_args.args[0]
+                    self.assertEqual(request.full_url, component["url"])
+                    self.assertIn("vmnl-graphics-ci/", request.get_header("User-agent"))
+                    self.assertIn("https://github.com/VMNL/vmnl-graphics", request.get_header("User-agent"))
+
+    def test_download_failure_identifies_the_source_and_preserves_the_cause(self) -> None:
+        url = "https://example.invalid/runtime.zip"
+        failure = urllib.error.HTTPError(url, 403, "Forbidden", None, None)
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(vulkan.urllib.request, "urlopen", side_effect=failure),
+        ):
+            destination = Path(directory) / "runtime.zip"
+            with self.assertRaises(OSError) as raised:
+                vulkan.download_verified({"url": url, "sha256": "unused"}, destination)
+            self.assertIn(url, str(raised.exception))
+            self.assertIn("403", str(raised.exception))
+            self.assertIs(raised.exception.__cause__, failure)
+            self.assertFalse(destination.exists())
 
     def test_no_archive_is_extracted_if_either_pinned_digest_fails(self) -> None:
         with (
