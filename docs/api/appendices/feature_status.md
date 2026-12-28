@@ -6,6 +6,7 @@ the texture resource foundation targets `0.2.0`. Versioning does not qualify a n
 | Capability | Status | Evidence boundary |
 |---|---|---|
 | Context/device initialization | Operational in 0.1.0 | GPU/display runtime required for execution |
+| Context allocator policy configuration and inspection | Added after 0.1.0 | CPU request tests and GPU context creation; block targets and capacities are not live allocation statistics |
 | Native window, events, input, monitors | Operational in 0.1.0 | GLFW/display runtime required |
 | 2D predefined/indexed shapes | Operational in 0.1.0 | Unit/API checks plus GPU/examples for runtime visuals |
 | Custom 2D shaders | Operational in 0.1.0 | Shader compile and visual example |

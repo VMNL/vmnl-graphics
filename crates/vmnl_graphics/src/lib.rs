@@ -52,7 +52,10 @@ mod window;
 pub use common::ShaderSource;
 pub use exception::{VMNLError, VMNLErrorKind, VMNLErrorLocation, VMNLResult};
 pub use glfw_runtime::{InputRuntime, InputRuntimeBuilder, InputRuntimeConfig};
-pub use vmnl_instance::{Context, ContextBuilder, DeviceConfig, DeviceFeature, LineWidthLimits};
+pub use vmnl_instance::{
+    AllocatorConfig, AllocatorInfo, Context, ContextBuilder, DeviceConfig, DeviceFeature,
+    LineWidthLimits, MemoryBlockSize,
+};
 pub use window::{
     ColorFormat, Cursor, CursorBuilder, CursorMode, DepthFormat, Event, EventKind, FrameRenderer,
     GamepadAxis, GamepadButton, GamepadState, Input, JoystickButtonState, JoystickHatState,

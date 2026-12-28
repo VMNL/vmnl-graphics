@@ -121,6 +121,8 @@ compatibility baseline; their present behavior remains documented in the API boo
 
 ## Current Implementation Boundaries
 
+- `ContextBuilder::allocators(AllocatorConfig)` configures the three context-owned standard allocators. The selected GPU resolves historical memory block targets, and `Context::allocator_info()` exposes the request and applied per-type targets and pool capacities. Context clones share immutable settings and allocator ownership.
+
 - `WindowBuilder::surface_color` selects a surface's format and presentation color space together.
   The window exposes the request and resolved pair and keeps the pair across swapchain recreation.
 

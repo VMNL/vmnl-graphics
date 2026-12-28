@@ -4,6 +4,9 @@ This matrix has one row per distinct public type, trait, alias, or derive macro 
 
 | Kind | Symbol | Canonical page | Rustdoc | Evidence |
 |---|---|---|---|---|
+| enum | `vmnl_graphics::MemoryBlockSize` | [MemoryBlockSize](../reference/memory_block_size.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.MemoryBlockSize.html) | [API context configuration](../../../tests/api/tests/context_config.rs) |
+| struct | `vmnl_graphics::AllocatorConfig` | [AllocatorConfig](../reference/allocator_config.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html) | [API context configuration](../../../tests/api/tests/context_config.rs) |
+| struct | `vmnl_graphics::AllocatorInfo` | [AllocatorInfo](../reference/allocator_info.md) | [Rustdoc](../../../target/doc/vmnl_graphics/struct.AllocatorInfo.html) | [GPU context](../../../tests/gpu/tests/context.rs) |
 | alias | `vmnl_graphics::VMNLResult` | [VMNLResult](../reference/errors/vmnl_result.md) | [Rustdoc](../../../target/doc/vmnl_graphics/type.VMNLResult.html) | [API errors](../../../tests/api/tests/errors.rs) |
 | enum | `vmnl_graphics::CursorMode` | [CursorMode](../reference/window/input/cursor_mode.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.CursorMode.html) | [API input](../../../tests/api/tests/input.rs) |
 | enum | `vmnl_graphics::DepthFormat` | [DepthFormat](../reference/window/depth_format.md) | [Rustdoc](../../../target/doc/vmnl_graphics/enum.DepthFormat.html) | [API render target](../../../tests/api/tests/render_target.rs) |

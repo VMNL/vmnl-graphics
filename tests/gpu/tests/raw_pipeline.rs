@@ -7,7 +7,8 @@ use std::path::PathBuf;
 
 use vmnl_gpu_tests::gpu_test_guard;
 use vmnl_graphics::{
-    raw, Context, DeviceConfig, DeviceFeature, VMNLError, VMNLErrorKind, VMNLResult, Window,
+    raw, AllocatorConfig, Context, DeviceConfig, DeviceFeature, VMNLError, VMNLErrorKind,
+    VMNLResult, Window,
 };
 
 const UNIFORM_VERT: &str = r#"
@@ -125,6 +126,51 @@ fn two_uniform_pipeline(window: &Window) -> VMNLResult<raw::Pipeline<RawVertex>>
         .vertex_shader(raw::ShaderSource::Src(TWO_UNIFORM_VERT.into()))
         .fragment_shader(raw::ShaderSource::Src(UNIFORM_FRAG.into()))
         .build(window)
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn raw_static_resources_reject_descriptor_pool_overflow() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    assert_resources_reject_descriptor_pool_overflow(false)
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn raw_frame_uniform_resources_reject_descriptor_pool_overflow() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    assert_resources_reject_descriptor_pool_overflow(true)
+}
+
+fn assert_resources_reject_descriptor_pool_overflow(frame_uniform: bool) -> VMNLResult<()> {
+    // Two uniform descriptors of the same type overflow the backend's u32 pool-size field.
+    // No descriptor pool should be created for this otherwise valid resource request.
+    let context = Context::builder()
+        .allocators(AllocatorConfig::default().with_descriptor_set_count(u32::MAX as usize))
+        .build()?;
+    let mut window = Window::new(&context)?;
+    let pipeline = two_uniform_pipeline(&window)?;
+    let tint = Tint { tint: [1.0; 4] };
+    let result = if frame_uniform {
+        let uniform = raw::FrameUniform::builder(tint).build(&window)?;
+        raw::Resources::builder(&pipeline)
+            .frame_uniform(0, 0, &uniform)
+            .frame_uniform(0, 1, &uniform)
+            .build(&context)
+    } else {
+        let uniform = raw::Uniform::builder(tint).build(&context)?;
+        raw::Resources::builder(&pipeline)
+            .uniform(0, 0, &uniform)
+            .uniform(0, 1, &uniform)
+            .build(&context)
+    };
+    assert!(matches!(
+        result,
+        Err(error) if matches!(error.kind(), VMNLErrorKind::InvalidAllocatorConfig(
+            "descriptor pool capacity exceeds the layout's representable descriptor count"
+        ))
+    ));
+    window.render().submit()
 }
 
 #[test]

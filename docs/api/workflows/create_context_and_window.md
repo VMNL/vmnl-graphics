@@ -23,6 +23,25 @@ fn main() -> vmnl_graphics::VMNLResult<()> {
 
 `Context` chooses the device automatically; equal-ranked selection is not deterministic. See [`Context`](../reference/context.md), [`WindowBuilder`](../reference/window/window_builder.md), and [`PresentMode`](../reference/window/present_mode.md).
 
+## Configure context allocator pools
+
+Build an `AllocatorConfig` on the CPU, then pass it to `ContextBuilder::allocators`. Inspect the request before build and the resolved settings after the GPU is selected. Pool capacities count objects per pool and can grow when a pool fills.
+
+```rust,no_run
+# extern crate vmnl_graphics;
+use vmnl_graphics::{AllocatorConfig, Context, MemoryBlockSize};
+# fn main() -> vmnl_graphics::VMNLResult<()> {
+let config = AllocatorConfig::default()
+    .with_memory_block_size(MemoryBlockSize::Exact(8 * 1024 * 1024))
+    .with_primary_buffer_count(8);
+let builder = Context::builder().allocators(config);
+assert_eq!(builder.allocator_config(), config);
+let context = builder.build()?;
+assert_eq!(context.allocator_info().requested(), config);
+# Ok(())
+# }
+```
+
 ## Optional depth attachment
 
 Pass a reusable `RenderTargetConfig` directly to `WindowBuilder::render_target`. The default stays color-only. Select an explicit depth-only format; unsupported requests fail rather than substituting a format or selecting another GPU.

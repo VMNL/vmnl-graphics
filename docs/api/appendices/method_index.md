@@ -3,9 +3,30 @@
 
 | Owner | Method | Canonical page | Rustdoc method |
 |---|---|---|---|
+| `vmnl_graphics::AllocatorConfig` | `clone` | [AllocatorConfig](../reference/allocator_config.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.clone) |
+| `vmnl_graphics::AllocatorConfig` | `default` | [AllocatorConfig](../reference/allocator_config.md) | [`default`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.default) |
+| `vmnl_graphics::AllocatorConfig` | `descriptor_set_count` | [AllocatorConfig](../reference/allocator_config.md) | [`descriptor_set_count`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.descriptor_set_count) |
+| `vmnl_graphics::AllocatorConfig` | `eq` | [AllocatorConfig](../reference/allocator_config.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.eq) |
+| `vmnl_graphics::AllocatorConfig` | `fmt` | [AllocatorConfig](../reference/allocator_config.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.fmt) |
+| `vmnl_graphics::AllocatorConfig` | `memory_block_size` | [AllocatorConfig](../reference/allocator_config.md) | [`memory_block_size`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.memory_block_size) |
+| `vmnl_graphics::AllocatorConfig` | `primary_buffer_count` | [AllocatorConfig](../reference/allocator_config.md) | [`primary_buffer_count`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.primary_buffer_count) |
+| `vmnl_graphics::AllocatorConfig` | `secondary_buffer_count` | [AllocatorConfig](../reference/allocator_config.md) | [`secondary_buffer_count`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.secondary_buffer_count) |
+| `vmnl_graphics::AllocatorConfig` | `with_descriptor_set_count` | [AllocatorConfig](../reference/allocator_config.md) | [`with_descriptor_set_count`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.with_descriptor_set_count) |
+| `vmnl_graphics::AllocatorConfig` | `with_memory_block_size` | [AllocatorConfig](../reference/allocator_config.md) | [`with_memory_block_size`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.with_memory_block_size) |
+| `vmnl_graphics::AllocatorConfig` | `with_primary_buffer_count` | [AllocatorConfig](../reference/allocator_config.md) | [`with_primary_buffer_count`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.with_primary_buffer_count) |
+| `vmnl_graphics::AllocatorConfig` | `with_secondary_buffer_count` | [AllocatorConfig](../reference/allocator_config.md) | [`with_secondary_buffer_count`](../../../target/doc/vmnl_graphics/struct.AllocatorConfig.html#method.with_secondary_buffer_count) |
+| `vmnl_graphics::AllocatorInfo` | `clone` | [AllocatorInfo](../reference/allocator_info.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.AllocatorInfo.html#method.clone) |
+| `vmnl_graphics::AllocatorInfo` | `descriptor_set_count` | [AllocatorInfo](../reference/allocator_info.md) | [`descriptor_set_count`](../../../target/doc/vmnl_graphics/struct.AllocatorInfo.html#method.descriptor_set_count) |
+| `vmnl_graphics::AllocatorInfo` | `eq` | [AllocatorInfo](../reference/allocator_info.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.AllocatorInfo.html#method.eq) |
+| `vmnl_graphics::AllocatorInfo` | `fmt` | [AllocatorInfo](../reference/allocator_info.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.AllocatorInfo.html#method.fmt) |
+| `vmnl_graphics::AllocatorInfo` | `memory_block_sizes` | [AllocatorInfo](../reference/allocator_info.md) | [`memory_block_sizes`](../../../target/doc/vmnl_graphics/struct.AllocatorInfo.html#method.memory_block_sizes) |
+| `vmnl_graphics::AllocatorInfo` | `primary_buffer_count` | [AllocatorInfo](../reference/allocator_info.md) | [`primary_buffer_count`](../../../target/doc/vmnl_graphics/struct.AllocatorInfo.html#method.primary_buffer_count) |
+| `vmnl_graphics::AllocatorInfo` | `requested` | [AllocatorInfo](../reference/allocator_info.md) | [`requested`](../../../target/doc/vmnl_graphics/struct.AllocatorInfo.html#method.requested) |
+| `vmnl_graphics::AllocatorInfo` | `secondary_buffer_count` | [AllocatorInfo](../reference/allocator_info.md) | [`secondary_buffer_count`](../../../target/doc/vmnl_graphics/struct.AllocatorInfo.html#method.secondary_buffer_count) |
 | `vmnl_graphics::ColorFormat` | `clone` | [ColorFormat](../reference/window/color_format.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.ColorFormat.html#method.clone) |
 | `vmnl_graphics::ColorFormat` | `eq` | [ColorFormat](../reference/window/color_format.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.ColorFormat.html#method.eq) |
 | `vmnl_graphics::ColorFormat` | `fmt` | [ColorFormat](../reference/window/color_format.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.ColorFormat.html#method.fmt) |
+| `vmnl_graphics::Context` | `allocator_info` | [Context](../reference/context.md) | [`allocator_info`](../../../target/doc/vmnl_graphics/struct.Context.html#method.allocator_info) |
 | `vmnl_graphics::Context` | `builder` | [Context](../reference/context.md) | [`builder`](../../../target/doc/vmnl_graphics/struct.Context.html#method.builder) |
 | `vmnl_graphics::Context` | `clone` | [Context](../reference/context.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.Context.html#method.clone) |
 | `vmnl_graphics::Context` | `collect_texture_retirements` | [Context](../reference/context.md) | [`collect_texture_retirements`](../../../target/doc/vmnl_graphics/struct.Context.html#method.collect_texture_retirements) |
@@ -21,6 +42,8 @@
 | `vmnl_graphics::Context` | `raw_color_blend_config` | [Context](../reference/context.md) | [`raw_color_blend_config`](../../../target/doc/vmnl_graphics/struct.Context.html#method.raw_color_blend_config) |
 | `vmnl_graphics::Context` | `raw_color_blend_defaults` | [Context](../reference/context.md) | [`raw_color_blend_defaults`](../../../target/doc/vmnl_graphics/struct.Context.html#method.raw_color_blend_defaults) |
 | `vmnl_graphics::Context` | `texture_defaults` | [Context](../reference/context.md) | [`texture_defaults`](../../../target/doc/vmnl_graphics/struct.Context.html#method.texture_defaults) |
+| `vmnl_graphics::ContextBuilder` | `allocator_config` | [ContextBuilder](../reference/context_builder.md) | [`allocator_config`](../../../target/doc/vmnl_graphics/struct.ContextBuilder.html#method.allocator_config) |
+| `vmnl_graphics::ContextBuilder` | `allocators` | [ContextBuilder](../reference/context_builder.md) | [`allocators`](../../../target/doc/vmnl_graphics/struct.ContextBuilder.html#method.allocators) |
 | `vmnl_graphics::ContextBuilder` | `build` | [ContextBuilder](../reference/context_builder.md) | [`build`](../../../target/doc/vmnl_graphics/struct.ContextBuilder.html#method.build) |
 | `vmnl_graphics::ContextBuilder` | `clone` | [ContextBuilder](../reference/context_builder.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.ContextBuilder.html#method.clone) |
 | `vmnl_graphics::ContextBuilder` | `default` | [ContextBuilder](../reference/context_builder.md) | [`default`](../../../target/doc/vmnl_graphics/struct.ContextBuilder.html#method.default) |
@@ -182,6 +205,10 @@
 | `vmnl_graphics::LineWidthLimits` | `clone` | [LineWidthLimits](../reference/line_width_limits.md) | [`clone`](../../../target/doc/vmnl_graphics/struct.LineWidthLimits.html#method.clone) |
 | `vmnl_graphics::LineWidthLimits` | `eq` | [LineWidthLimits](../reference/line_width_limits.md) | [`eq`](../../../target/doc/vmnl_graphics/struct.LineWidthLimits.html#method.eq) |
 | `vmnl_graphics::LineWidthLimits` | `fmt` | [LineWidthLimits](../reference/line_width_limits.md) | [`fmt`](../../../target/doc/vmnl_graphics/struct.LineWidthLimits.html#method.fmt) |
+| `vmnl_graphics::MemoryBlockSize` | `clone` | [MemoryBlockSize](../reference/memory_block_size.md) | [`clone`](../../../target/doc/vmnl_graphics/enum.MemoryBlockSize.html#method.clone) |
+| `vmnl_graphics::MemoryBlockSize` | `default` | [MemoryBlockSize](../reference/memory_block_size.md) | [`default`](../../../target/doc/vmnl_graphics/enum.MemoryBlockSize.html#method.default) |
+| `vmnl_graphics::MemoryBlockSize` | `eq` | [MemoryBlockSize](../reference/memory_block_size.md) | [`eq`](../../../target/doc/vmnl_graphics/enum.MemoryBlockSize.html#method.eq) |
+| `vmnl_graphics::MemoryBlockSize` | `fmt` | [MemoryBlockSize](../reference/memory_block_size.md) | [`fmt`](../../../target/doc/vmnl_graphics/enum.MemoryBlockSize.html#method.fmt) |
 | `vmnl_graphics::Modifiers` | `bitand` | [Modifiers](../reference/window/input/modifiers.md) | [`bitand`](../../../target/doc/vmnl_graphics/struct.Modifiers.html#method.bitand) |
 | `vmnl_graphics::Modifiers` | `bitand_assign` | [Modifiers](../reference/window/input/modifiers.md) | [`bitand_assign`](../../../target/doc/vmnl_graphics/struct.Modifiers.html#method.bitand_assign) |
 | `vmnl_graphics::Modifiers` | `bitor` | [Modifiers](../reference/window/input/modifiers.md) | [`bitor`](../../../target/doc/vmnl_graphics/struct.Modifiers.html#method.bitor) |

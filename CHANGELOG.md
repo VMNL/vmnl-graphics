@@ -11,6 +11,7 @@ Notable user-facing changes are recorded here.
 
 ### Added
 
+- Contexts can configure memory block targets and command-buffer and descriptor-set pool capacities, then inspect the request and resolved values.
 - Windows can request and inspect exact or ordered swapchain format and color-space pairs.
   Ordered preferences skip formats without blending support. Resize preserves the resolved pair.
   Automatic selection prefers nonlinear sRGB and reports which fallback it used.

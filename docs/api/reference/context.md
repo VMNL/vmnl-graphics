@@ -17,6 +17,7 @@ keyboard metadata queries.
 |---|---|
 | `Context::new()` | Initialize Vulkan state and return `VMNLResult<Context>`; adopt an active `InputRuntime` configuration or use GLFW defaults. |
 | `Context::builder()` | Prepare a default CPU-only `ContextBuilder`. |
+| `Context::allocator_info()` | Borrow the requested policies and resolved allocator settings shared by context clones. |
 | `Context::texture_defaults()` | Copy the immutable [texture policies](texture/texture_defaults.md). |
 | `Context::raw_color_blend_defaults()` | Copy the explicitly configured context blend fields. |
 | `Context::raw_color_blend_config()` | Copy the complete context blend configuration resolved against the opaque preset. |
@@ -78,6 +79,8 @@ creation; initialization objects are released on failure.
 `new` creates Vulkan instance/device/queue and allocator state. Exact allocation count,
 initialization latency, queue policy beyond current requirements, and synchronization cost are not
 specified. Successful name queries allocate one owned `String`; scancode queries do not allocate.
+
+`allocator_info()` borrows immutable configuration without allocation or GPU work. Memory block targets do not report reserved or live bytes. Pools can grow at resource creation and retain memory for reuse.
 `get_scancode_name` may query up to 120 key-to-scancode mappings on Wayland; the other backends
 keep the direct scancode lookup.
 No keyboard query performs GPU work, transfer, synchronization, or waiting.

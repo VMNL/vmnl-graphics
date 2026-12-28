@@ -4,7 +4,55 @@
 //! GPU context initialization contract through the public graphics API.
 
 use vmnl_gpu_tests::gpu_test_guard;
-use vmnl_graphics::{Context, DeviceConfig, DeviceFeature, VMNLResult, Window};
+use vmnl_graphics::{
+    AllocatorConfig, Context, DeviceConfig, DeviceFeature, MemoryBlockSize, VMNLErrorKind,
+    VMNLResult, Window,
+};
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn allocator_settings_are_shared_and_used_by_rendering() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let requested = AllocatorConfig::default()
+        .with_memory_block_size(MemoryBlockSize::Exact(8 * 1024 * 1024))
+        .with_primary_buffer_count(2)
+        .with_secondary_buffer_count(1)
+        .with_descriptor_set_count(2);
+    let context = Context::builder().allocators(requested).build()?;
+    let clone = context.clone();
+    assert_eq!(context.allocator_info(), clone.allocator_info());
+    assert_eq!(context.allocator_info().requested(), requested);
+    assert_eq!(context.allocator_info().primary_buffer_count(), 2);
+    assert_eq!(context.allocator_info().secondary_buffer_count(), 1);
+    assert_eq!(context.allocator_info().descriptor_set_count(), 2);
+    assert!(context
+        .allocator_info()
+        .memory_block_sizes()
+        .iter()
+        .all(|&size| size == 8 * 1024 * 1024));
+    drop(context);
+    let mut window = Window::new(&clone)?;
+    for _ in 0..4 {
+        window.render().submit()?;
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires Vulkan + GLFW display."]
+fn rejected_device_dependent_allocator_request_releases_initialization() -> VMNLResult<()> {
+    let _guard = gpu_test_guard();
+    let too_large = u64::MAX / 2;
+    let request =
+        AllocatorConfig::default().with_memory_block_size(MemoryBlockSize::Exact(too_large));
+    let result = Context::builder().allocators(request).build();
+    assert!(
+        matches!(result, Err(ref error) if matches!(error.kind(), VMNLErrorKind::InvalidAllocatorConfig(_)))
+    );
+    let context = Context::new()?;
+    let mut window = Window::new(&context)?;
+    window.render().submit()
+}
 
 #[test]
 #[ignore = "Requires Vulkan + GLFW display."]

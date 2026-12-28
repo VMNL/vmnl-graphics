@@ -1870,6 +1870,8 @@ impl ResourcesBuilder {
     ///
     /// Returns `InvalidState` for missing, extra, unsupported, or duplicate bindings, a context
     /// mismatch, incompatible sampled resources, or disagreeing frame-uniform image counts.
+    /// Returns `InvalidAllocatorConfig` if a descriptor type count multiplied by the configured
+    /// per-pool capacity cannot be represented by the backend.
     /// Returns `VulkanDescriptorSetCreationFailed` if a static descriptor set cannot be created.
     /// Bindings for both [`Uniform`] and [`FrameUniform`] are validated here. Descriptor sets
     /// for frame-uniform bindings are allocated during frame recording.
@@ -1907,6 +1909,18 @@ impl ResourcesBuilder {
             &bindings,
             &shader_contract,
         )?;
+        let descriptor_set_count = u32::try_from(context.allocator_info().descriptor_set_count())
+            .map_err(|_| {
+            VMNLError::new(VMNLErrorKind::InvalidAllocatorConfig(
+                "descriptor pool capacity must fit in u32",
+            ))
+        })?;
+        validate_descriptor_pool_counts(
+            set_layouts
+                .iter()
+                .map(|layout| layout.descriptor_counts().values().copied()),
+            descriptor_set_count,
+        )?;
         let required_set_count = required_descriptor_set_count_from_layouts(&set_layouts);
         let upload_dependencies = collect_upload_dependencies(&bindings);
         let descriptor_sets = match frame_uniform_image_count {
@@ -1935,6 +1949,20 @@ impl ResourcesBuilder {
             descriptor_sets,
         })
     }
+}
+
+fn validate_descriptor_pool_counts(
+    layouts: impl IntoIterator<Item = impl IntoIterator<Item = u32>>,
+    descriptor_set_count: u32,
+) -> VMNLResult<()> {
+    for count in layouts.into_iter().flatten() {
+        count.checked_mul(descriptor_set_count).ok_or_else(|| {
+            VMNLError::new(VMNLErrorKind::InvalidAllocatorConfig(
+                "descriptor pool capacity exceeds the layout's representable descriptor count",
+            ))
+        })?;
+    }
+    Ok(())
 }
 
 #[derive(Clone)]
@@ -2938,6 +2966,16 @@ mod tests {
     use vulkano::pipeline::layout::{PipelineLayoutCreateFlags, PushConstantRange};
     use vulkano::shader::ShaderStages;
     use vulkano::sync::AccessConflict;
+
+    #[test]
+    fn descriptor_pool_counts_reject_overflow_and_accept_boundary() {
+        assert!(validate_descriptor_pool_counts([vec![2]], u32::MAX / 2).is_ok());
+        assert!(matches!(
+            validate_descriptor_pool_counts([vec![2]], u32::MAX),
+            Err(error) if matches!(error.kind(), VMNLErrorKind::InvalidAllocatorConfig(_))
+        ));
+        assert!(validate_descriptor_pool_counts([vec![u32::MAX, 0]], 1).is_ok());
+    }
 
     #[repr(C)]
     #[derive(Clone, Copy)]

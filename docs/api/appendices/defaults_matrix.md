@@ -3,6 +3,7 @@
 | Surface | Default |
 |---|---|
 | `BufferMemoryPreference` | `Device` |
+| `AllocatorConfig` | Legacy automatic memory blocks, 32 primary command buffers, zero secondary command buffers, and 32 descriptor sets per pool |
 | `ContextBuilder` / `DeviceConfig` | automatic compatible GPU/graphics queue selection; no optional feature request |
 | `TextureDefaults` / `ColorBlendOverrides` | every field unset; resolve local request, context request, then standard default |
 | `Rgba` | `(0, 0, 0, 0)`; named colors are opaque |

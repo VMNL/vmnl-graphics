@@ -10,6 +10,7 @@
 //! without exposing the underlying implementation details.
 
 mod allocator;
+mod allocator_config;
 mod config;
 mod context;
 mod device;
@@ -26,6 +27,7 @@ use crate::{
     texture::{TextureDefaults, TextureRetirementRegistry},
     VMNLResult,
 };
+pub use allocator_config::{AllocatorConfig, AllocatorInfo, MemoryBlockSize};
 pub use config::{ContextBuilder, DeviceConfig, DeviceFeature, LineWidthLimits};
 pub use context::Context;
 use std::{cell::Cell, rc::Rc, sync::Arc};
@@ -60,6 +62,7 @@ pub(crate) struct VMNLInstance {
     pub(crate) command_buffer_allocator: Arc<StandardCommandBufferAllocator>,
     /// Descriptor set allocator used to bind raw shader resources.
     pub(crate) descriptor_set_allocator: Arc<StandardDescriptorSetAllocator>,
+    pub(crate) allocator_info: AllocatorInfo,
     /// GLFW context used for window management and input handling.
     pub(crate) glfw: Rc<GlfwRuntime>,
     /// Whether layout-dependent key-name queries are safe for the active backend.
@@ -81,6 +84,7 @@ impl VMNLInstance {
     #[must_use = "VMNLInstance is required for Context initialization"]
     pub(crate) fn new(
         device_config: &DeviceConfig,
+        allocator_config: AllocatorConfig,
         texture_defaults: TextureDefaults,
         raw_color_blend_defaults: ColorBlendOverrides,
     ) -> VMNLResult<Self> {
@@ -114,9 +118,14 @@ impl VMNLInstance {
             &device_extensions,
             device_config,
         )?;
-        let memory_allocator = Self::create_memory_allocator(&device);
-        let command_buffer_allocator = Self::create_command_buffer_allocator(&device);
-        let descriptor_set_allocator = Self::create_descriptor_set_allocator(&device);
+        let (allocator_info, memory_type_bits) =
+            Self::resolve_allocator_info(&device, allocator_config)?;
+        let memory_allocator =
+            Self::create_memory_allocator(&device, &allocator_info, memory_type_bits);
+        let command_buffer_allocator =
+            Self::create_command_buffer_allocator(&device, &allocator_info);
+        let descriptor_set_allocator =
+            Self::create_descriptor_set_allocator(&device, &allocator_info);
 
         log::debug!("initialized VMNL instance");
         Ok(Self {
@@ -128,6 +137,7 @@ impl VMNLInstance {
             memory_allocator,
             command_buffer_allocator,
             descriptor_set_allocator,
+            allocator_info,
             glfw,
             keyboard_name_queries_ready,
             texture_retirements: TextureRetirementRegistry::default(),
