@@ -794,7 +794,7 @@ The client observes `Window::poll_events()`, `Event` and `Input`; no synthetic V
 production input APIs are added. The native Win32 posting adapter is shared with the GLFW probes.
 Both drivers share the wheel-unit conversion: vertical offsets keep their sign, while horizontal
 native deltas compensate GLFW's `WM_MOUSEHWHEEL` inversion. A portable regression checks all four
-directions and signed wheel payloads; actual delivery still requires a native Windows run.
+directions and signed wheel payloads; the retained native execution below is separate delivery evidence.
 
 The X11 and Win32 drivers share report planning and lock, poll-batch and focus-loss sequences
 in `tests/gpu/src/common_input_scenarios.rs`. Each adapter owns native key/button mapping,
@@ -879,6 +879,35 @@ selected Vulkan device before qualifying the profile. Virtual joystick injection
 separately selected supplier described in [Windows/macOS fixture prerequisites](#windowsmacos-virtual-fixture-prerequisites).
 Qualify its runtime path before window snapshots. Physical-controller and human graphical
 observations remain a separate later phase under the [physical operator protocol](#physical-joystick-operator-protocol).
+
+#### Retained Win32 prepared-subset execution
+
+The operator supplied the `input-win32-1.95.0-1` artifact from PR #165 after the shared wheel
+conversion fix. Its manifest records source `a5e1908a6c2123010dbaa8ae72580b4e6f58bd73`, a clean
+checkout, Windows Server 2022 AMD64, runner image `20261213.394.1`, Rust 1.95.0 and the
+`windows-lavapipe` software profile. This records the artifact's source, not a result for later
+revisions. The client window/PID and foreground observations identify the Win32 backend.
+
+`vulkan-preflight.json` records PASS and driver registration REMOVED. `report.json` records 841
+checks: 703 PASS, zero FAIL, 22 EXCLUDED and 116 NOT RUN, with `driver_succeeded: true` and
+`qualified: false`. All four scroll directions passed. The prepared subset completed; the native
+test still exits with code 101 deliberately because the full qualification is incomplete.
+
+| Remaining NOT RUN category | Checks |
+| --- | ---: |
+| Windows virtual HID supplier, descriptor and owned-device lifecycle | 87 |
+| Bare Windows-key release and focus-preserving fixture | 10 |
+| PrintScreen paired-event oracle | 5 |
+| Cursor modes and raw-motion scenario | 5 |
+| Alt+A / AltGr layout-aware profile | 4 |
+| Independent native Unknown-key fixture | 3 |
+| Actual public-client Vulkan device/driver identity | 1 |
+| Held-key hardware repeat source | 1 |
+
+This is one automatic prepared-subset execution. It does not satisfy the ten consecutive
+qualified-run requirement, independently qualify cleanup or hardware GPU selection, or establish
+human graphical and physical-controller validation. The retained files are `report.manifest.json`,
+`vulkan-preflight.json`, `vulkaninfo-summary.log`, `report.json` and `driver.log` from that artifact.
 
 ### Extended public client execution (protocol 3)
 

@@ -140,6 +140,9 @@ The source evidence for mapping exclusions is the resolved glfw-sys bundled
 inventory is checked against the exhaustive match in `tests/support/input_keys.rs`.
 Portable tests retain every row and prevent unprepared fixtures from qualifying a report.
 The existing Win32 NoApi results above remain separate from public VMNL execution.
+A [retained public Win32 execution](../../testing.md#retained-win32-prepared-subset-execution)
+completed the prepared subset without failed checks; the remaining NOT RUN inventory still
+prevents full qualification.
 
 Commands, report interpretation and CI behavior belong to the
 [public Win32 testing procedure](../../testing.md#public-win32-input-preparation-issue-105).

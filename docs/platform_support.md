@@ -68,6 +68,8 @@ its disposable hosted runner temporarily registers the software ICD for elevated
 Software evidence does not qualify a hardware GPU. It has no native
 execution qualification; joystick suppliers and other retained NOT RUN scenarios remain blockers.
 These changes do not promote Windows beyond its current experimental status.
+A [retained automatic Win32 execution](testing.md#retained-win32-prepared-subset-execution)
+completed the prepared public keyboard/mouse subset; full-profile qualification remains incomplete.
 
 On 2026-10-14, the separate public VMNL client completed three consecutive automatic local
 X11/Vulkan protocol-3 runs on the Fedora/Hyprland/Xwayland stack: 848 checks, 828 passes,
