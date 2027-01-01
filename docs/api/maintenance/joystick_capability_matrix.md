@@ -131,3 +131,27 @@ controllers retain separate evidence requirements.
 - Record Null/simulated, native backend, and physical-controller observations separately. A build or Null probe never counts as physical-controller validation. Windows and macOS native probes remain subject to the repository's platform qualification policy.
 - For every new GLFW call, update `tools/data/glfw_platform_inventory.toml`, link GLFW 3.4 primary documentation, record backend behavior and errors, and add a deterministic probe or a justification. Regenerate generated inventory pages; never edit them directly.
 - Public Rustdoc owns signatures and item-local guarantees. The API book owns navigation, concepts, workflows, and coverage. Update only the references, matrices, examples, and navigation affected by this contract.
+
+## Windows virtual fixture preparation (issue #105)
+
+The Windows executable qualification plan retains all mapped and raw control categories below.
+The virtual HID supplier, version, descriptor and owned-device lifecycle have not been selected;
+these rows remain `NOT RUN`. A compiled plan or prepared physical-controller protocol does not
+provide a virtual fixture. No Windows virtual-device execution is qualified by this preparation.
+
+| Inventory / scenario | Supplier and public observation | Prepared status / remaining gap |
+| --- | --- | --- |
+| All 15 mapped gamepad buttons | Each press/release must be injected by an identified virtual HID supplier and observed publicly. | Every row retained as NOT RUN. |
+| All six mapped axes | Independent minimum/neutral/maximum/intermediate vectors. | Every row retained as NOT RUN. |
+| All nine hat positions | Native fixture positions matched to public raw hats. | Every row retained as NOT RUN. |
+| All 16 joystick selectors | Discover the fixture by identity while scanning every public slot. | Every row retained as NOT RUN; no assumed Joystick1 slot. |
+| Every declared raw control | Enumerate the selected descriptor's full button, axis and hat ranges. | Supplier/descriptor absent, so counts are unknown; category rows remain NOT RUN, never empty successful inventories. |
+| Joystick lifecycle and sticks | Shared runtime/window scenarios: mappings, held disconnect/reconnect, independent consumers, callbacks, per-stick dead zones and angle conventions. | NOT RUN; reuse the existing joystick client/driver contracts after qualifying a supplier. |
+
+Once a supplier is available, qualify InputRuntime before window snapshots. Enumerate every
+button, axis and hat declared by its descriptor, including controls beyond the mapped layout.
+Reuse the existing mapping, callback, consumer-isolation, stick and held-disconnect oracles.
+Supplier/signing prerequisites belong to
+[Testing](../../testing.md#windowsmacos-virtual-fixture-prerequisites); native execution and
+reporting use the [Windows procedure](../../testing.md#public-win32-input-preparation-issue-105).
+Physical-controller and human observations remain separate pending evidence.

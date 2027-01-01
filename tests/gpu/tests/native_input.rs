@@ -18,6 +18,9 @@ mod native_pointer_readiness;
 #[path = "../../platform/src/input_key_table.rs"]
 mod input_key_table;
 
+#[path = "../src/common_input_scenarios.rs"]
+mod common_input_scenarios;
+
 #[path = "../src/native_input_scenarios.rs"]
 mod native_input_scenarios;
 
@@ -988,6 +991,43 @@ impl X11Injector {
             .flush()
             .map_err(|error| format!("could not flush {name}: {error}"))?;
         Ok(())
+    }
+}
+
+impl common_input_scenarios::InputInjector for X11Injector {
+    fn key_available(&self, key: Key) -> bool {
+        self.keycode(key).is_some()
+    }
+
+    fn key(&mut self, key: Key, pressed: bool) -> Result<(), String> {
+        let code = self
+            .keycode(key)
+            .ok_or_else(|| format!("physical {key:?} fixture is unavailable"))?;
+        if pressed {
+            self.press_key(code)
+        } else {
+            self.release_key(code)
+        }
+    }
+
+    fn button(&mut self, button: MouseButton, pressed: bool) -> Result<(), String> {
+        let code = MOUSE_BUTTON_MAPPINGS
+            .iter()
+            .find(|(_, named)| *named == button)
+            .map(|(code, _)| *code)
+            .ok_or("physical mouse button fixture is unavailable")?;
+        if pressed {
+            self.press_mouse_button(code)
+        } else {
+            self.release_mouse_button(code)
+        }
+    }
+
+    fn prepare_focus_pointer(&self) -> Result<(), String> {
+        X11Injector::prepare_focus_pointer(self)
+    }
+    fn tap_delay(&self) -> Duration {
+        Duration::from_millis(30)
     }
 }
 

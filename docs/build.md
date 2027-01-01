@@ -49,6 +49,7 @@ just test-platform-null    isolated GLFW Null-backend probe
 just test-platform-wayland Wayland contract; caller supplies nested Weston + X11 parent
 just test-platform-x11     X11 contract; caller supplies X server/window manager
 just input-test <backend>  native input contract; requires an explicit backend and active desktop
+just input-test-vmnl <backend> public VMNL input on X11/Win32; Win32 qualification remains incomplete
 just joystick-test <backend> <mode> opt-in Linux virtual joystick; runtime or window mode
 just joystick-physical-test <backend> <profile> <mode> guided native physical-controller protocol
 just test-gpu-compile      compile GPU tests without running them
@@ -75,6 +76,10 @@ creates a commit. It does not modify commit messages.
 Use `just input-test x11|wayland|win32|cocoa` to run one native input contract. The selected
 backend must match the host; display and permission prerequisites are checked before input is
 injected. See [Testing](testing.md#native-input-contract) for backend-specific setup.
+
+`just input-test-vmnl win32` prepares public Windows keyboard/mouse evidence, with a fresh
+`VMNL_INPUT_REPORT` path and an interactive Vulkan-capable desktop. Pending native fixtures make
+the qualification command fail explicitly. See [Windows input qualification](testing.md#public-win32-input-preparation-issue-105).
 
 `just joystick-test x11|wayland runtime|window` requires pre-existing uinput write access and
 read access to the newly created event node. The runtime client creates neither a window nor
