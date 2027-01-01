@@ -7,12 +7,14 @@ import importlib.util
 import io
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 import urllib.error
+from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 SPEC = importlib.util.spec_from_file_location("windows_vulkan", Path(__file__).parents[1] / "windows_vulkan.py")
 assert SPEC is not None and SPEC.loader is not None
@@ -138,6 +140,7 @@ class WindowsVulkanTests(unittest.TestCase):
                 SimpleNamespace(returncode=0, stdout=SUMMARY, stderr="diagnostic"),
                 SimpleNamespace(returncode=101),
             ]) as run,
+            patch.object(vulkan, "temporary_driver_registration") as registration,
             patch("builtins.print"),
         ):
             output = Path(directory) / "evidence"
@@ -150,6 +153,7 @@ class WindowsVulkanTests(unittest.TestCase):
             self.assertIn("diagnostic", (output / "vulkaninfo-summary.log").read_text())
             self.assertEqual(run.call_count, 2)
             self.assertIs(run.call_args.kwargs["env"], environment)
+            registration.assert_not_called()
 
     def test_failure_at_each_preflight_stage_blocks_input_and_preserves_evidence(self) -> None:
         cases = [
@@ -187,6 +191,110 @@ class WindowsVulkanTests(unittest.TestCase):
                 prepare.assert_called_once()
                 self.assertEqual(run.call_count, 0 if setup_failed else 1)
                 self.assertEqual(evidence.read_bytes(), previous_evidence)
+
+
+class WindowsVulkanRegistrationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        contexts = ExitStack()
+        self.addCleanup(contexts.close)
+        self.root = Path(contexts.enter_context(tempfile.TemporaryDirectory())).resolve()
+        self.icd = self.root / "lvp_icd.x86_64.json"
+        self.icd.write_text("{}")
+        self.values = {"another-driver.json": (1, 4)}
+        self.registry = MagicMock(
+            HKEY_LOCAL_MACHINE="HKLM", KEY_QUERY_VALUE=1, KEY_SET_VALUE=2,
+            KEY_WOW64_64KEY=256, REG_DWORD=4,
+        )
+
+        def query_value(key, name):
+            if name not in self.values:
+                raise FileNotFoundError(name)
+            return self.values[name]
+
+        self.registry.QueryValueEx.side_effect = query_value
+        self.registry.SetValueEx.side_effect = lambda key, name, reserved, kind, value: self.values.__setitem__(name, (value, kind))
+        self.registry.DeleteValue.side_effect = lambda key, name: self.values.pop(name)
+        for context in (
+            patch.dict(sys.modules, {"winreg": self.registry}),
+            patch.object(vulkan.platform, "system", return_value="Windows"),
+            patch.object(vulkan.platform, "machine", return_value="AMD64"),
+            patch.dict(vulkan.os.environ, {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}),
+            patch.object(vulkan, "prepare", return_value=({"VK_DRIVER_FILES": str(self.icd)}, Path("vulkaninfo.exe"))),
+            patch("builtins.print"),
+        ):
+            contexts.enter_context(context)
+
+    def test_registration_rejects_other_hosts_and_missing_manifests_before_registry_access(self) -> None:
+        cases = [("Linux", "AMD64", "true", "github-hosted"),
+                 ("Windows", "ARM64", "true", "github-hosted"),
+                 ("Windows", "AMD64", "false", "github-hosted"),
+                 ("Windows", "AMD64", "true", "self-hosted")]
+        for system, machine, actions, runner in cases:
+            with (
+                self.subTest(system=system, machine=machine, actions=actions, runner=runner),
+                patch.object(vulkan.platform, "system", return_value=system),
+                patch.object(vulkan.platform, "machine", return_value=machine),
+                patch.dict(vulkan.os.environ, {"GITHUB_ACTIONS": actions, "RUNNER_ENVIRONMENT": runner}),
+                self.assertRaisesRegex(ValueError, "disposable GitHub-hosted Windows x64"),
+            ):
+                with vulkan.temporary_driver_registration(self.icd, {}):
+                    self.fail("unsupported registration was allowed")
+        self.icd.unlink()
+        with self.assertRaisesRegex(ValueError, "existing absolute manifest"):
+            with vulkan.temporary_driver_registration(self.icd, {}):
+                self.fail("missing manifest was allowed")
+        self.registry.CreateKeyEx.assert_not_called()
+
+    def test_each_pipeline_exit_removes_only_its_registration(self) -> None:
+        good_probe = SimpleNamespace(returncode=0, stdout=SUMMARY, stderr="")
+        cases = [
+            ("probe exit", SimpleNamespace(returncode=1, stdout="", stderr="no drivers"), None, 2),
+            ("probe timeout", subprocess.TimeoutExpired("vulkaninfo", 60), None, 2),
+            ("input success", good_probe, SimpleNamespace(returncode=0), 0),
+            ("input failure", good_probe, SimpleNamespace(returncode=101), 101),
+            ("input launch error", good_probe, FileNotFoundError("client missing"), 2),
+        ]
+        for stage, probe, child, expected_code in cases:
+            outcomes = iter([probe, child])
+
+            def execute(*args, **kwargs):
+                self.assertEqual(self.values[str(self.icd)], (0, 4))
+                outcome = next(outcomes)
+                if isinstance(outcome, BaseException):
+                    raise outcome
+                return outcome
+
+            with self.subTest(stage=stage), patch.object(vulkan.subprocess, "run", side_effect=execute) as run:
+                output = self.root / stage
+                self.assertEqual(vulkan.run(self.root, output, ["input"], register_driver=True), expected_code)
+                report = json.loads((output / "vulkan-preflight.json").read_text())
+                self.assertEqual(report["status"], "FAIL" if child is None else "PASS")
+                self.assertEqual(report["driver_registration"]["status"], "REMOVED")
+                self.assertEqual(report["driver_registration"]["manifest"], str(self.icd))
+                self.assertEqual(self.values, {"another-driver.json": (1, 4)})
+                self.assertEqual(run.call_count, 1 if child is None else 2)
+        self.registry.CreateKeyEx.assert_called_with("HKLM", r"SOFTWARE\Khronos\Vulkan\Drivers", 0, 259)
+
+    def test_existing_registration_is_preserved_and_prevents_execution(self) -> None:
+        self.values[str(self.icd)] = (1, 4)
+        with patch.object(vulkan.subprocess, "run") as run:
+            self.assertEqual(vulkan.run(self.root, self.root / "report", ["input"], register_driver=True), 2)
+        run.assert_not_called()
+        self.registry.SetValueEx.assert_not_called()
+        self.registry.DeleteValue.assert_not_called()
+        self.assertEqual(self.values[str(self.icd)], (1, 4))
+
+    def test_cleanup_failure_is_recorded_and_cannot_turn_into_success(self) -> None:
+        self.registry.DeleteValue.side_effect = PermissionError("cleanup denied")
+        with patch.object(vulkan.subprocess, "run", side_effect=[
+            SimpleNamespace(returncode=0, stdout=SUMMARY, stderr=""), SimpleNamespace(returncode=0),
+        ]):
+            output = self.root / "report"
+            self.assertEqual(vulkan.run(self.root, output, ["input"], register_driver=True), 2)
+        report = json.loads((output / "vulkan-preflight.json").read_text())
+        self.assertEqual(report["status"], "PASS")
+        self.assertEqual(report["driver_registration"]["status"], "CLEANUP FAILED")
+        self.assertIn("cleanup denied", report["cleanup_error"])
 
 
 if __name__ == "__main__":

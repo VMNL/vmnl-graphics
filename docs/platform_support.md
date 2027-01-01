@@ -64,7 +64,8 @@ package-manager paths. CI invokes Cargo directly and never invokes the bootstrap
 The [Windows public-input preparation](testing.md#public-win32-input-preparation-issue-105) adds a Win32 SendInput driver
 through the existing public client and an experimental CI evidence step. That step prepares a
 pinned portable Vulkan loader and Mesa lavapipe software profile with an explicit preflight;
-software evidence does not qualify a hardware GPU. It has no native
+its disposable hosted runner temporarily registers the software ICD for elevated execution.
+Software evidence does not qualify a hardware GPU. It has no native
 execution qualification; joystick suppliers and other retained NOT RUN scenarios remain blockers.
 These changes do not promote Windows beyond its current experimental status.
 

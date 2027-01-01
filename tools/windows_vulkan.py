@@ -14,7 +14,9 @@ import shutil
 import subprocess
 import urllib.request
 import zipfile
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from typing import Iterator
 
 RUNTIME_VERSION = "1.4.370.0"
 MESA_VERSION = "26.3.3"
@@ -103,7 +105,40 @@ def validate_summary(summary: str) -> None:
         raise ValueError("Vulkan preflight did not identify the selected Mesa software CPU device")
 
 
-def run(directory: Path, artifacts: Path, command: list[str]) -> int:
+@contextmanager
+def temporary_driver_registration(icd: Path, evidence: dict[str, object]) -> Iterator[None]:
+    """Own one registry value on the disposable hosted runner, never overwrite another."""
+    if (platform.system() != "Windows" or platform.machine().lower() not in ("amd64", "x86_64")
+            or os.environ.get("GITHUB_ACTIONS") != "true"
+            or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"):
+        raise ValueError("driver registration requires a disposable GitHub-hosted Windows x64 runner")
+    if not icd.is_absolute() or not icd.is_file():
+        raise ValueError(f"driver registration requires an existing absolute manifest: {icd}")
+    import winreg
+
+    registry_path = r"SOFTWARE\Khronos\Vulkan\Drivers"
+    access = winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE | winreg.KEY_WOW64_64KEY
+    with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, registry_path, 0, access) as key:
+        try:
+            winreg.QueryValueEx(key, str(icd))
+        except FileNotFoundError:
+            pass
+        else:
+            raise ValueError(f"refusing to overwrite an existing Vulkan driver registration: {icd}")
+        winreg.SetValueEx(key, str(icd), 0, winreg.REG_DWORD, 0)
+        evidence.update(status="REGISTERED", key=registry_path, manifest=str(icd))
+        try:
+            yield
+        finally:
+            try:
+                winreg.DeleteValue(key, str(icd))
+            except OSError as error:
+                evidence.update(status="CLEANUP FAILED", reason=str(error))
+                raise
+            evidence["status"] = "REMOVED"
+
+
+def run(directory: Path, artifacts: Path, command: list[str], *, register_driver: bool = False) -> int:
     """Persist setup/preflight failure before allowing the input scenario to start."""
     artifacts.mkdir(parents=True, exist_ok=True)
     evidence = artifacts / "vulkan-preflight.json"
@@ -114,12 +149,20 @@ def run(directory: Path, artifacts: Path, command: list[str]) -> int:
         "qualified": False, "components": COMPONENTS,
         "scope": "portable loader, one Mesa CPU device and advertised Win32 surface extensions; not native input or presentation qualification",
     }
+    registrations = ExitStack()
+    registration_evidence: dict[str, object] = {"status": "NOT RUN"}
+    if register_driver:
+        report["driver_registration"] = registration_evidence
+    result_code = 2
     try:
         if not command:
             raise ValueError("a child command is required after --")
         environment, info = prepare(directory)
         report["vulkaninfo"] = str(info)
         report["driver_manifest"] = environment["VK_DRIVER_FILES"]
+        if register_driver:
+            registrations.enter_context(temporary_driver_registration(
+                Path(environment["VK_DRIVER_FILES"]), registration_evidence))
         result = subprocess.run([str(info), "--summary"], env=environment, capture_output=True,
                                 text=True, encoding="utf-8", errors="replace", check=False, timeout=60)
         (artifacts / "vulkaninfo-summary.log").write_text(
@@ -139,15 +182,21 @@ def run(directory: Path, artifacts: Path, command: list[str]) -> int:
         report.update(status="FAIL", reason=str(error))
         evidence.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(f"Vulkan preparation/preflight failed: {error}", flush=True)
-        return 2
-    try:
-        child = subprocess.run(command, env=environment, check=False)
-        report["input_exit_code"] = child.returncode
-        result_code = child.returncode
-    except OSError as error:
-        report["input_error"] = str(error)
-        result_code = 2
-    evidence.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    else:
+        try:
+            child = subprocess.run(command, env=environment, check=False)
+            report["input_exit_code"] = child.returncode
+            result_code = child.returncode
+        except OSError as error:
+            report["input_error"] = str(error)
+    finally:
+        try:
+            registrations.close()
+        except OSError as error:
+            report["cleanup_error"] = str(error)
+            print(f"Vulkan driver registration cleanup failed: {error}", flush=True)
+            result_code = 2
+        evidence.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return result_code
 
 
@@ -155,10 +204,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", type=Path, required=True)
     parser.add_argument("--artifacts", type=Path, required=True)
+    parser.add_argument("--register-driver", action="store_true",
+                        help="temporarily register the ICD on a disposable GitHub-hosted Windows runner")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
-    return run(args.directory.resolve(), args.artifacts.resolve(), command)
+    return run(args.directory.resolve(), args.artifacts.resolve(), command, register_driver=args.register_driver)
 
 
 if __name__ == "__main__":

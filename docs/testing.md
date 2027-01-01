@@ -839,9 +839,23 @@ The existing CI validation matrix runs portable inventory/launcher tests on ever
 job additionally attempts the public path with a ten-minute step timeout and `continue-on-error`.
 Before launching input, `tools/windows_vulkan.py` downloads SHA-256-pinned LunarG Vulkan runtime
 1.4.370.0 components and Mesa 26.3.3 MSVC binaries, then extracts them under `RUNNER_TEMP` using
-the runner's existing 7-Zip. It performs no system installation or registry change. The child
-environment prepends the portable DLL directories to `PATH` and sets `VK_DRIVER_FILES` to the
-single lavapipe ICD. The manifest identifies this profile as `windows-lavapipe`; it is software
+the runner's existing 7-Zip. The child environment prepends the portable DLL directories to `PATH`
+and sets `VK_DRIVER_FILES` to the single lavapipe ICD. GitHub-hosted Windows runners run as
+administrators; the Vulkan loader ignores that override with elevated privileges. Therefore the
+CI command explicitly passes `--register-driver`, which temporarily adds the absolute lavapipe
+manifest path as a zero-valued DWORD under the 64-bit
+`HKEY_LOCAL_MACHINE\SOFTWARE\Khronos\Vulkan\Drivers` key. See the
+[loader discovery and privilege rules](https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderDriverInterface.md).
+
+Registration is refused outside a GitHub-hosted Windows x64 runner, and an existing value is
+never overwritten. The owned value remains available through the preflight and input command,
+then is removed in `finally`, including on probe or client failure. Other values and the containing
+key are preserved; an empty key created for the run may remain on the disposable VM. The report's
+`driver_registration` records `REGISTERED`, `REMOVED` or `CLEANUP FAILED`; a cleanup failure returns
+failure and records `cleanup_error`. Forced process termination cannot guarantee cleanup; the
+hosted VM is discarded at job end. Ordinary local input commands never register drivers.
+
+The manifest identifies this profile as `windows-lavapipe`; it is software
 Vulkan evidence, not hardware GPU qualification. These downloads are CI prerequisites, not new
 Cargo dependencies or requirements for ordinary local builds.
 
