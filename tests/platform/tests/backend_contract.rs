@@ -23,6 +23,9 @@ use std::{
 mod extended_input;
 #[path = "support/probe_process.rs"]
 mod probe_process;
+#[cfg(target_os = "windows")]
+#[path = "../src/win32_input.rs"]
+mod win32_input;
 #[cfg(target_os = "linux")]
 #[path = "support/x11_pointer.rs"]
 mod x11_pointer;
@@ -1408,18 +1411,16 @@ fn send_mouse_input(
 
 #[cfg(target_os = "windows")]
 fn inject_mouse_scroll() -> Result<(), String> {
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOUSEEVENTF_HWHEEL, MOUSEEVENTF_WHEEL};
-
     let inputs = [
-        (MOUSEEVENTF_WHEEL, 120, "vertical scroll up"),
-        (MOUSEEVENTF_WHEEL, -120, "vertical scroll down"),
-        // GLFW inverts WM_MOUSEHWHEEL's horizontal delta to match X11 and Cocoa.
-        (MOUSEEVENTF_HWHEEL, -120, "horizontal scroll positive"),
-        (MOUSEEVENTF_HWHEEL, 120, "horizontal scroll negative"),
+        (0, 1, "vertical scroll up"),
+        (0, -1, "vertical scroll down"),
+        (1, 0, "horizontal scroll positive"),
+        (-1, 0, "horizontal scroll negative"),
     ];
     let input_count = inputs.len();
-    for (index, (flags, delta, name)) in inputs.into_iter().enumerate() {
-        send_mouse_input(0, 0, delta as u32, flags, name)?;
+    for (index, (x, y, name)) in inputs.into_iter().enumerate() {
+        let (flags, data) = win32_input::mouse_scroll(x, y)?;
+        send_mouse_input(0, 0, data, flags, name)?;
         if index + 1 < input_count {
             // Let GLFW's message pump handle each wheel message before the next reversal.
             thread::sleep(Duration::from_millis(100));

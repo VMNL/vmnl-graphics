@@ -3,10 +3,9 @@
 
 //! Native event posting with bounded holds and release-on-error cleanup.
 
-use serde_json::Value;
 #[cfg(target_os = "windows")]
-#[path = "../../src/win32_input.rs"]
-mod win32_input;
+use crate::win32_input;
+use serde_json::Value;
 use std::{
     path::Path,
     time::{Duration, Instant},

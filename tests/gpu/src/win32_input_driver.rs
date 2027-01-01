@@ -17,7 +17,7 @@ use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetKeyState, GetKeyboardLayout, SendInput, INPUT, INPUT_0, INPUT_MOUSE,
-    MOUSEEVENTF_HWHEEL, MOUSEEVENTF_WHEEL, MOUSEINPUT,
+    MOUSEINPUT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowW, GetClientRect, GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId,
@@ -447,17 +447,13 @@ impl Injector {
     }
 
     fn scroll(&self, x: i32, y: i32) -> Result<(), String> {
-        let delta = (if x == 0 { y } else { x }) * 120;
+        let (flags, data) = win32_input::mouse_scroll(x, y)?;
         let input = INPUT {
             r#type: INPUT_MOUSE,
             Anonymous: INPUT_0 {
                 mi: MOUSEINPUT {
-                    dwFlags: if x == 0 {
-                        MOUSEEVENTF_WHEEL
-                    } else {
-                        MOUSEEVENTF_HWHEEL
-                    },
-                    mouseData: u32::from_ne_bytes(delta.to_ne_bytes()),
+                    dwFlags: flags,
+                    mouseData: data,
                     ..MOUSEINPUT::default()
                 },
             },

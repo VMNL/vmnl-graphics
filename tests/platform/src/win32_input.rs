@@ -98,9 +98,49 @@ pub(crate) fn mouse_button(code: u16, down: bool) -> Result<(u32, u32), String> 
     }
 }
 
+pub(crate) fn mouse_scroll(x: i32, y: i32) -> Result<(u32, u32), String> {
+    // One GLFW-axis unit becomes one Win32 wheel notch. GLFW negates WM_MOUSEHWHEEL,
+    // so horizontal native deltas must have the opposite sign to the requested offset.
+    let (flags, delta): (u32, i32) = match (x, y) {
+        (0, 1) => (0x0800, 120),
+        (0, -1) => (0x0800, -120),
+        (1, 0) => (0x1000, -120),
+        (-1, 0) => (0x1000, 120),
+        _ => {
+            return Err(format!(
+                "expected one Win32 scroll axis unit, got ({x}, {y})"
+            ))
+        }
+    };
+    Ok((flags, u32::from_ne_bytes(delta.to_ne_bytes())))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scroll_units_preserve_glfw_directions_and_signed_win32_payloads() {
+        // Literal native ABI values independently specify both flags and signed payloads.
+        for (x, y, expected) in [
+            (0, 1, (0x0800, 120)),
+            (0, -1, (0x0800, 0xffff_ff88)),
+            (1, 0, (0x1000, 0xffff_ff88)),
+            (-1, 0, (0x1000, 120)),
+        ] {
+            assert_eq!(mouse_scroll(x, y), Ok(expected), "offset ({x}, {y})");
+        }
+        for (x, y) in [
+            (0, 0),
+            (1, 1),
+            (2, 0),
+            (0, -2),
+            (i32::MIN, 0),
+            (0, i32::MAX),
+        ] {
+            assert!(mouse_scroll(x, y).is_err(), "invalid offset ({x}, {y})");
+        }
+    }
 
     #[test]
     fn mouse_buttons_have_distinct_flags_or_xbutton_data_and_reject_missing_mappings() {

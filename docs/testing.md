@@ -792,6 +792,9 @@ READY/INJECTED/OBSERVED barriers. The driver checks the child window's title and
 before input injection. A matching foreground HWND is required for named key/button cases.
 The client observes `Window::poll_events()`, `Event` and `Input`; no synthetic VMNL events or
 production input APIs are added. The native Win32 posting adapter is shared with the GLFW probes.
+Both drivers share the wheel-unit conversion: vertical offsets keep their sign, while horizontal
+native deltas compensate GLFW's `WM_MOUSEHWHEEL` inversion. A portable regression checks all four
+directions and signed wheel payloads; actual delivery still requires a native Windows run.
 
 The X11 and Win32 drivers share report planning and lock, poll-batch and focus-loss sequences
 in `tests/gpu/src/common_input_scenarios.rs`. Each adapter owns native key/button mapping,
